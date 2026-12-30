@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#111</color>
-    <color name="colorPrimaryDark">#FFF</color>
-    <color name="colorAccent">#36D3B2</color>
+    <color name="brand_primary">#C62828</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_secondary">#1565C0</color>
+
+    <color name="colorPrimary">#C62828</color>
+    <color name="colorPrimaryDark">#8E0000</color>
+    <color name="colorAccent">#1565C0</color>
     <color name="primary">#607D8B</color>
     <color name="primary_dark">#455A64</color>
     <color name="primary_light">#CFD8DC</color>
@@ -11,11 +15,8 @@
     <color name="secondary_text">#757575</color>
     <color name="icons">#FFFFFF</color>
 
-
     <color name="msg_no_notes">#999</color>
     <color name="hint_enter_note">#89c3c3c3</color>
     <color name="timestamp">#858585</color>
     <color name="note_list_text">#232323</color>
-
-
 </resources>

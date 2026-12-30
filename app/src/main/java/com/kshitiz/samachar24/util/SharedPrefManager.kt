@@ -3,7 +3,11 @@ package com.kshitiz.samachar24.util
 import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.kshitiz.samachar24.usecase.FeedItem
 
 class SharedPrefManager(context: Context) {
 
@@ -13,7 +17,36 @@ class SharedPrefManager(context: Context) {
     companion object {
         private const val PREF_NAME = "Samachar24Pref"
         private const val KEY_LAST_UPDATE_TIMESTAMP = "last_update_timestamp"
+        private const val KEY_DISABLED_SOURCES = "disabled_sources"
+        private const val KEY_BOOKMARKS = "bookmarked_article_ids"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_FONT_SIZE = "article_font_size"
+        private const val KEY_REFRESH_INTERVAL_MINUTES = "refresh_interval_minutes"
+        private const val KEY_READ_ARTICLES = "read_article_ids"
+        private const val KEY_LANGUAGE_FILTER = "language_filter"
+        private const val KEY_CUSTOM_SOURCES = "custom_rss_sources"
+
+        const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        const val THEME_LIGHT = AppCompatDelegate.MODE_NIGHT_NO
+        const val THEME_DARK = AppCompatDelegate.MODE_NIGHT_YES
+
+        const val FONT_SMALL = 15f
+        const val FONT_MEDIUM = 17f
+        const val FONT_LARGE = 20f
+
+        const val REFRESH_15_MIN = 15
+        const val REFRESH_30_MIN = 30
+        const val REFRESH_60_MIN = 60
+        const val REFRESH_MANUAL = 0
+
+        const val LANG_ALL = "ALL"
+        const val LANG_NP = "NP"
+        const val LANG_EN = "EN"
+
+        private const val MAX_READ_IDS = 500
     }
+
+    private val gson = Gson()
 
     fun saveString(key: String, value: String) {
         sharedPreferences.edit { putString(key, value) }
@@ -35,6 +68,120 @@ class SharedPrefManager(context: Context) {
 
     fun getLong(key: String, defaultValue: Long = 0L): Long =
         sharedPreferences.getLong(key, defaultValue)
+
+    fun getLastUpdateTimestamp(): Long = getLong(KEY_LAST_UPDATE_TIMESTAMP, 0L)
+
+    fun setLastUpdateTimestamp(timestamp: Long) = saveLong(KEY_LAST_UPDATE_TIMESTAMP, timestamp)
+
+    // Sources
+    fun getDisabledSourceIds(): Set<String> {
+        return sharedPreferences.getStringSet(KEY_DISABLED_SOURCES, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun setSourceEnabled(sourceId: String, enabled: Boolean) {
+        val current = getDisabledSourceIds().toMutableSet()
+        if (enabled) {
+            current.remove(sourceId)
+        } else {
+            current.add(sourceId)
+        }
+        sharedPreferences.edit { putStringSet(KEY_DISABLED_SOURCES, current) }
+    }
+
+    fun setAllSourcesEnabled(allSourceIds: Collection<String>, enabled: Boolean) {
+        val next = if (enabled) emptySet() else allSourceIds.toSet()
+        sharedPreferences.edit { putStringSet(KEY_DISABLED_SOURCES, next) }
+    }
+
+    // Bookmarks
+    fun getBookmarkedIds(): Set<String> {
+        return sharedPreferences.getStringSet(KEY_BOOKMARKS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun isBookmarked(articleId: String): Boolean {
+        return getBookmarkedIds().contains(articleId)
+    }
+
+    fun toggleBookmark(articleId: String): Boolean {
+        val current = getBookmarkedIds().toMutableSet()
+        val added = if (current.contains(articleId)) {
+            current.remove(articleId)
+            false
+        } else {
+            current.add(articleId)
+            true
+        }
+        sharedPreferences.edit { putStringSet(KEY_BOOKMARKS, current) }
+        return added
+    }
+
+    // Appearance
+    fun getThemeMode(): Int = sharedPreferences.getInt(KEY_THEME_MODE, THEME_SYSTEM)
+
+    fun setThemeMode(mode: Int) {
+        sharedPreferences.edit { putInt(KEY_THEME_MODE, mode) }
+    }
+
+    fun getArticleFontSize(): Float = sharedPreferences.getFloat(KEY_FONT_SIZE, FONT_MEDIUM)
+
+    fun setArticleFontSize(sizeSp: Float) {
+        sharedPreferences.edit { putFloat(KEY_FONT_SIZE, sizeSp) }
+    }
+
+    // Sync
+    fun getRefreshIntervalMinutes(): Int =
+        sharedPreferences.getInt(KEY_REFRESH_INTERVAL_MINUTES, REFRESH_15_MIN)
+
+    fun setRefreshIntervalMinutes(minutes: Int) {
+        sharedPreferences.edit { putInt(KEY_REFRESH_INTERVAL_MINUTES, minutes) }
+    }
+
+    // Read / Unread state
+    fun getReadArticleIds(): Set<String> {
+        return sharedPreferences.getStringSet(KEY_READ_ARTICLES, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun markArticleRead(articleId: String) {
+        val current = getReadArticleIds().toMutableList()
+        current.remove(articleId)
+        current.add(articleId)
+        val trimmed = if (current.size > MAX_READ_IDS) {
+            current.takeLast(MAX_READ_IDS)
+        } else {
+            current
+        }
+        sharedPreferences.edit { putStringSet(KEY_READ_ARTICLES, trimmed.toSet()) }
+    }
+
+    // Language filter
+    fun getLanguageFilter(): String =
+        sharedPreferences.getString(KEY_LANGUAGE_FILTER, LANG_ALL) ?: LANG_ALL
+
+    fun setLanguageFilter(lang: String) {
+        sharedPreferences.edit { putString(KEY_LANGUAGE_FILTER, lang) }
+    }
+
+    // Custom RSS sources
+    fun getCustomSources(): List<FeedItem> {
+        val json = sharedPreferences.getString(KEY_CUSTOM_SOURCES, null) ?: return emptyList()
+        return runCatching {
+            val type = object : TypeToken<List<FeedItem>>() {}.type
+            gson.fromJson<List<FeedItem>>(json, type) ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    fun addCustomSource(source: FeedItem) {
+        val current = getCustomSources().toMutableList()
+        current.removeAll { it.url.equals(source.url, ignoreCase = true) || it.id == source.id }
+        current.add(0, source)
+        sharedPreferences.edit { putString(KEY_CUSTOM_SOURCES, gson.toJson(current)) }
+    }
+
+    fun removeCustomSource(sourceId: String) {
+        val current = getCustomSources().filterNot { it.id == sourceId }
+        sharedPreferences.edit { putString(KEY_CUSTOM_SOURCES, gson.toJson(current)) }
+        setSourceEnabled(sourceId, true) // clean disabled set
+    }
 
     fun clear() = sharedPreferences.edit { clear() }
 }

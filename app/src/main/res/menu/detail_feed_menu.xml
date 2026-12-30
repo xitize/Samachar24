@@ -2,6 +2,19 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <item
+        android:id="@+id/menu_detail_listen"
+        android:icon="@drawable/ic_volume_up"
+        android:orderInCategory="50"
+        android:title="Listen"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/menu_detail_bookmark"
+        android:icon="@drawable/ic_bookmark_border"
+        android:orderInCategory="100"
+        android:title="Bookmark"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/menu_detail_share"

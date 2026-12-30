@@ -2,69 +2,161 @@ package com.kshitiz.samachar24.ui.adapter
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.databinding.ItemFeedBinding
+import com.kshitiz.samachar24.databinding.ItemFeedHeroBinding
+import com.kshitiz.samachar24.ui.model.StoryCluster
 import com.kshitiz.samachar24.util.DateTimeUtils
+import com.kshitiz.samachar24.util.TextUtils
 
-class FeedAdapter(private val onItemClicked: (NewsItem) -> Unit) :
-    ListAdapter<NewsItem, FeedAdapter.ViewHolder>(FeedDiffCallback()) {
+class FeedAdapter(
+    private val onItemClicked: (NewsItem) -> Unit,
+    private val onMoreSourcesClicked: (StoryCluster) -> Unit
+) : ListAdapter<StoryCluster, RecyclerView.ViewHolder>(ClusterDiffCallback()) {
 
-
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): ViewHolder {
-        val binding =
-            ItemFeedBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ViewHolder(binding)
+    companion object {
+        private const val VIEW_TYPE_HERO = 0
+        private const val VIEW_TYPE_COMPACT = 1
     }
 
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
-        val item = getItem(position)
-        holder.bind(item)
+    private var readIds: Set<String> = emptySet()
+
+    fun setReadIds(ids: Set<String>) {
+        if (readIds != ids) {
+            readIds = ids
+            notifyDataSetChanged()
+        }
+    }
+
+    override fun getItemViewType(position: Int): Int {
+        return if (position == 0 && !getItem(0).lead.rssItem?.image.isNullOrBlank()) {
+            VIEW_TYPE_HERO
+        } else {
+            VIEW_TYPE_COMPACT
+        }
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == VIEW_TYPE_HERO) {
+            HeroViewHolder(ItemFeedHeroBinding.inflate(inflater, parent, false))
+        } else {
+            CompactViewHolder(ItemFeedBinding.inflate(inflater, parent, false))
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val cluster = getItem(position)
+        val isRead = cluster.lead.id in readIds
+        when (holder) {
+            is HeroViewHolder -> holder.bind(cluster, isRead)
+            is CompactViewHolder -> holder.bind(cluster, isRead)
+        }
         holder.itemView.setOnClickListener {
-            onItemClicked(item)
+            onItemClicked(cluster.lead)
         }
-
     }
 
-    class FeedDiffCallback : DiffUtil.ItemCallback<NewsItem>() {
-        override fun areItemsTheSame(oldItem: NewsItem, newItem: NewsItem): Boolean {
-            return oldItem.id == newItem.id || oldItem.rssItem?.link == newItem.rssItem?.link
+    class ClusterDiffCallback : DiffUtil.ItemCallback<StoryCluster>() {
+        override fun areItemsTheSame(oldItem: StoryCluster, newItem: StoryCluster): Boolean {
+            return oldItem.lead.id == newItem.lead.id
         }
 
-        override fun areContentsTheSame(oldItem: NewsItem, newItem: NewsItem): Boolean {
+        override fun areContentsTheSame(oldItem: StoryCluster, newItem: StoryCluster): Boolean {
             return oldItem == newItem
         }
-
     }
 
+    private fun formatMoreLabel(extraCount: Int): String {
+        return if (extraCount == 1) "+1 more source" else "+$extraCount more sources"
+    }
 
-    inner class ViewHolder(private val binding: ItemFeedBinding) :
+    inner class HeroViewHolder(private val binding: ItemFeedHeroBinding) :
         RecyclerView.ViewHolder(binding.root) {
-        fun bind(item: NewsItem) {
+        fun bind(cluster: StoryCluster, isRead: Boolean) {
+            val item = cluster.lead
             binding.apply {
-                val rssItem = item.rssItem!!
-                title.text = rssItem.title
-                source.text = item.source
-                date.text = rssItem.pubDate?.let { DateTimeUtils.getRelativeTime(it) } ?: ""
+                val rssItem = item.rssItem
+                title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
+                title.alpha = if (isRead) 0.6f else 1f
+                source.text = item.source.orEmpty()
+                val relTime = rssItem?.pubDate
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { DateTimeUtils.getRelativeTime(it) }
+                    .orEmpty()
+                date.text = if (relTime.isNotBlank()) "· $relTime" else ""
+
+                val extraCount = cluster.extraSourceCount
+                tvMoreSources.isVisible = extraCount > 0
+                if (extraCount > 0) {
+                    tvMoreSources.text = "${formatMoreLabel(extraCount)} ›"
+                    tvMoreSources.setOnClickListener { onMoreSourcesClicked(cluster) }
+                } else {
+                    tvMoreSources.setOnClickListener(null)
+                }
+
                 Glide.with(root.context)
-                    .load(rssItem.image)
+                    .load(item.sourceImg)
+                    .placeholder(R.drawable.ic_news)
+                    .error(R.drawable.ic_news)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(sourceLogo)
+
+                Glide.with(root.context)
+                    .load(rssItem?.image)
+                    .placeholder(R.drawable.ic_img_placeholder)
                     .error(Glide.with(root.context).load(item.sourceImg))
-                    .diskCacheStrategy(DiskCacheStrategy.ALL) // Cache the final image
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(imageView)
             }
         }
-
-
     }
 
+    inner class CompactViewHolder(private val binding: ItemFeedBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+        fun bind(cluster: StoryCluster, isRead: Boolean) {
+            val item = cluster.lead
+            binding.apply {
+                val rssItem = item.rssItem
+                title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
+                title.alpha = if (isRead) 0.58f else 1f
+                source.text = item.source.orEmpty()
+                val relTime = rssItem?.pubDate
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { DateTimeUtils.getRelativeTime(it) }
+                    .orEmpty()
+                date.text = if (relTime.isNotBlank()) "· $relTime" else ""
+
+                val extraCount = cluster.extraSourceCount
+                tvMoreSources.isVisible = extraCount > 0
+                if (extraCount > 0) {
+                    tvMoreSources.text = "${formatMoreLabel(extraCount)} ›"
+                    tvMoreSources.setOnClickListener { onMoreSourcesClicked(cluster) }
+                } else {
+                    tvMoreSources.setOnClickListener(null)
+                }
+
+                Glide.with(root.context)
+                    .load(item.sourceImg)
+                    .placeholder(R.drawable.ic_news)
+                    .error(R.drawable.ic_news)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(sourceLogo)
+
+                Glide.with(root.context)
+                    .load(rssItem?.image)
+                    .placeholder(R.drawable.ic_img_placeholder)
+                    .error(Glide.with(root.context).load(item.sourceImg))
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(imageView)
+            }
+        }
+    }
 }

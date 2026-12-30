@@ -2,32 +2,160 @@ package com.kshitiz.samachar24.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
+import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.state.UiState
+import com.kshitiz.samachar24.usecase.FeedsUrl
+import com.kshitiz.samachar24.util.SharedPrefManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class MainVM @Inject constructor(val repository: NewsRepository) : ViewModel() {
-    private val _news = MutableStateFlow<UiState>(UiState.Loading)
-    val news = _news.asStateFlow()
+class MainVM @Inject constructor(private val repository: NewsRepository) : ViewModel() {
+
+    companion object {
+        const val CATEGORY_ALL = "All"
+        const val CATEGORY_SAVED = "Saved"
+    }
+
+    private val _allArticles = MutableStateFlow<List<NewsItem>>(emptyList())
+    private val _loadError = MutableStateFlow<String?>(null)
+    private val _hasLoadedOnce = MutableStateFlow(false)
+
+    private val _selectedCategory = MutableStateFlow(CATEGORY_ALL)
+    val selectedCategory: StateFlow<String> = _selectedCategory.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _filterVersion = MutableStateFlow(0)
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    private val _cachedCount = MutableStateFlow(0)
+    val cachedCount: StateFlow<Int> = _cachedCount.asStateFlow()
+
+    private val _readIds = MutableStateFlow(repository.getReadArticleIds())
+    val readIds: StateFlow<Set<String>> = _readIds.asStateFlow()
+
+    val news: StateFlow<UiState> = combine(
+        _allArticles,
+        _selectedCategory,
+        _searchQuery,
+        _filterVersion,
+        _loadError
+    ) { articles, category, query, _, loadError ->
+        if (loadError != null && articles.isEmpty()) {
+            UiState.Error(loadError)
+        } else if (!_hasLoadedOnce.value) {
+            UiState.Loading
+        } else {
+            val allSourcesByName = repository.getAllSources().associateBy { it.name }
+            val disabledIds = repository.getDisabledSourceIds()
+            val bookmarkedIds = repository.getBookmarkedIds()
+            val langFilter = repository.getLanguageFilter()
+            val trimmedQuery = query.trim().lowercase()
+
+            val filtered = articles.filter { item ->
+                val feedDef = allSourcesByName[item.source]
+                val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
+                val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
+                val sourceCategory = feedDef?.category ?: FeedsUrl.categoryForSource(item.source)
+
+                val matchesCategory = when (category) {
+                    CATEGORY_SAVED -> item.id in bookmarkedIds
+                    CATEGORY_ALL -> {
+                        val enabled = sourceId == null || sourceId !in disabledIds
+                        val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
+                        enabled && matchesLang
+                    }
+
+                    else -> {
+                        val enabled = sourceId == null || sourceId !in disabledIds
+                        val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
+                        enabled && matchesLang && sourceCategory == category
+                    }
+                }
+                if (!matchesCategory) return@filter false
+
+                if (trimmedQuery.isNotEmpty()) {
+                    val title = item.rssItem?.title.orEmpty().lowercase()
+                    val source = item.source.orEmpty().lowercase()
+                    val desc = item.rssItem?.description.orEmpty().lowercase()
+                    if (!(title.contains(trimmedQuery) || source.contains(trimmedQuery) || desc.contains(trimmedQuery))) {
+                        return@filter false
+                    }
+                }
+                true
+            }
+            UiState.Success(StoryClusterer.cluster(filtered))
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
 
     init {
         getNews()
+        refresh(forceRefresh = false)
     }
 
-    fun getNews() = viewModelScope.launch {
-        repository.getAllNewsFromDb().collect {
-            _news.value = UiState.Success(it)
+    private fun getNews() = viewModelScope.launch {
+        repository.getAllNewsFromDb()
+            .catch { throwable ->
+                _loadError.value = throwable.message ?: "Failed to load cached news."
+            }
+            .collect { items ->
+                _hasLoadedOnce.value = true
+                _loadError.value = null
+                _cachedCount.value = items.size
+                _allArticles.value = items
+            }
+    }
+
+    fun selectCategory(category: String) {
+        _selectedCategory.value = category
+    }
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun notifyFiltersChanged() {
+        _readIds.value = repository.getReadArticleIds()
+        _filterVersion.value += 1
+    }
+
+    fun refresh(forceRefresh: Boolean = false) {
+        if (_isRefreshing.value) return
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            val result = repository.refreshFeeds(forceRefresh = forceRefresh)
+            result.onFailure { throwable ->
+                _errorMessage.value = throwable.message ?: "Failed to refresh feeds."
+            }
+            _isRefreshing.value = false
         }
     }
 
-
-    fun refresh() = viewModelScope.launch {
-        repository.refreshFeeds()
+    fun clearCache(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.clearCache()
+            onDone()
+        }
     }
 
+    fun clearError() {
+        _errorMessage.value = null
+    }
 }

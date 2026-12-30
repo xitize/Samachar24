@@ -2,40 +2,65 @@ package com.kshitiz.samachar24.util
 
 import android.text.format.DateUtils
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 object DateTimeUtils {
 
-    // RSS date format is often RFC 822. Cache the formatter for performance.
-    private val rssSdf = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.ENGLISH)
+    private val datePatterns = listOf(
+        "EEE, dd MMM yyyy HH:mm:ss Z",
+        "EEE, dd MMM yyyy HH:mm:ss zzz",
+        "EEE, dd MMM yyyy HH:mm Z",
+        "yyyy-MM-dd'T'HH:mm:ssXXX",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd HH:mm:ss"
+    )
 
-
-    /**
-     * Parses an RFC 822 date string from an RSS feed.
-     * @return The time in milliseconds since the epoch, or 0L on failure.
-     */
-    fun getTimeFromRssDate(pubDate: String): Long {
-        // Use try-catch for parsing, which is more idiomatic and potentially faster than a null check.
-        return try {
-            rssSdf.parse(pubDate)?.time ?: 0L
-        } catch (_: Exception) {
-            0L
+    // SimpleDateFormat is not thread-safe; keep one list of formatters per thread.
+    private val threadLocalFormatters = object : ThreadLocal<List<SimpleDateFormat>>() {
+        override fun initialValue(): List<SimpleDateFormat> {
+            return datePatterns.map { pattern ->
+                SimpleDateFormat(pattern, Locale.ENGLISH).apply {
+                    isLenient = true
+                    if (pattern.endsWith("'Z'")) {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
+                }
+            }
         }
     }
 
-    fun getRelativeTime(pubDate: String): String {
-        return try {
-            val date = rssSdf.parse(pubDate)
-            val now = System.currentTimeMillis()
-            DateUtils.getRelativeTimeSpanString(
-                date!!.time,
-                now,
-                DateUtils.MINUTE_IN_MILLIS,
-                DateUtils.FORMAT_ABBREV_RELATIVE
-            ).toString()
-        } catch (_: Exception) {
-            // Fallback for different date formats or parsing errors
-            pubDate.substringBefore(" ") // Just show "Day," as a simple fallback
+    private fun parseRssDate(pubDate: String): Date? {
+        val trimmed = pubDate.trim()
+        if (trimmed.isEmpty()) return null
+        val formatters = threadLocalFormatters.get() ?: return null
+        for (formatter in formatters) {
+            try {
+                val parsed = formatter.parse(trimmed)
+                if (parsed != null) return parsed
+            } catch (_: Exception) {
+                // Try next format
+            }
         }
+        return null
+    }
+
+    /**
+     * Parses an RSS/ISO date string.
+     * @return The time in milliseconds since the epoch, or 0L on failure.
+     */
+    fun getTimeFromRssDate(pubDate: String): Long {
+        return parseRssDate(pubDate)?.time ?: 0L
+    }
+
+    fun getRelativeTime(pubDate: String): String {
+        val date = parseRssDate(pubDate) ?: return pubDate.substringBefore(" ")
+        return DateUtils.getRelativeTimeSpanString(
+            date.time,
+            System.currentTimeMillis(),
+            DateUtils.MINUTE_IN_MILLIS,
+            DateUtils.FORMAT_ABBREV_RELATIVE
+        ).toString()
     }
 }

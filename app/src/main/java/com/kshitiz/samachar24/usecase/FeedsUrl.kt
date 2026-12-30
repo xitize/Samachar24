@@ -3,163 +3,379 @@ package com.kshitiz.samachar24.usecase
 import javax.annotation.concurrent.Immutable
 
 @Immutable
-data class FeedItem(val name: String, val url: String, val image: String, val isEnabled: Boolean = true)
+data class FeedItem(
+    val id: String,
+    val name: String,
+    val url: String,
+    val image: String,
+    val category: String = CATEGORY_GENERAL,
+    val language: String = LANG_NP,
+    val isEnabled: Boolean = true
+) {
+    companion object {
+        const val CATEGORY_GENERAL = "General"
+        const val CATEGORY_ENGLISH = "English"
+        const val CATEGORY_BUSINESS = "Business"
+        const val CATEGORY_SPORTS = "Sports"
+        const val CATEGORY_TECH = "Tech"
+
+        const val LANG_NP = "NP"
+        const val LANG_EN = "EN"
+    }
+}
 
 object FeedsUrl {
+    val allCategories = listOf(
+        FeedItem.CATEGORY_GENERAL,
+        FeedItem.CATEGORY_ENGLISH,
+        FeedItem.CATEGORY_BUSINESS,
+        FeedItem.CATEGORY_SPORTS,
+        FeedItem.CATEGORY_TECH
+    )
+
     val nepaliFeeds = listOf(
-//        FeedItem(
-//            "Online Khabar",
-//            "https://onlinekhabar.com/feed",
-//            "https://www.onlinekhabar.com/wp-content/uploads/2017/05/logo-mobile1-50x50.png"
-//        ),
+        // Major Nepali News
         FeedItem(
-            "Nagarik News",
-            "https://nagariknetwork.com/feed/",
-            "https://jscss.nagariknewscdn.com/images/nrm-new-logo.png?v=2025-10-05"
+            id = "onlinekhabar",
+            name = "Online Khabar",
+            url = "https://www.onlinekhabar.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=onlinekhabar.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Rajdhani Daily",
-            "https://rajdhanidaily.com/feed",
-            "https://rajdhanidaily.com/wp-content/uploads/2022/04/rajdhani-author-small-120x120.png"
+            id = "setopati",
+            name = "Setopati",
+            url = "https://www.setopati.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=setopati.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "News of Nepal",
-            "https://newsofnepal.com/feed",
-            "https://newsofnepal.com/wp-content/themes/newsofnepalnaya/img/logo-newsofnepal.png"
-        ),
-//        FeedItem("OS Nepal", "https://osnepal.com/feed", "https://www.osnepal.com/wp-content/uploads/2021/05/cropped-osnepal-logo-1-e1635184522403-32x32.png"),
-//        FeedItem("Techmandu", "https://techmandu.com/feed", "https://techmandu.com/wp-content/uploads/2020/11/cropped-techmandu-favicon-32x32.jpg"),
-        FeedItem(
-            "Eadarsha News",
-            "https://www.eadarsha.com/feed",
-            "https://i1.feedspot.com/5343403.jpg"
+            id = "ratopati",
+            name = "Ratopati",
+            url = "https://www.ratopati.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=ratopati.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Nepali Post",
-            "https://nepalipost.com/beta/feed",
-            "https://nepalipost.com/beta/wp-content/uploads/2018/02/oie_422219GoBDAbYp.jpg"
+            id = "bbc_nepali",
+            name = "BBC Nepali",
+            url = "https://feeds.bbci.co.uk/nepali/rss.xml",
+            image = "https://www.google.com/s2/favicons?domain=bbc.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Artha Sarokar",
-            "https://arthasarokar.com/feed",
-            "https://media.arthasarokar.com/uploads/2021/07/artha-sarokar-favicon-150x150.png"
+            id = "annapurnapost",
+            name = "Annapurna Post",
+            url = "https://annapurnapost.com/rss",
+            image = "https://www.google.com/s2/favicons?domain=annapurnapost.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Online TV Nepal",
-            "https://onlinetvnepal.com/feed",
-            "https://onlinetvnepal.com/wp-content/themes/onlinetv/img/on.png"
-        ),
-//        FeedItem(
-//            "Telegraph Nepal",
-//            "https://telegraphnepal.com/feed",
-//            "https://www.telegraphnepal.com/wp-content/uploads/2022/10/cropped-VRkw3Nkt_400x400-32x32.jpg"
-//        ),
-//        FeedItem(
-//            "The Kathmandu Post",
-//            "https://kathmandupost.com/rss",
-//            "https://jcss-cdn.kathmandupost.com/assets/images/logos/thekathmandupost-logo.png"
-//        ),
-        FeedItem(
-            "Karobar Daily",
-            "https://karobardaily.com/feed",
-            "https://www.karobardaily.com/wp-content/themes/karobardaily/img/karobardally-logo.png"
-        ),
-//        FeedItem(
-//            "Baahrakhari",
-//            "https://baahrakhari.com/feed",
-//            "https://baahrakhari.com/themes/baahrakhari/images/logo.png"
-//        ),
-        FeedItem(
-            "Lokaantar",
-            "https://lokaantar.com/rss/",
-            "https://lktcdn2.prixacdn.net/media/3bd6fbeb-e251-426c-9889-bd3881893610_klNg90Tp41.jpeg"
+            id = "nagariknews",
+            name = "Nagarik News",
+            url = "https://nagariknetwork.com/feed/",
+            image = "https://jscss.nagariknewscdn.com/images/nrm-new-logo.png?v=2025-10-05",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "NepalNews",
-            "https://nepalnews.com/feed/",
-            "https://nepalnews.com/wp-content/uploads/2025/08/Nepalnews.jpg"
+            id = "baahrakhari",
+            name = "Baahrakhari",
+            url = "https://baahrakhari.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=baahrakhari.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Nepal Live",
-            "https://nepallive.com/feed",
-            "https://nepallive.com/themes/nepal-live/frontend/images/logo.png"
+            id = "khabarhub_np",
+            name = "Khabarhub",
+            url = "https://khabarhub.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=khabarhub.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Arthapath",
-            "https://www.arthapath.com/feed/",
-            "https://www.arthapath.com/wp-content/uploads/2022/10/logo-arthabazar.png"
+            id = "lokaantar",
+            name = "Lokaantar",
+            url = "https://lokaantar.com/rss/",
+            image = "https://lktcdn2.prixacdn.net/media/3bd6fbeb-e251-426c-9889-bd3881893610_klNg90Tp41.jpeg",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Bizpati",
-            "https://bizpati.com/feed/",
-            "https://bizpati.com/wp-content/themes/bizpati/img/logo.png"
+            id = "nepalnews",
+            name = "NepalNews",
+            url = "https://nepalnews.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=nepalnews.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Himal Press",
-            "https://himalpress.com/feed/",
-            "https://himalpress.com/wp-content/uploads/2022/11/icon-hp.jpg"
+            id = "nepallive",
+            name = "Nepal Live",
+            url = "https://nepallive.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=nepallive.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "KendraBindu",
-            "https://kendrabindu.com/feed/",
-            "https://kendrabindu.com/wp-content/uploads/2024/01/logo.png"
-        ),
-//        FeedItem(
-//            "Ukeraa",
-//            "https://ukeraa.com/feed/",
-//            "https://ukeraa.prixacdn.net/media/albums/ukeraa_NYPIabDGgv.jpeg"
-//        ),
-//        FeedItem(
-//            "ThahaKhabar",
-//            "https://thahakhabar.com/rss/",
-//            "https://thahacdn.prixacdn.net/media/Logo_Thaha.jpg"
-//        ),
-        FeedItem(
-            "Icon Khabar",
-            "https://iconkhabar.com/feed",
-            "https://iconkhabar.com/wp-content/uploads/2022/12/cropped-iconkhabar-3.png"
+            id = "ukeraa",
+            name = "Ukeraa",
+            url = "https://ukeraa.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=ukeraa.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Abhiyan Daily",
-            "https://www.abhiyandaily.com/rss/",
-            "https://scontent.fbwa1-1.fna.fbcdn.net/v/t39.30808-6/305758041_451740456977957_3970610370243528066_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=BhFDt8frpAcQ7kNvwGBPl2A&_nc_oc=Admh2kOlh5nIoy80tUADxGf8zubzoAR6UL13HvzpJq-Y-dgsk7MuB6kmEJt1K5qUuOY&_nc_zt=23&_nc_ht=scontent.fbwa1-1.fna&_nc_gid=JYHbBqdHIewBanx7O68ylw&oh=00_AfdSVA0SFZUsp9_r0oSkBAyXoy6lYU3-bBDZyE95ocko0Q&oe=68F19427"
+            id = "ukaalo",
+            name = "Ukaalo",
+            url = "https://www.ukaalo.com/rss/",
+            image = "https://www.google.com/s2/favicons?domain=ukaalo.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
         ),
         FeedItem(
-            "Arghakhanchi",
-            "https://www.arghakhanchi.com/feed/",
-            "https://yt3.ggpht.com/a/AATXAJymv7RvidhvQAQ6_xhJvki8iLZNtNihY_QUnQ=s900-c-k-c0xffffffff-no-rj-mo"
-        ), FeedItem(
-            "HamroKhelkud",
-            "https://www.hamrokhelkud.com/feed",
-            "https://www.hamrokhelkud.com/wp-content/uploads/2023/08/Branding-1-1-1-3.png"
-        ), FeedItem(
-            "Pariwartan Khabar",
-            "https://www.pariwartankhabar.com/feed/",
-            "https://www.pariwartankhabar.com/wp-content/themes/pariwartankhabar/img/logo2.png"
-        ), FeedItem(
-            "Ejanakpurtoday",
-            "https://ejanakpurtoday.com/feed/",
-            "https://ejanakpurtoday.com/wp-content/uploads/2021/10/cropped-logo_janakpurtoday-e1633643290527.png"
-        ), FeedItem(
-            "himalini",
-            "https://www.himalini.com/feed/",
-            "https://i1.wp.com/himalini.com/en/wp-content/uploads/2019/04/Himalini-logo-2-_.png?fit=221%2C210&ssl=1"
-        ), FeedItem(
-            "Nepaliheadlines",
-            "https://nepaliheadlines.com/feed/",
-            "https://nepaliheadlines.com/wp-content/uploads/2016/09/NH-logo.png"
-        ), FeedItem(
-            "Khasokhas",
-            "https://www.khasokhas.com/feed",
-            "https://www.khasokhas.com/wp-content/themes/khasokhas/img/logo.png"
-        ), FeedItem(
-            "Ukaalo",
-            "https://www.ukaalo.com/rss/",
-            "https://www.ukaalo.com/media/logo/Logo_ukalo1_ZyylU6I_1_ygea1iA_E6qwgMF.png"
-        ), FeedItem(
-            "Shikhar News",
-            "https://shikharnews.com/feed",
-            "https://ddxcu89oqzgqh.cloudfront.net/uploads/media/image/5c56d83857ba7858950086c4/shikhar-news-fb-share.jpg"
+            id = "makalukhabar",
+            name = "Makalu Khabar",
+            url = "https://www.makalukhabar.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=makalukhabar.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "dcnepal",
+            name = "DC Nepal",
+            url = "https://www.dcnepal.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=dcnepal.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "rajdhanidaily",
+            name = "Rajdhani Daily",
+            url = "https://rajdhanidaily.com/feed",
+            image = "https://rajdhanidaily.com/wp-content/uploads/2022/04/rajdhani-author-small-120x120.png",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "kendrabindu",
+            name = "KendraBindu",
+            url = "https://kendrabindu.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=kendrabindu.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "himalpress",
+            name = "Himal Press",
+            url = "https://himalpress.com/feed/",
+            image = "https://himalpress.com/wp-content/uploads/2022/11/icon-hp.jpg",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "newsofnepal",
+            name = "News of Nepal",
+            url = "https://newsofnepal.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=newsofnepal.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "khasokhas",
+            name = "Khasokhas",
+            url = "https://www.khasokhas.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=khasokhas.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "pariwartankhabar",
+            name = "Pariwartan Khabar",
+            url = "https://www.pariwartankhabar.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=pariwartankhabar.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "iconkhabar",
+            name = "Icon Khabar",
+            url = "https://iconkhabar.com/feed",
+            image = "https://iconkhabar.com/wp-content/uploads/2022/12/cropped-iconkhabar-3.png",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "eadarsha",
+            name = "Eadarsha News",
+            url = "https://www.eadarsha.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=eadarsha.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "nepalipost",
+            name = "Nepali Post",
+            url = "https://nepalipost.com/beta/feed",
+            image = "https://www.google.com/s2/favicons?domain=nepalipost.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "onlinetvnepal",
+            name = "Online TV Nepal",
+            url = "https://onlinetvnepal.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=onlinetvnepal.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "arghakhanchi",
+            name = "Arghakhanchi",
+            url = "https://www.arghakhanchi.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=arghakhanchi.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "ejanakpurtoday",
+            name = "Ejanakpur Today",
+            url = "https://ejanakpurtoday.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=ejanakpurtoday.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "himalini",
+            name = "Himalini",
+            url = "https://www.himalini.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=himalini.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+
+        // English News
+        FeedItem(
+            id = "kathmandupost",
+            name = "The Kathmandu Post",
+            url = "https://kathmandupost.com/rss",
+            image = "https://www.google.com/s2/favicons?domain=kathmandupost.com&sz=128",
+            category = FeedItem.CATEGORY_ENGLISH,
+            language = FeedItem.LANG_EN
+        ),
+        FeedItem(
+            id = "onlinekhabar_en",
+            name = "Online Khabar EN",
+            url = "https://english.onlinekhabar.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=onlinekhabar.com&sz=128",
+            category = FeedItem.CATEGORY_ENGLISH,
+            language = FeedItem.LANG_EN
+        ),
+        FeedItem(
+            id = "khabarhub_en",
+            name = "Khabarhub EN",
+            url = "https://english.khabarhub.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=khabarhub.com&sz=128",
+            category = FeedItem.CATEGORY_ENGLISH,
+            language = FeedItem.LANG_EN
+        ),
+        FeedItem(
+            id = "nepaliheadlines",
+            name = "Nepali Headlines",
+            url = "https://nepaliheadlines.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=nepaliheadlines.com&sz=128",
+            category = FeedItem.CATEGORY_ENGLISH,
+            language = FeedItem.LANG_EN
+        ),
+
+        // Business & Economy
+        FeedItem(
+            id = "abhiyandaily",
+            name = "Abhiyan Daily",
+            url = "https://www.abhiyandaily.com/rss/",
+            image = "https://www.google.com/s2/favicons?domain=abhiyandaily.com&sz=128",
+            category = FeedItem.CATEGORY_BUSINESS,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "karobardaily",
+            name = "Karobar Daily",
+            url = "https://karobardaily.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=karobardaily.com&sz=128",
+            category = FeedItem.CATEGORY_BUSINESS,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "arthasarokar",
+            name = "Artha Sarokar",
+            url = "https://arthasarokar.com/feed",
+            image = "https://media.arthasarokar.com/uploads/2021/07/artha-sarokar-favicon-150x150.png",
+            category = FeedItem.CATEGORY_BUSINESS,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "arthapath",
+            name = "Arthapath",
+            url = "https://www.arthapath.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=arthapath.com&sz=128",
+            category = FeedItem.CATEGORY_BUSINESS,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "bizpati",
+            name = "Bizpati",
+            url = "https://bizpati.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=bizpati.com&sz=128",
+            category = FeedItem.CATEGORY_BUSINESS,
+            language = FeedItem.LANG_NP
+        ),
+
+        // Sports
+        FeedItem(
+            id = "hamrokhelkud",
+            name = "HamroKhelkud",
+            url = "https://www.hamrokhelkud.com/feed",
+            image = "https://www.hamrokhelkud.com/wp-content/uploads/2023/08/Branding-1-1-1-3.png",
+            category = FeedItem.CATEGORY_SPORTS,
+            language = FeedItem.LANG_NP
+        ),
+
+        // Tech
+        FeedItem(
+            id = "techmandu",
+            name = "Techmandu",
+            url = "https://techmandu.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=techmandu.com&sz=128",
+            category = FeedItem.CATEGORY_TECH,
+            language = FeedItem.LANG_EN
+        ),
+        FeedItem(
+            id = "techsathi",
+            name = "TechSathi",
+            url = "https://techsathi.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=techsathi.com&sz=128",
+            category = FeedItem.CATEGORY_TECH,
+            language = FeedItem.LANG_EN
         )
     )
+
+    private val feedByName = nepaliFeeds.associateBy { it.name }
+
+    fun categoryForSource(sourceName: String?): String {
+        return feedByName[sourceName]?.category ?: FeedItem.CATEGORY_GENERAL
+    }
+
+    fun idForSource(sourceName: String?): String? {
+        return feedByName[sourceName]?.id
+    }
+
+    fun languageForSource(sourceName: String?): String {
+        return feedByName[sourceName]?.language ?: FeedItem.LANG_NP
+    }
 }

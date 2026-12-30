@@ -8,62 +8,79 @@ import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.prof18.rssparser.RssParserBuilder
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.time.Duration.Companion.minutes
 
+@Singleton
 class NewsRepository @Inject constructor(
-    val dao: NewsDao
+    private val dao: NewsDao,
+    private val okHttpClient: OkHttpClient,
+    @param:ApplicationContext private val applicationContext: Context
 ) {
-    companion object {
-        private const val LAST_UPDATE_KEY = "last_update_timestamp"
-        private val REFRESH_INTERVAL = 15.minutes.inWholeMilliseconds
-    }
+    private val sharePref by lazy { SharedPrefManager(applicationContext) }
+    private val rssParser by lazy { RssParserBuilder(callFactory = okHttpClient).build() }
 
-    @Inject
-    lateinit var okHttpClient: OkHttpClient
+    suspend fun refreshFeeds(forceRefresh: Boolean = false): Result<Int> =
+        withContext(Dispatchers.IO) {
+            val intervalMinutes = sharePref.getRefreshIntervalMinutes()
+            if (!forceRefresh) {
+                if (intervalMinutes == SharedPrefManager.REFRESH_MANUAL) {
+                    Log.i("NewsRepository", "Auto-refresh is set to manual; skipping.")
+                    return@withContext Result.success(0)
+                }
+                val lastUpdate = sharePref.getLastUpdateTimestamp()
+                val intervalMs = intervalMinutes.minutes.inWholeMilliseconds
+                if (System.currentTimeMillis() - lastUpdate < intervalMs) {
+                    Log.i("NewsRepository", "Skipping refresh, data is recent enough.")
+                    return@withContext Result.success(0)
+                }
+            }
 
-    @Inject
-    lateinit var applicationContext: Context
+            val disabledIds = sharePref.getDisabledSourceIds()
+            val allFeeds = getAllSources()
+            val activeFeeds = allFeeds.filter { it.isEnabled && it.id !in disabledIds }
+            if (activeFeeds.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalStateException("No news sources enabled. Enable sources in Settings.")
+                )
+            }
 
-    suspend fun refreshFeeds() {
-        val sharePref = SharedPrefManager(applicationContext)
-        Log.i("NewsRepository", "Refreshing feeds...")
-        val lastUpdate = sharePref.getLong(LAST_UPDATE_KEY, 0L)
-        if (System.currentTimeMillis() - lastUpdate < REFRESH_INTERVAL) {
-            Log.i("NewsRepository", "Skipping refresh, data is recent enough.")
-            return
-        }
-
-        val rssParser = RssParserBuilder(callFactory = okHttpClient).build()
-        val allItems = withContext(Dispatchers.IO) {
-            coroutineScope {
-                FeedsUrl.nepaliFeeds.map { feedItem ->
-                    async { // Each feed is fetched and parsed in a separate coroutine
+            Log.i("NewsRepository", "Refreshing ${activeFeeds.size} feeds (force=$forceRefresh)...")
+            var failedCount = 0
+            val allItems = coroutineScope {
+                activeFeeds.map { feedItem ->
+                    async {
                         runCatching {
                             val channel = rssParser.getRssChannel(feedItem.url)
-                            Log.i("refreshFeeds", " Fetched RSS feed from $feedItem")
-                            val sourceName = feedItem.name
+                            Log.i("refreshFeeds", "Fetched RSS feed from ${feedItem.name}")
                             channel.items
-                                .filter { it.guid != null }
-                                .map {
+                                .mapNotNull { rssItem ->
+                                    val id = rssItem.guid?.takeIf { it.isNotBlank() }
+                                        ?: rssItem.link?.takeIf { it.isNotBlank() }
+                                        ?: return@mapNotNull null
                                     NewsItem(
-                                        it.guid!!,
-                                        it,
-                                        source = sourceName,
+                                        id = id,
+                                        rssItem = rssItem,
+                                        source = feedItem.name,
                                         sourceImg = feedItem.image
                                     )
                                 }
                         }.getOrElse { throwable ->
+                            failedCount++
                             Log.e(
                                 "NewsRepository",
-                                "Failed to fetch or parse RSS feed from $feedItem",
+                                "Failed to fetch or parse RSS feed from ${feedItem.name}",
                                 throwable
                             )
                             emptyList()
@@ -71,19 +88,60 @@ class NewsRepository @Inject constructor(
                     }
                 }.awaitAll().flatten()
             }
-        }
-        dao.insertAll(allItems)
-        sharePref.saveLong(LAST_UPDATE_KEY, System.currentTimeMillis())
-        Log.i("NewsRepository", "Feeds refreshed and timestamp updated.")
-    }
 
-    suspend fun getAllNewsFromDb() = withContext(Dispatchers.IO) {
-        dao.getAllNewsItems().map { items ->
-            items.sortedByDescending {
-                DateTimeUtils.getTimeFromRssDate(
-                    it.rssItem?.pubDate ?: ""
+            if (allItems.isNotEmpty()) {
+                dao.insertAll(allItems)
+                sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
+                Log.i("NewsRepository", "Refreshed ${allItems.size} items ($failedCount feeds failed).")
+                Result.success(allItems.size)
+            } else {
+                Log.w("NewsRepository", "No items fetched; keeping previous refresh timestamp.")
+                Result.failure(
+                    IllegalStateException("Unable to load news feeds. Please check your connection.")
                 )
             }
         }
+
+    fun getAllNewsFromDb(): Flow<List<NewsItem>> {
+        return dao.getAllNewsItems()
+            .map { items ->
+                items.sortedByDescending {
+                    DateTimeUtils.getTimeFromRssDate(it.rssItem?.pubDate.orEmpty())
+                }
+            }
+            .flowOn(Dispatchers.IO)
     }
+
+    suspend fun getNewsItemById(id: String): NewsItem? = withContext(Dispatchers.IO) {
+        dao.getNewsItemById(id)
+    }
+
+    suspend fun clearCache() = withContext(Dispatchers.IO) {
+        dao.deleteAll()
+        sharePref.setLastUpdateTimestamp(0L)
+    }
+
+    fun getAllSources(): List<com.kshitiz.samachar24.usecase.FeedItem> {
+        return sharePref.getCustomSources() + FeedsUrl.nepaliFeeds
+    }
+
+    fun getCustomSources(): List<com.kshitiz.samachar24.usecase.FeedItem> {
+        return sharePref.getCustomSources()
+    }
+
+    fun getDisabledSourceIds(): Set<String> = sharePref.getDisabledSourceIds()
+
+    fun getBookmarkedIds(): Set<String> = sharePref.getBookmarkedIds()
+
+    fun isBookmarked(articleId: String): Boolean = sharePref.isBookmarked(articleId)
+
+    fun toggleBookmark(articleId: String): Boolean = sharePref.toggleBookmark(articleId)
+
+    fun getReadArticleIds(): Set<String> = sharePref.getReadArticleIds()
+
+    fun markArticleRead(articleId: String) = sharePref.markArticleRead(articleId)
+
+    fun getLanguageFilter(): String = sharePref.getLanguageFilter()
+
+    fun getArticleFontSize(): Float = sharePref.getArticleFontSize()
 }

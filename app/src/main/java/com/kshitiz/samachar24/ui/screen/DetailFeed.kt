@@ -1,86 +1,282 @@
 package com.kshitiz.samachar24.ui.screen
 
+import android.content.Intent
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.text.method.LinkMovementMethod
+import android.util.TypedValue
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.chip.Chip
-import com.google.gson.Gson
+import com.google.android.material.snackbar.Snackbar
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.databinding.ActivityDetailBinding
+import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.TextUtils
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import java.util.Locale
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class DetailFeed : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_NEWS_ID = "NEWS_ID"
+    }
+
+    @Inject
+    lateinit var newsRepository: NewsRepository
+
     private val binding: ActivityDetailBinding by lazy {
         ActivityDetailBinding.inflate(layoutInflater)
     }
 
-    private val gson = Gson()
+    private var currentNewsItem: NewsItem? = null
+    private var tts: TextToSpeech? = null
+    private var isTtsReady = false
+    private var isSpeaking = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+        setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val inset = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.root.setPadding(0, inset.top, 0, 0)
+            view.setPadding(0, inset.top, 0, inset.bottom)
             insets
         }
-        setContentView(binding.root)
-        super.onCreate(savedInstanceState)
-        setContentView(binding.root)
         setupToolbar()
-        populateUi()
+        initTts()
+        loadNewsItem()
     }
 
-    private fun populateUi() {
-        val newJson = intent.getStringExtra("NEWS")
-        newJson?.let { json ->
-            val newsItem = gson.fromJson(json, NewsItem::class.java)
-            binding.apply {
-                tvTitle.text = TextUtils.parseHtml(newsItem.rssItem?.title ?: "")
-                dateDetail.text = DateTimeUtils.getRelativeTime(newsItem.rssItem?.pubDate ?: "")
-                Glide.with(this@DetailFeed)
-                    .load(newsItem.rssItem?.image)
-                    .error(Glide.with(this@DetailFeed).load(newsItem.sourceImg))
-                    .into(detailImageView)
-                val content = newsItem.rssItem?.content ?: newsItem.rssItem?.description
-                contentDetail.text = TextUtils.parseHtml(content ?: "")
-                authorTv.text = newsItem.rssItem?.author ?: newsItem.source
-                // Set categories as chips
-                val categories = newsItem.rssItem?.categories
-                if (!categories.isNullOrEmpty()) {
-                    categoryChipGroup.isVisible = true
-                    categoryChipGroup.removeAllViews()
-
-                    categories.forEach { category ->
-                        val chip = Chip(
-                            ContextThemeWrapper(
-                                this@DetailFeed,
-                                R.style.Widget_App_SmallChip
-                            ), null, 0
-                        )
-                        chip.isClickable = false
-                        chip.isCheckable = false
-                        chip.isFocusable = false
-                        chip.text = category
-                        categoryChipGroup.addView(chip)
+    private fun initTts() {
+        tts = TextToSpeech(this) { status ->
+            isTtsReady = status == TextToSpeech.SUCCESS
+            if (isTtsReady) {
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        runOnUiThread {
+                            isSpeaking = true
+                            updateListenIcon()
+                        }
                     }
-                } else {
-                    categoryChipGroup.isVisible = false
+
+                    override fun onDone(utteranceId: String?) {
+                        runOnUiThread {
+                            isSpeaking = false
+                            updateListenIcon()
+                        }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        runOnUiThread {
+                            isSpeaking = false
+                            updateListenIcon()
+                        }
+                    }
+                })
+            }
+        }
+    }
+
+    private fun loadNewsItem() {
+        val newsId = intent.getStringExtra(EXTRA_NEWS_ID)
+        if (newsId.isNullOrBlank()) {
+            finish()
+            return
+        }
+        newsRepository.markArticleRead(newsId)
+        lifecycleScope.launch {
+            val newsItem = newsRepository.getNewsItemById(newsId)
+            if (newsItem != null) {
+                currentNewsItem = newsItem
+                populateUi(newsItem)
+                updateBookmarkIcon(newsRepository.isBookmarked(newsItem.id))
+            } else {
+                Snackbar.make(binding.root, "Article not found.", Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun populateUi(newsItem: NewsItem) {
+        binding.apply {
+            tvTitle.text = TextUtils.parseHtml(newsItem.rssItem?.title.orEmpty()).trim()
+            val relTime = newsItem.rssItem?.pubDate
+                ?.takeIf { it.isNotBlank() }
+                ?.let { DateTimeUtils.getRelativeTime(it) }
+                .orEmpty()
+            dateDetail.text = if (relTime.isNotBlank()) "· $relTime" else ""
+            Glide.with(this@DetailFeed)
+                .load(newsItem.rssItem?.image)
+                .placeholder(R.drawable.ic_img_placeholder)
+                .error(Glide.with(this@DetailFeed).load(newsItem.sourceImg))
+                .into(detailImageView)
+
+            val content = newsItem.rssItem?.content ?: newsItem.rssItem?.description
+            contentDetail.text = TextUtils.parseHtml(content.orEmpty()).trim()
+            contentDetail.setTextSize(TypedValue.COMPLEX_UNIT_SP, newsRepository.getArticleFontSize())
+            contentDetail.movementMethod = LinkMovementMethod.getInstance()
+            authorTv.text = newsItem.rssItem?.author?.takeIf { it.isNotBlank() } ?: newsItem.source
+
+            btnReadFull.isVisible = !newsItem.rssItem?.link.isNullOrBlank()
+            btnReadFull.setOnClickListener { openCurrentArticleInReader() }
+
+            val categories = newsItem.rssItem?.categories
+            if (!categories.isNullOrEmpty()) {
+                categoryChipGroup.isVisible = true
+                categoryChipGroup.removeAllViews()
+
+                categories.take(6).forEach { category ->
+                    val chip = Chip(
+                        ContextThemeWrapper(
+                            this@DetailFeed,
+                            R.style.Widget_App_SmallChip
+                        ), null, 0
+                    )
+                    chip.isClickable = false
+                    chip.isCheckable = false
+                    chip.isFocusable = false
+                    chip.text = category
+                    categoryChipGroup.addView(chip)
                 }
+            } else {
+                categoryChipGroup.isVisible = false
             }
         }
     }
 
     private fun setupToolbar() {
         binding.toolbar.title = ""
+        binding.toolbar.inflateMenu(R.menu.detail_feed_menu)
         binding.toolbar.setNavigationOnClickListener {
-            onBackPressedDispatcher.onBackPressed() // Use recommended onBackPressed replacement
+            onBackPressedDispatcher.onBackPressed()
         }
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_detail_listen -> {
+                    toggleListen()
+                    true
+                }
+
+                R.id.menu_detail_bookmark -> {
+                    toggleBookmark()
+                    true
+                }
+
+                R.id.menu_detail_share -> {
+                    shareCurrentArticle()
+                    true
+                }
+
+                R.id.menu_detail_open_in_web -> {
+                    openCurrentArticleInReader()
+                    true
+                }
+
+                else -> false
+            }
+        }
+    }
+
+    private fun toggleListen() {
+        val engine = tts
+        if (!isTtsReady || engine == null) {
+            Snackbar.make(binding.root, "Speech engine not ready yet.", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        if (isSpeaking) {
+            engine.stop()
+            isSpeaking = false
+            updateListenIcon()
+            return
+        }
+        val item = currentNewsItem ?: return
+        val sourceLang = FeedsUrl.languageForSource(item.source)
+        val locale = if (sourceLang == "EN") Locale.ENGLISH else Locale.forLanguageTag("ne-NP")
+        val langResult = engine.setLanguage(locale)
+        if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+            engine.setLanguage(Locale.getDefault())
+        }
+
+        val titleText = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).toString().trim()
+        val bodyText = TextUtils.parseHtml(
+            (item.rssItem?.content ?: item.rssItem?.description).orEmpty()
+        ).toString().trim()
+        val spokenText = listOf(titleText, bodyText).filter { it.isNotBlank() }.joinToString(". ")
+        if (spokenText.isBlank()) return
+
+        engine.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "samachar_article_${item.id}")
+    }
+
+    private fun updateListenIcon() {
+        val listenItem = binding.toolbar.menu.findItem(R.id.menu_detail_listen) ?: return
+        listenItem.setIcon(if (isSpeaking) R.drawable.ic_stop else R.drawable.ic_volume_up)
+        listenItem.title = if (isSpeaking) "Stop" else "Listen"
+    }
+
+    private fun toggleBookmark() {
+        val newsId = currentNewsItem?.id ?: return
+        val saved = newsRepository.toggleBookmark(newsId)
+        updateBookmarkIcon(saved)
+        val message = if (saved) "Saved to bookmarks" else "Removed from bookmarks"
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun updateBookmarkIcon(isSaved: Boolean) {
+        val bookmarkItem = binding.toolbar.menu.findItem(R.id.menu_detail_bookmark) ?: return
+        bookmarkItem.setIcon(
+            if (isSaved) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
+        )
+    }
+
+    private fun shareCurrentArticle() {
+        val rssItem = currentNewsItem?.rssItem ?: return
+        val link = rssItem.link?.takeIf { it.isNotBlank() } ?: return
+        val title = TextUtils.parseHtml(rssItem.title.orEmpty()).toString().trim()
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, "$title\n$link")
+        }
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.send_to)))
+    }
+
+    private fun openCurrentArticleInReader() {
+        val link = currentNewsItem?.rssItem?.link?.takeIf { it.isNotBlank() } ?: return
+        val uri = link.toUri()
+        runCatching {
+            val customTabsIntent = CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+            customTabsIntent.launchUrl(this, uri)
+        }.onFailure {
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            }.onFailure {
+                Snackbar.make(binding.root, "No browser app found.", Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        super.onDestroy()
     }
 }

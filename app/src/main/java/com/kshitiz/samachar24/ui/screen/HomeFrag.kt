@@ -5,68 +5,230 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.google.gson.Gson
+import androidx.lifecycle.repeatOnLifecycle
+import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.divider.MaterialDivider
+import com.google.android.material.snackbar.Snackbar
+import com.kshitiz.samachar24.R
+import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.databinding.BottomSheetRelatedSourcesBinding
 import com.kshitiz.samachar24.databinding.HomeFragBinding
+import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.ui.adapter.FeedAdapter
+import com.kshitiz.samachar24.ui.model.StoryCluster
 import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
+import com.kshitiz.samachar24.usecase.FeedsUrl
+import com.kshitiz.samachar24.util.DateTimeUtils
+import com.kshitiz.samachar24.util.TextUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class HomeFrag : Fragment() {
-    val binding: HomeFragBinding by lazy {
-        HomeFragBinding.inflate(layoutInflater)
-    }
-    lateinit var adapter: FeedAdapter
-    private val mainVM: MainVM by viewModels()
+    private var _binding: HomeFragBinding? = null
+    private val binding get() = _binding!!
 
+    private lateinit var adapter: FeedAdapter
+    private val mainVM: MainVM by activityViewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        adapter = FeedAdapter(onItemClicked = {
-            val intent = Intent(requireActivity(), DetailFeed::class.java)
-            intent.putExtra("NEWS", Gson().toJson(it))
-            startActivity(intent)
-        })
+        _binding = HomeFragBinding.inflate(inflater, container, false)
+        adapter = FeedAdapter(
+            onItemClicked = { newsItem -> openArticle(newsItem) },
+            onMoreSourcesClicked = { cluster -> showRelatedSourcesSheet(cluster) }
+        )
         binding.recyclerView.adapter = adapter
         binding.recyclerView.setHasFixedSize(true)
         return binding.root
     }
 
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.srlHome.isRefreshing = true
-        mainVM.refresh()
+        setupCategoryChips()
 
-        lifecycleScope.launch {
-            mainVM.news.collectLatest {
-                when (it) {
-                    is UiState.Error -> {}
-                    UiState.Loading -> {
-                        binding.srlHome.isRefreshing = true
+        binding.srlHome.setOnRefreshListener {
+            mainVM.refresh(forceRefresh = true)
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    mainVM.news.collectLatest { state ->
+                        when (state) {
+                            is UiState.Error -> {
+                                binding.srlHome.isRefreshing = false
+                                binding.emptyState.isVisible = true
+                                binding.emptyTitle.text = "Unable to load news"
+                                binding.emptySubtitle.text = state.message
+                                Snackbar.make(binding.root, state.message, Snackbar.LENGTH_LONG)
+                                    .setAction("Retry") { mainVM.refresh(forceRefresh = true) }
+                                    .show()
+                            }
+
+                            UiState.Loading -> {
+                                binding.srlHome.isRefreshing = true
+                                binding.emptyState.isVisible = false
+                            }
+
+                            is UiState.Success -> {
+                                adapter.submitList(state.data)
+                                val isEmpty = state.data.isEmpty()
+                                binding.emptyState.isVisible = isEmpty && !mainVM.isRefreshing.value
+                                if (isEmpty) {
+                                    when {
+                                        mainVM.selectedCategory.value == MainVM.CATEGORY_SAVED -> {
+                                            binding.emptyTitle.text = "No saved articles yet"
+                                            binding.emptySubtitle.text =
+                                                "Tap the bookmark icon on any article to save it here."
+                                        }
+
+                                        mainVM.searchQuery.value.isNotBlank() -> {
+                                            binding.emptyTitle.text = "No matching articles"
+                                            binding.emptySubtitle.text =
+                                                "Try a different search keyword."
+                                        }
+
+                                        else -> {
+                                            binding.emptyTitle.text = "No articles available"
+                                            binding.emptySubtitle.text =
+                                                "Pull down to refresh or enable sources in Settings."
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
+                }
 
-                    is UiState.Success -> {
-                        adapter.submitList(it.data)
-                        binding.recyclerView.scrollToPosition(0)
-                        binding.srlHome.isRefreshing = false
+                launch {
+                    mainVM.readIds.collectLatest { ids ->
+                        adapter.setReadIds(ids)
+                    }
+                }
+
+                launch {
+                    mainVM.isRefreshing.collectLatest { refreshing ->
+                        binding.srlHome.isRefreshing = refreshing
+                    }
+                }
+
+                launch {
+                    mainVM.errorMessage.collectLatest { message ->
+                        if (!message.isNullOrBlank()) {
+                            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+                                .setAction("Retry") { mainVM.refresh(forceRefresh = true) }
+                                .show()
+                            mainVM.clearError()
+                        }
                     }
                 }
             }
         }
+    }
 
-        binding.srlHome.setOnRefreshListener {
-            mainVM.refresh()
-            binding.srlHome.isRefreshing = false
+    override fun onResume() {
+        super.onResume()
+        // Reflect any source or bookmark changes made in Settings / DetailFeed
+        mainVM.notifyFiltersChanged()
+    }
+
+    private fun setupCategoryChips() {
+        val chipGroup = binding.categoryChipGroup
+        chipGroup.removeAllViews()
+
+        val categories = buildList {
+            add(MainVM.CATEGORY_ALL)
+            addAll(FeedsUrl.allCategories)
+            add(MainVM.CATEGORY_SAVED)
+        }
+        val current = mainVM.selectedCategory.value
+
+        categories.forEach { category ->
+            val chip = Chip(
+                ContextThemeWrapper(requireContext(), R.style.Widget_App_FilterChip),
+                null,
+                0
+            ).apply {
+                id = View.generateViewId()
+                text = category
+                isCheckable = true
+                isChecked = category == current
+                setOnClickListener {
+                    mainVM.selectCategory(category)
+                    binding.recyclerView.scrollToPosition(0)
+                }
+            }
+            chipGroup.addView(chip)
+        }
+    }
+
+    private fun openArticle(newsItem: NewsItem) {
+        val intent = Intent(requireContext(), DetailFeed::class.java).apply {
+            putExtra(DetailFeed.EXTRA_NEWS_ID, newsItem.id)
+        }
+        startActivity(intent)
+    }
+
+    private fun showRelatedSourcesSheet(cluster: StoryCluster) {
+        val dialog = BottomSheetDialog(requireContext())
+        val sheetBinding = BottomSheetRelatedSourcesBinding.inflate(layoutInflater)
+        sheetBinding.sheetTitle.text = "Covered by ${cluster.totalSourceCount} sources"
+
+        val container = sheetBinding.relatedSourcesContainer
+        val items = cluster.allItems
+        items.forEachIndexed { index, item ->
+            val rowBinding = ItemRelatedSourceBinding.inflate(layoutInflater, container, false)
+            rowBinding.relatedSourceName.text = item.source.orEmpty()
+            val relTime = item.rssItem?.pubDate
+                ?.takeIf { it.isNotBlank() }
+                ?.let { DateTimeUtils.getRelativeTime(it) }
+                .orEmpty()
+            rowBinding.relatedSourceDate.text = if (relTime.isNotBlank()) "· $relTime" else ""
+            rowBinding.relatedSourceTitle.text = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).trim()
+
+            Glide.with(this)
+                .load(item.sourceImg)
+                .placeholder(R.drawable.ic_news)
+                .error(R.drawable.ic_news)
+                .into(rowBinding.relatedSourceLogo)
+
+            rowBinding.root.setOnClickListener {
+                dialog.dismiss()
+                openArticle(item)
+            }
+
+            container.addView(rowBinding.root)
+            if (index < items.lastIndex) {
+                container.addView(MaterialDivider(requireContext()).apply {
+                    dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
+                    dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
+                })
+            }
         }
 
+        dialog.setContentView(sheetBinding.root)
+        dialog.show()
+    }
+
+    fun scrollToTop() {
+        _binding?.recyclerView?.scrollToPosition(0)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }
