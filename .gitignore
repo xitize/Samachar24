@@ -16,3 +16,7 @@ local.properties
 /.idea
 .idea
 app/release
+*.jks
+*.keystore
+upload_certificate.pem
+keystore.properties
