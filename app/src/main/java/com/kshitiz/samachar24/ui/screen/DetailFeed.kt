@@ -83,7 +83,15 @@ class DetailFeed : AppCompatActivity() {
                     }
 
                     @Deprecated("Deprecated in Java")
+                    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
                     override fun onError(utteranceId: String?) {
+                        runOnUiThread {
+                            isSpeaking = false
+                            updateListenIcon()
+                        }
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
                         runOnUiThread {
                             isSpeaking = false
                             updateListenIcon()
