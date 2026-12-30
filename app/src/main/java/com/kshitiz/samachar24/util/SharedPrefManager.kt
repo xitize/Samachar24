@@ -25,6 +25,9 @@ class SharedPrefManager(context: Context) {
         private const val KEY_READ_ARTICLES = "read_article_ids"
         private const val KEY_LANGUAGE_FILTER = "language_filter"
         private const val KEY_CUSTOM_SOURCES = "custom_rss_sources"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
+        private const val KEY_BREAKING_NOTIFS = "breaking_notifications_enabled"
+        private const val KEY_NOTIFIED_CLUSTERS = "notified_cluster_keys"
 
         const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         const val THEME_LIGHT = AppCompatDelegate.MODE_NIGHT_NO
@@ -181,6 +184,34 @@ class SharedPrefManager(context: Context) {
         val current = getCustomSources().filterNot { it.id == sourceId }
         sharedPreferences.edit { putString(KEY_CUSTOM_SOURCES, gson.toJson(current)) }
         setSourceEnabled(sourceId, true) // clean disabled set
+    }
+
+    // Dynamic Color (Material You)
+    fun isDynamicColorEnabled(): Boolean =
+        sharedPreferences.getBoolean(KEY_DYNAMIC_COLOR, true)
+
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        sharedPreferences.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
+    }
+
+    // Breaking News Notifications
+    fun isBreakingNotificationsEnabled(): Boolean =
+        sharedPreferences.getBoolean(KEY_BREAKING_NOTIFS, false)
+
+    fun setBreakingNotificationsEnabled(enabled: Boolean) {
+        sharedPreferences.edit { putBoolean(KEY_BREAKING_NOTIFS, enabled) }
+    }
+
+    fun getNotifiedClusterKeys(): Set<String> =
+        sharedPreferences.getStringSet(KEY_NOTIFIED_CLUSTERS, emptySet())?.toSet() ?: emptySet()
+
+    fun markClusterNotified(key: String) {
+        val current = getNotifiedClusterKeys().toMutableList()
+        if (key !in current) {
+            current.add(key)
+        }
+        val trimmed = if (current.size > 100) current.takeLast(100) else current
+        sharedPreferences.edit { putStringSet(KEY_NOTIFIED_CLUSTERS, trimmed.toSet()) }
     }
 
     fun clear() = sharedPreferences.edit { clear() }

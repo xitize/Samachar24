@@ -15,6 +15,7 @@ import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.databinding.ActivityMainBinding
 import com.kshitiz.samachar24.ui.screen.HomeFrag
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
+import com.kshitiz.samachar24.util.NepaliDateConverter
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -43,17 +44,37 @@ class MainActivity : AppCompatActivity() {
         setupToolbarSearch()
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            val isHome = destination.id == R.id.nav_feeds
+            val isSettings = destination.id == R.id.nav_settings
             val searchItem = binding.toolbar.menu.findItem(R.id.action_search)
-            searchItem?.isVisible = isHome
-            binding.toolbar.title = if (isHome) getString(R.string.app_name) else "Settings"
-            if (!isHome && searchItem?.isActionViewExpanded == true) {
+            searchItem?.isVisible = !isSettings
+            when (destination.id) {
+                R.id.nav_trending -> {
+                    binding.toolbar.title = "Trending"
+                    binding.toolbar.subtitle = "Most covered across Nepal"
+                }
+
+                R.id.nav_saved -> {
+                    binding.toolbar.title = "Saved"
+                    binding.toolbar.subtitle = null
+                }
+
+                R.id.nav_settings -> {
+                    binding.toolbar.title = "Settings"
+                    binding.toolbar.subtitle = null
+                }
+
+                else -> {
+                    binding.toolbar.title = getString(R.string.app_name)
+                    binding.toolbar.subtitle = NepaliDateConverter.getTodayBsString().takeIf { it.isNotBlank() }
+                }
+            }
+            if (isSettings && searchItem?.isActionViewExpanded == true) {
                 searchItem.collapseActionView()
             }
         }
 
         binding.bottomNav.setOnItemReselectedListener { item ->
-            if (item.itemId == R.id.nav_feeds) {
+            if (item.itemId != R.id.nav_settings) {
                 val homeFragment =
                     navHostFragment.childFragmentManager.fragments.firstOrNull() as? HomeFrag
                 homeFragment?.scrollToTop()

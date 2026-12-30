@@ -1,5 +1,6 @@
 package com.kshitiz.samachar24.ui.adapter
 
+import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -7,7 +8,11 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.target.Target
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.databinding.ItemFeedBinding
@@ -109,13 +114,40 @@ class FeedAdapter(
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(sourceLogo)
 
-                Glide.with(root.context)
-                    .load(rssItem?.image)
-                    .placeholder(R.drawable.ic_img_placeholder)
-                    .error(Glide.with(root.context).load(item.sourceImg))
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .into(imageView)
+                val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
+                imageView.isVisible = imageUrl != null
+                if (imageUrl != null) {
+                    Glide.with(root.context)
+                        .load(imageUrl)
+                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        .listener(hideOnFailListener(imageView))
+                        .into(imageView)
+                } else {
+                    Glide.with(root.context).clear(imageView)
+                }
             }
+        }
+    }
+
+    private fun hideOnFailListener(view: android.widget.ImageView): RequestListener<Drawable> {
+        return object : RequestListener<Drawable> {
+            override fun onLoadFailed(
+                e: GlideException?,
+                model: Any?,
+                target: Target<Drawable>,
+                isFirstResource: Boolean
+            ): Boolean {
+                view.isVisible = false
+                return true
+            }
+
+            override fun onResourceReady(
+                resource: Drawable,
+                model: Any,
+                target: Target<Drawable>?,
+                dataSource: DataSource,
+                isFirstResource: Boolean
+            ): Boolean = false
         }
     }
 
@@ -150,12 +182,17 @@ class FeedAdapter(
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(sourceLogo)
 
-                Glide.with(root.context)
-                    .load(rssItem?.image)
-                    .placeholder(R.drawable.ic_img_placeholder)
-                    .error(Glide.with(root.context).load(item.sourceImg))
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .into(imageView)
+                val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
+                imageView.isVisible = imageUrl != null
+                if (imageUrl != null) {
+                    Glide.with(root.context)
+                        .load(imageUrl)
+                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        .listener(hideOnFailListener(imageView))
+                        .into(imageView)
+                } else {
+                    Glide.with(root.context).clear(imageView)
+                }
             }
         }
     }

@@ -17,11 +17,13 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.chip.Chip
+import com.google.android.material.divider.MaterialDivider
 import com.google.android.material.snackbar.Snackbar
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.databinding.ActivityDetailBinding
+import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.TextUtils
@@ -45,6 +47,7 @@ class DetailFeed : AppCompatActivity() {
     }
 
     private var currentNewsItem: NewsItem? = null
+    private var fullArticleText: String? = null
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
     private var isSpeaking = false
@@ -115,6 +118,7 @@ class DetailFeed : AppCompatActivity() {
                 currentNewsItem = newsItem
                 populateUi(newsItem)
                 updateBookmarkIcon(newsRepository.isBookmarked(newsItem.id))
+                loadRelatedSources(newsItem)
             } else {
                 Snackbar.make(binding.root, "Article not found.", Snackbar.LENGTH_SHORT).show()
             }
@@ -143,6 +147,31 @@ class DetailFeed : AppCompatActivity() {
 
             btnReadFull.isVisible = !newsItem.rssItem?.link.isNullOrBlank()
             btnReadFull.setOnClickListener { openCurrentArticleInReader() }
+
+            // Auto-load full article text in Reader View directly on open
+            val articleUrl = newsItem.rssItem?.link?.takeIf { it.isNotBlank() }
+            if (articleUrl != null) {
+                val pulse = android.animation.ObjectAnimator.ofFloat(
+                    contentDetail, android.view.View.ALPHA, 0.5f, 1f
+                ).apply {
+                    duration = 700L
+                    repeatCount = android.animation.ValueAnimator.INFINITE
+                    repeatMode = android.animation.ValueAnimator.REVERSE
+                    start()
+                }
+                lifecycleScope.launch {
+                    val result = newsRepository.fetchFullArticleText(articleUrl)
+                    pulse.cancel()
+                    contentDetail.alpha = 1f
+                    result.onSuccess { fullText ->
+                        if (fullText.length > contentDetail.text.length) {
+                            fullArticleText = fullText
+                            contentDetail.text = fullText
+                        }
+                    }
+                    // On failure, silently keep the already-displayed RSS summary
+                }
+            }
 
             val categories = newsItem.rssItem?.categories
             if (!categories.isNullOrEmpty()) {
@@ -222,7 +251,7 @@ class DetailFeed : AppCompatActivity() {
         }
 
         val titleText = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).toString().trim()
-        val bodyText = TextUtils.parseHtml(
+        val bodyText = fullArticleText ?: TextUtils.parseHtml(
             (item.rssItem?.content ?: item.rssItem?.description).orEmpty()
         ).toString().trim()
         val spokenText = listOf(titleText, bodyText).filter { it.isNotBlank() }.joinToString(". ")
@@ -277,6 +306,51 @@ class DetailFeed : AppCompatActivity() {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
             }.onFailure {
                 Snackbar.make(binding.root, "No browser app found.", Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun loadRelatedSources(target: NewsItem) {
+        lifecycleScope.launch {
+            val related = newsRepository.getRelatedArticles(target)
+            if (related.isEmpty()) {
+                binding.alsoCoveredSection.isVisible = false
+                return@launch
+            }
+            binding.alsoCoveredSection.isVisible = true
+            val container = binding.alsoCoveredContainer
+            container.removeAllViews()
+            related.forEachIndexed { index, item ->
+                val rowBinding = ItemRelatedSourceBinding.inflate(layoutInflater, container, false)
+                rowBinding.relatedSourceName.text = item.source.orEmpty()
+                val relTime = item.rssItem?.pubDate
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { DateTimeUtils.getRelativeTime(it) }
+                    .orEmpty()
+                rowBinding.relatedSourceDate.text = if (relTime.isNotBlank()) "· $relTime" else ""
+                rowBinding.relatedSourceTitle.text =
+                    TextUtils.parseHtml(item.rssItem?.title.orEmpty()).trim()
+
+                Glide.with(this@DetailFeed)
+                    .load(item.sourceImg)
+                    .placeholder(R.drawable.ic_news)
+                    .error(R.drawable.ic_news)
+                    .into(rowBinding.relatedSourceLogo)
+
+                rowBinding.root.setOnClickListener {
+                    val intent = Intent(this@DetailFeed, DetailFeed::class.java).apply {
+                        putExtra(EXTRA_NEWS_ID, item.id)
+                    }
+                    startActivity(intent)
+                }
+
+                container.addView(rowBinding.root)
+                if (index < related.lastIndex) {
+                    container.addView(MaterialDivider(this@DetailFeed).apply {
+                        dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
+                        dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
+                    })
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.kshitiz.samachar24.ui.screen
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -40,6 +42,9 @@ class HomeFrag : Fragment() {
 
     private lateinit var adapter: FeedAdapter
     private val mainVM: MainVM by activityViewModels()
+    private var shimmerAnimator: ObjectAnimator? = null
+    private val screenMode: String
+        get() = arguments?.getString("mode") ?: "feed"
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -57,7 +62,15 @@ class HomeFrag : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupCategoryChips()
+        val isFeedMode = screenMode == "feed"
+        (binding.categoryChipGroup.parent as? View)?.isVisible = isFeedMode
+        if (isFeedMode) {
+            setupCategoryChips()
+            if (adapter.itemCount == 0) {
+                setShimmerVisible(true)
+                binding.emptyState.isVisible = false
+            }
+        }
 
         binding.srlHome.setOnRefreshListener {
             mainVM.refresh(forceRefresh = true)
@@ -70,6 +83,7 @@ class HomeFrag : Fragment() {
                         when (state) {
                             is UiState.Error -> {
                                 binding.srlHome.isRefreshing = false
+                                setShimmerVisible(false)
                                 binding.emptyState.isVisible = true
                                 binding.emptyTitle.text = "Unable to load news"
                                 binding.emptySubtitle.text = state.message
@@ -79,20 +93,29 @@ class HomeFrag : Fragment() {
                             }
 
                             UiState.Loading -> {
-                                binding.srlHome.isRefreshing = true
+                                setShimmerVisible(true)
                                 binding.emptyState.isVisible = false
                             }
 
                             is UiState.Success -> {
-                                adapter.submitList(state.data)
-                                val isEmpty = state.data.isEmpty()
-                                binding.emptyState.isVisible = isEmpty && !mainVM.isRefreshing.value
+                                val list = mainVM.getClustersForMode(screenMode, state)
+                                adapter.submitList(list)
+                                val isEmpty = list.isEmpty()
+                                val showShimmer = isEmpty && mainVM.isRefreshing.value && screenMode == "feed"
+                                setShimmerVisible(showShimmer)
+                                binding.emptyState.isVisible = isEmpty && !showShimmer
                                 if (isEmpty) {
                                     when {
-                                        mainVM.selectedCategory.value == MainVM.CATEGORY_SAVED -> {
+                                        screenMode == "saved" -> {
                                             binding.emptyTitle.text = "No saved articles yet"
                                             binding.emptySubtitle.text =
                                                 "Tap the bookmark icon on any article to save it here."
+                                        }
+
+                                        screenMode == "trending" -> {
+                                            binding.emptyTitle.text = "No trending clusters yet"
+                                            binding.emptySubtitle.text =
+                                                "Stories covered by multiple outlets will appear here."
                                         }
 
                                         mainVM.searchQuery.value.isNotBlank() -> {
@@ -121,7 +144,14 @@ class HomeFrag : Fragment() {
 
                 launch {
                     mainVM.isRefreshing.collectLatest { refreshing ->
-                        binding.srlHome.isRefreshing = refreshing
+                        binding.srlHome.isRefreshing = refreshing && adapter.itemCount > 0
+                        if (refreshing && adapter.itemCount == 0 && screenMode == "feed") {
+                            setShimmerVisible(true)
+                            binding.emptyState.isVisible = false
+                        } else if (!refreshing && adapter.itemCount == 0 && binding.shimmerContainer.isVisible) {
+                            setShimmerVisible(false)
+                            binding.emptyState.isVisible = true
+                        }
                     }
                 }
 
@@ -152,7 +182,6 @@ class HomeFrag : Fragment() {
         val categories = buildList {
             add(MainVM.CATEGORY_ALL)
             addAll(FeedsUrl.allCategories)
-            add(MainVM.CATEGORY_SAVED)
         }
         val current = mainVM.selectedCategory.value
 
@@ -165,6 +194,7 @@ class HomeFrag : Fragment() {
                 id = View.generateViewId()
                 text = category
                 isCheckable = true
+                isCheckedIconVisible = false
                 isChecked = category == current
                 setOnClickListener {
                     mainVM.selectCategory(category)
@@ -223,11 +253,32 @@ class HomeFrag : Fragment() {
         dialog.show()
     }
 
+    private fun setShimmerVisible(visible: Boolean) {
+        val shimmer = _binding?.shimmerContainer ?: return
+        shimmer.isVisible = visible
+        _binding?.srlHome?.isVisible = !visible
+        if (visible) {
+            if (shimmerAnimator == null) {
+                shimmerAnimator = ObjectAnimator.ofFloat(shimmer, View.ALPHA, 0.35f, 1f).apply {
+                    duration = 800L
+                    repeatCount = ValueAnimator.INFINITE
+                    repeatMode = ValueAnimator.REVERSE
+                }
+            }
+            if (shimmerAnimator?.isRunning != true) shimmerAnimator?.start()
+        } else {
+            shimmerAnimator?.cancel()
+            shimmer.alpha = 1f
+        }
+    }
+
     fun scrollToTop() {
         _binding?.recyclerView?.scrollToPosition(0)
     }
 
     override fun onDestroyView() {
+        shimmerAnimator?.cancel()
+        shimmerAnimator = null
         super.onDestroyView()
         _binding = null
     }

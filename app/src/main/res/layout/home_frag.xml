@@ -12,7 +12,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingHorizontal="12dp"
         android:paddingTop="2dp"
         android:paddingBottom="6dp"
         android:scrollbars="none">
@@ -21,6 +20,7 @@
             android:id="@+id/category_chip_group"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingHorizontal="12dp"
             app:chipSpacingHorizontal="8dp"
             app:selectionRequired="true"
             app:singleLine="true"
@@ -50,6 +50,15 @@
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/item_feed" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/shimmer_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <include layout="@layout/shimmer_feed_placeholder" />
+        </androidx.core.widget.NestedScrollView>
 
         <LinearLayout
             android:id="@+id/empty_state"

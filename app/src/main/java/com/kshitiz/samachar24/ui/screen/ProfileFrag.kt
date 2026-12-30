@@ -1,10 +1,15 @@
 package com.kshitiz.samachar24.ui.screen
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -24,6 +29,7 @@ import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.SharedPrefManager
+import com.kshitiz.samachar24.worker.FeedSyncWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -36,6 +42,20 @@ class ProfileFrag : Fragment() {
 
     private val mainVM: MainVM by activityViewModels()
     private lateinit var prefs: SharedPrefManager
+
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            prefs.setBreakingNotificationsEnabled(false)
+            _binding?.switchBreakingAlerts?.isChecked = false
+            Snackbar.make(
+                binding.root,
+                "Notification permission denied.",
+                Snackbar.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -131,6 +151,16 @@ class ProfileFrag : Fragment() {
             prefs.setLanguageFilter(lang)
             mainVM.notifyFiltersChanged()
         }
+
+        binding.switchDynamicColor.isChecked = prefs.isDynamicColorEnabled()
+        binding.switchDynamicColor.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setDynamicColorEnabled(isChecked)
+            Snackbar.make(
+                binding.root,
+                "Restart the app to apply Dynamic Color changes.",
+                Snackbar.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun setupSyncControls() {
@@ -151,6 +181,20 @@ class ProfileFrag : Fragment() {
                 else -> SharedPrefManager.REFRESH_15_MIN
             }
             prefs.setRefreshIntervalMinutes(interval)
+            FeedSyncWorker.schedule(requireContext(), interval)
+        }
+
+        binding.switchBreakingAlerts.isChecked = prefs.isBreakingNotificationsEnabled()
+        binding.switchBreakingAlerts.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setBreakingNotificationsEnabled(isChecked)
+            if (isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    requireContext(),
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
 
         binding.btnRefreshNow.setOnClickListener {

@@ -1,15 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:startDestination="@id/nav_feeds"
-    android:id="@+id/nav_graph">
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_feeds">
 
     <fragment
         android:id="@+id/nav_feeds"
         android:name="com.kshitiz.samachar24.ui.screen.HomeFrag"
         android:label="Home"
-        tools:layout="@layout/home_frag" />
+        tools:layout="@layout/home_frag">
+        <argument
+            android:name="mode"
+            android:defaultValue="feed"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_trending"
+        android:name="com.kshitiz.samachar24.ui.screen.HomeFrag"
+        android:label="Trending"
+        tools:layout="@layout/home_frag">
+        <argument
+            android:name="mode"
+            android:defaultValue="trending"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_saved"
+        android:name="com.kshitiz.samachar24.ui.screen.HomeFrag"
+        android:label="Saved"
+        tools:layout="@layout/home_frag">
+        <argument
+            android:name="mode"
+            android:defaultValue="saved"
+            app:argType="string" />
+    </fragment>
+
     <fragment
         android:id="@+id/nav_settings"
         android:name="com.kshitiz.samachar24.ui.screen.ProfileFrag"

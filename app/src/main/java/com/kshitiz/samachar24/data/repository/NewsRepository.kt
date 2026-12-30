@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import com.kshitiz.samachar24.data.local.dao.NewsDao
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.ui.model.StoryClusterer
+import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.SharedPrefManager
@@ -14,12 +16,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.jsoup.Jsoup
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 @Singleton
@@ -69,11 +72,22 @@ class NewsRepository @Inject constructor(
                                     val id = rssItem.guid?.takeIf { it.isNotBlank() }
                                         ?: rssItem.link?.takeIf { it.isNotBlank() }
                                         ?: return@mapNotNull null
+                                    val pubMs = DateTimeUtils.getTimeFromRssDate(rssItem.pubDate.orEmpty())
+                                    // Keep each cached row compact to avoid Android CursorWindow (2MB) overflows
+                                    val compactRssItem = rssItem.copy(
+                                        description = rssItem.description?.take(600),
+                                        content = rssItem.content?.take(2500),
+                                        rawEnclosure = null
+                                    )
                                     NewsItem(
                                         id = id,
-                                        rssItem = rssItem,
+                                        rssItem = compactRssItem,
                                         source = feedItem.name,
-                                        sourceImg = feedItem.image
+                                        sourceImg = feedItem.image,
+                                        publishedAt = pubMs,
+                                        title = rssItem.title.orEmpty().take(300),
+                                        link = rssItem.link.orEmpty(),
+                                        imageUrl = rssItem.image.orEmpty()
                                     )
                                 }
                         }.getOrElse { throwable ->
@@ -92,6 +106,12 @@ class NewsRepository @Inject constructor(
             if (allItems.isNotEmpty()) {
                 dao.insertAll(allItems)
                 sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
+
+                // Auto-prune articles older than 14 days (preserve bookmarked IDs)
+                val cutoffMs = System.currentTimeMillis() - 14.days.inWholeMilliseconds
+                val keepIds = sharePref.getBookmarkedIds().ifEmpty { setOf("__none__") }.toList()
+                dao.pruneOlderThan(cutoffMs, keepIds)
+
                 Log.i("NewsRepository", "Refreshed ${allItems.size} items ($failedCount feeds failed).")
                 Result.success(allItems.size)
             } else {
@@ -102,18 +122,48 @@ class NewsRepository @Inject constructor(
             }
         }
 
-    fun getAllNewsFromDb(): Flow<List<NewsItem>> {
-        return dao.getAllNewsItems()
-            .map { items ->
-                items.sortedByDescending {
-                    DateTimeUtils.getTimeFromRssDate(it.rssItem?.pubDate.orEmpty())
-                }
-            }
-            .flowOn(Dispatchers.IO)
+    fun getAllNewsFromDb(): Flow<List<NewsItem>> = dao.getAllNewsItems()
+
+    suspend fun getTopLatest(limit: Int): List<NewsItem> = withContext(Dispatchers.IO) {
+        dao.getTopLatest(limit)
     }
 
     suspend fun getNewsItemById(id: String): NewsItem? = withContext(Dispatchers.IO) {
         dao.getNewsItemById(id)
+    }
+
+    suspend fun getRelatedArticles(target: NewsItem): List<NewsItem> = withContext(Dispatchers.IO) {
+        val sinceMs = System.currentTimeMillis() - 2.days.inWholeMilliseconds
+        val candidates = dao.getItemsSince(sinceMs)
+        val clusters = StoryClusterer.cluster(candidates)
+        val matchingCluster = clusters.firstOrNull { cluster ->
+            cluster.allItems.any { it.id == target.id }
+        }
+        matchingCluster?.allItems?.filterNot { it.id == target.id }.orEmpty()
+    }
+
+    suspend fun fetchFullArticleText(url: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder()
+                .url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+                .build()
+            val html = okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                response.body.string()
+            }
+            val doc = Jsoup.parse(html, url)
+            doc.select("script, style, nav, header, footer, aside, form, iframe, .ads, .advertisement, .share, .related")
+                .remove()
+            val container = doc.selectFirst("article, .entry-content, .post-content, .article-content, .news-details, .detail-box, main")
+                ?: doc.body()
+            val paragraphs = container.select("p")
+                .map { it.text().trim() }
+                .filter { it.length >= 40 }
+                .distinct()
+            if (paragraphs.isEmpty()) error("Could not extract full article text.")
+            paragraphs.joinToString("\n\n")
+        }
     }
 
     suspend fun clearCache() = withContext(Dispatchers.IO) {
@@ -121,13 +171,11 @@ class NewsRepository @Inject constructor(
         sharePref.setLastUpdateTimestamp(0L)
     }
 
-    fun getAllSources(): List<com.kshitiz.samachar24.usecase.FeedItem> {
+    fun getAllSources(): List<FeedItem> {
         return sharePref.getCustomSources() + FeedsUrl.nepaliFeeds
     }
 
-    fun getCustomSources(): List<com.kshitiz.samachar24.usecase.FeedItem> {
-        return sharePref.getCustomSources()
-    }
+    fun getCustomSources(): List<FeedItem> = sharePref.getCustomSources()
 
     fun getDisabledSourceIds(): Set<String> = sharePref.getDisabledSourceIds()
 

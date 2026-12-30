@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".SamacharApp"
@@ -24,5 +25,16 @@
         <activity
             android:name=".ui.screen.DetailFeed"
             android:exported="false" />
+
+        <receiver
+            android:name=".widget.SamacharWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/samachar_widget_info" />
+        </receiver>
     </application>
 </manifest>

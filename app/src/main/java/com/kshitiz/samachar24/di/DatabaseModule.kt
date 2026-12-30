@@ -20,7 +20,7 @@ class DatabaseModule {
         appContext,
         NewsDb::class.java,
         "news_db"
-    ).build()
+    ).fallbackToDestructiveMigration(dropAllTables = true).build()
 
     @Singleton
     @Provides

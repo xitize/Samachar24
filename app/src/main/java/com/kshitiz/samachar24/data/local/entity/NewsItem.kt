@@ -1,19 +1,27 @@
 package com.kshitiz.samachar24.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import com.google.gson.Gson
 import com.prof18.rssparser.model.RssItem
 
-@Entity(tableName = "news_items")
+@Entity(
+    tableName = "news_items",
+    indices = [Index(value = ["publishedAt"])]
+)
 @TypeConverters(RssItemConverter::class)
 data class NewsItem(
     @PrimaryKey val id: String,
     val rssItem: RssItem? = null,
     val source: String? = null,
-    val sourceImg: String? = null
+    val sourceImg: String? = null,
+    val publishedAt: Long = 0L,
+    val title: String = "",
+    val link: String = "",
+    val imageUrl: String = ""
 )
 
 object RssItemConverter {

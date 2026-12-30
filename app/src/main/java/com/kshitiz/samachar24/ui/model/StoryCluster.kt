@@ -137,6 +137,7 @@ object StoryClusterer {
     private fun scoreLead(item: NewsItem): Int {
         var score = 0
         if (!item.rssItem?.image.isNullOrBlank()) score += 10
+        if (item.source in com.kshitiz.samachar24.usecase.FeedsUrl.topPrioritySources) score += 6
         val textLen = (item.rssItem?.content ?: item.rssItem?.description).orEmpty().length
         score += (textLen / 100).coerceAtMost(5)
         return score
@@ -171,6 +172,8 @@ object StoryClusterer {
             val bestLead = members.maxByOrNull { scoreLead(it) } ?: members.first()
             val related = members.filterNot { it.id == bestLead.id }
             StoryCluster(lead = bestLead, related = related)
+        }.sortedByDescending { cluster ->
+            cluster.allItems.maxOfOrNull { it.publishedAt } ?: 0L
         }
     }
 }

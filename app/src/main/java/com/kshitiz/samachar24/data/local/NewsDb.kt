@@ -5,8 +5,7 @@ import androidx.room.RoomDatabase
 import com.kshitiz.samachar24.data.local.dao.NewsDao
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 
-@Database(entities = [NewsItem::class], version = 1, exportSchema = false)
+@Database(entities = [NewsItem::class], version = 2, exportSchema = false)
 abstract class NewsDb : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 }
-

@@ -158,4 +158,48 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
     fun clearError() {
         _errorMessage.value = null
     }
+
+    fun getClustersForMode(mode: String, state: UiState): List<com.kshitiz.samachar24.ui.model.StoryCluster> {
+        val current = (state as? UiState.Success)?.data ?: return emptyList()
+        return when (mode) {
+            "trending" -> {
+                val allSourcesByName = repository.getAllSources().associateBy { it.name }
+                val disabledIds = repository.getDisabledSourceIds()
+                val langFilter = repository.getLanguageFilter()
+                val query = _searchQuery.value.trim().lowercase()
+                val eligible = _allArticles.value.filter { item ->
+                    val feedDef = allSourcesByName[item.source]
+                    val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
+                    val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
+                    val enabled = sourceId == null || sourceId !in disabledIds
+                    val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
+                    val matchesQuery = query.isEmpty() ||
+                        item.title.lowercase().contains(query) ||
+                        item.source.orEmpty().lowercase().contains(query)
+                    enabled && matchesLang && matchesQuery
+                }
+                StoryClusterer.cluster(eligible)
+                    .filter { it.totalSourceCount >= 2 }
+                    .sortedWith(
+                        compareByDescending<com.kshitiz.samachar24.ui.model.StoryCluster> { it.totalSourceCount }
+                            .thenByDescending { it.lead.publishedAt }
+                    )
+            }
+
+            "saved" -> {
+                val bookmarkedIds = repository.getBookmarkedIds()
+                val query = _searchQuery.value.trim().lowercase()
+                _allArticles.value
+                    .filter { it.id in bookmarkedIds }
+                    .filter {
+                        query.isEmpty() ||
+                            it.title.lowercase().contains(query) ||
+                            it.source.orEmpty().lowercase().contains(query)
+                    }
+                    .map { com.kshitiz.samachar24.ui.model.StoryCluster(lead = it) }
+            }
+
+            else -> current
+        }
+    }
 }
