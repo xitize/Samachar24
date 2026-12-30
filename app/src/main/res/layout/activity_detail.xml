@@ -32,14 +32,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="4dp">
+            android:paddingHorizontal="18dp"
+            android:paddingTop="6dp">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/tv_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.2"
+                android:fontFamily="@font/noto_serif_devanagari"
+                android:lineSpacingMultiplier="1.25"
                 android:text="Title"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall"
                 android:textColor="?attr/colorOnSurface"
@@ -94,7 +95,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:lineSpacingMultiplier="1.35"
+                android:fontFamily="@font/mukta_regular"
+                android:lineSpacingMultiplier="1.52"
                 android:linksClickable="true"
                 android:text="Content"
                 android:textAppearance="?attr/textAppearanceBodyLarge"

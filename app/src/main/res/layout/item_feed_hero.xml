@@ -100,12 +100,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:ellipsize="end"
-                android:lineSpacingMultiplier="1.2"
+                android:fontFamily="@font/noto_serif_devanagari"
+                android:lineSpacingMultiplier="1.25"
                 android:maxLines="3"
                 android:text="Featured headline goes here"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="19sp"
+                android:textSize="19.5sp"
                 android:textStyle="bold"
                 tools:ignore="HardcodedText" />
 

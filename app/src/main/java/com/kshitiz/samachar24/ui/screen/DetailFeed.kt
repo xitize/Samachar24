@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -26,6 +27,7 @@ import com.kshitiz.samachar24.databinding.ActivityDetailBinding
 import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
+import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -142,6 +144,17 @@ class DetailFeed : AppCompatActivity() {
             val content = newsItem.rssItem?.content ?: newsItem.rssItem?.description
             contentDetail.text = TextUtils.parseHtml(content.orEmpty()).trim()
             contentDetail.setTextSize(TypedValue.COMPLEX_UNIT_SP, newsRepository.getArticleFontSize())
+            val useSerif = newsRepository.getReadingFont() == SharedPrefManager.FONT_STYLE_SERIF
+            val bodyFont = ResourcesCompat.getFont(
+                this@DetailFeed,
+                if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_regular
+            )
+            val titleFont = ResourcesCompat.getFont(
+                this@DetailFeed,
+                if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_semibold
+            )
+            if (bodyFont != null) contentDetail.typeface = bodyFont
+            if (titleFont != null) tvTitle.typeface = titleFont
             contentDetail.movementMethod = LinkMovementMethod.getInstance()
             authorTv.text = newsItem.rssItem?.author?.takeIf { it.isNotBlank() } ?: newsItem.source
 

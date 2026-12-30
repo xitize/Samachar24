@@ -39,4 +39,17 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
+
+    <style name="TextAppearance.App.Masthead" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/newspaper_masthead</item>
+        <item name="android:fontFamily">@font/newspaper_masthead</item>
+        <item name="android:textSize">27sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="TextAppearance.App.MastheadSubtitle" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/noto_serif_devanagari</item>
+        <item name="android:fontFamily">@font/noto_serif_devanagari</item>
+        <item name="android:textSize">12sp</item>
+    </style>
 </resources>

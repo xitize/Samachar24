@@ -144,6 +144,22 @@ class ProfileFrag : Fragment() {
             }
             prefs.setArticleFontSize(sizeSp)
         }
+
+        val fontStyleId = if (prefs.getReadingFont() == SharedPrefManager.FONT_STYLE_SERIF) {
+            R.id.btn_font_serif
+        } else {
+            R.id.btn_font_sans
+        }
+        binding.readingFontToggleGroup.check(fontStyleId)
+        binding.readingFontToggleGroup.addOnButtonCheckedListener { _, id, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val style = if (id == R.id.btn_font_serif) {
+                SharedPrefManager.FONT_STYLE_SERIF
+            } else {
+                SharedPrefManager.FONT_STYLE_SANS
+            }
+            prefs.setReadingFont(style)
+        }
     }
 
     private fun setupLanguageControls() {

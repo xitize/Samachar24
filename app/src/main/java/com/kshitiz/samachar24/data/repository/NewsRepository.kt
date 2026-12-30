@@ -238,4 +238,6 @@ class NewsRepository @Inject constructor(
     fun getLanguageFilter(): String = sharePref.getLanguageFilter()
 
     fun getArticleFontSize(): Float = sharePref.getArticleFontSize()
+
+    fun getReadingFont(): String = sharePref.getReadingFont()
 }

@@ -19,8 +19,9 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            app:subtitleTextAppearance="@style/TextAppearance.App.MastheadSubtitle"
             app:title="@string/app_name"
-            app:titleTextAppearance="?attr/textAppearanceTitleLarge"
+            app:titleTextAppearance="@style/TextAppearance.App.Masthead"
             app:titleTextColor="?attr/colorOnSurface" />
 
     </com.google.android.material.appbar.AppBarLayout>

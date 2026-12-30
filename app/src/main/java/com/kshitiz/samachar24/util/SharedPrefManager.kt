@@ -21,6 +21,7 @@ class SharedPrefManager(context: Context) {
         private const val KEY_BOOKMARKS = "bookmarked_article_ids"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_FONT_SIZE = "article_font_size"
+        private const val KEY_READING_FONT = "reading_font_style"
         private const val KEY_REFRESH_INTERVAL_MINUTES = "refresh_interval_minutes"
         private const val KEY_READ_ARTICLES = "read_article_ids"
         private const val KEY_LANGUAGE_FILTER = "language_filter"
@@ -37,6 +38,9 @@ class SharedPrefManager(context: Context) {
         const val FONT_SMALL = 15f
         const val FONT_MEDIUM = 17f
         const val FONT_LARGE = 20f
+
+        const val FONT_STYLE_SANS = "sans"
+        const val FONT_STYLE_SERIF = "serif"
 
         const val REFRESH_15_MIN = 15
         const val REFRESH_30_MIN = 30
@@ -130,6 +134,13 @@ class SharedPrefManager(context: Context) {
 
     fun setArticleFontSize(sizeSp: Float) {
         sharedPreferences.edit { putFloat(KEY_FONT_SIZE, sizeSp) }
+    }
+
+    fun getReadingFont(): String =
+        sharedPreferences.getString(KEY_READING_FONT, FONT_STYLE_SANS) ?: FONT_STYLE_SANS
+
+    fun setReadingFont(style: String) {
+        sharedPreferences.edit { putString(KEY_READING_FONT, style) }
     }
 
     // Sync
