@@ -61,13 +61,16 @@ class NewsRepository @Inject constructor(
 
             Log.i("NewsRepository", "Refreshing ${activeFeeds.size} feeds (force=$forceRefresh)...")
             var failedCount = 0
+            val healthUpdates = java.util.concurrent.ConcurrentHashMap<String, SharedPrefManager.SourceHealth>()
+            val existingHealth = sharePref.getSourceHealthMap()
             val allItems = coroutineScope {
                 activeFeeds.map { feedItem ->
                     async {
+                        val now = System.currentTimeMillis()
                         runCatching {
                             val channel = rssParser.getRssChannel(feedItem.url)
                             Log.i("refreshFeeds", "Fetched RSS feed from ${feedItem.name}")
-                            channel.items
+                            val mapped = channel.items
                                 .mapNotNull { rssItem ->
                                     val id = rssItem.guid?.takeIf { it.isNotBlank() }
                                         ?: rssItem.link?.takeIf { it.isNotBlank() }
@@ -90,8 +93,22 @@ class NewsRepository @Inject constructor(
                                         imageUrl = rssItem.image.orEmpty()
                                     )
                                 }
+                            healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
+                                lastSuccessMs = now,
+                                lastAttemptMs = now,
+                                itemCount = mapped.size,
+                                lastError = null
+                            )
+                            mapped
                         }.getOrElse { throwable ->
                             failedCount++
+                            val prev = existingHealth[feedItem.id]
+                            healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
+                                lastSuccessMs = prev?.lastSuccessMs ?: 0L,
+                                lastAttemptMs = now,
+                                itemCount = 0,
+                                lastError = throwable.message ?: "Fetch failed"
+                            )
                             Log.e(
                                 "NewsRepository",
                                 "Failed to fetch or parse RSS feed from ${feedItem.name}",
@@ -101,6 +118,11 @@ class NewsRepository @Inject constructor(
                         }
                     }
                 }.awaitAll().flatten()
+            }
+
+            if (healthUpdates.isNotEmpty()) {
+                val merged = existingHealth.toMutableMap().apply { putAll(healthUpdates) }
+                sharePref.saveSourceHealthMap(merged)
             }
 
             if (allItems.isNotEmpty()) {
@@ -153,13 +175,37 @@ class NewsRepository @Inject constructor(
                 response.body.string()
             }
             val doc = Jsoup.parse(html, url)
-            doc.select("script, style, nav, header, footer, aside, form, iframe, .ads, .advertisement, .share, .related")
-                .remove()
-            val container = doc.selectFirst("article, .entry-content, .post-content, .article-content, .news-details, .detail-box, main")
+            doc.select(
+                "script, style, nav, header, footer, aside, form, iframe, noscript, " +
+                    ".ads, .advertisement, .ad-box, .share, .social-share, .related, " +
+                    ".related-news, .comments, .comment-section, .breadcrumb, .tags, " +
+                    ".ok-post-meta, .ok-share, .newsletter, figure figcaption"
+            ).remove()
+
+            // Site-specific selectors for top Nepali news outlets
+            val lowerUrl = url.lowercase()
+            val siteSelector = when {
+                "onlinekhabar.com" in lowerUrl -> ".ok18-single-post-content-wrap, .entry-content"
+                "setopati.com" in lowerUrl -> ".editor-box, .detail-box"
+                "ratopati.com" in lowerUrl -> ".the-content, .content-area"
+                "kathmandupost.com" in lowerUrl -> ".story-section, section.story-section"
+                "annapurnapost.com" in lowerUrl -> ".news__details, .detail-content"
+                "nagariknetwork.com" in lowerUrl -> ".ok-news-post-hour, article .content, .news-content"
+                "baahrakhari.com" in lowerUrl -> ".description, .detail-content"
+                "bbc.com/nepali" in lowerUrl -> "main article, [role='main']"
+                "ukaalo.com" in lowerUrl -> ".news-detail, .entry-content"
+                "khabarhub.com" in lowerUrl -> ".detail-entry, .entry-content"
+                "lokaantar.com" in lowerUrl -> ".details-content, .entry-content"
+                else -> null
+            }
+
+            val container = (siteSelector?.let { doc.selectFirst(it) })
+                ?: doc.selectFirst("article, .entry-content, .post-content, .article-content, .news-details, .detail-box, main")
                 ?: doc.body()
+
             val paragraphs = container.select("p")
                 .map { it.text().trim() }
-                .filter { it.length >= 40 }
+                .filter { it.length >= 35 }
                 .distinct()
             if (paragraphs.isEmpty()) error("Could not extract full article text.")
             paragraphs.joinToString("\n\n")

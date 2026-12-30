@@ -33,7 +33,7 @@ object FeedsUrl {
         FeedItem.CATEGORY_TECH
     )
 
-    // Curated list of Nepal's most prominent, reliable, and widely trusted news sources.
+    // Curated & live-verified list of Nepal's most prominent, reliable news sources.
     val nepaliFeeds = listOf(
         // Top National (Nepali)
         FeedItem(
@@ -69,6 +69,22 @@ object FeedsUrl {
             language = FeedItem.LANG_NP
         ),
         FeedItem(
+            id = "gorkhapatra",
+            name = "Gorkhapatra",
+            url = "https://gorkhapatraonline.com/rss",
+            image = "https://www.google.com/s2/favicons?domain=gorkhapatraonline.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "nayapatrika",
+            name = "Naya Patrika",
+            url = "https://www.nayapatrikadaily.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=nayapatrikadaily.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
             id = "annapurnapost",
             name = "Annapurna Post",
             url = "https://annapurnapost.com/rss",
@@ -89,6 +105,22 @@ object FeedsUrl {
             name = "Baahrakhari",
             url = "https://baahrakhari.com/feed",
             image = "https://www.google.com/s2/favicons?domain=baahrakhari.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "nepalkhabar",
+            name = "Nepal Khabar",
+            url = "https://nepalkhabar.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=nepalkhabar.com&sz=128",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "deshsanchar",
+            name = "Desh Sanchar",
+            url = "https://deshsanchar.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=deshsanchar.com&sz=128",
             category = FeedItem.CATEGORY_GENERAL,
             language = FeedItem.LANG_NP
         ),
@@ -151,10 +183,10 @@ object FeedsUrl {
 
         // Top English Dailies & Portals
         FeedItem(
-            id = "kathmandupost",
-            name = "The Kathmandu Post",
-            url = "https://kathmandupost.com/rss",
-            image = "https://www.google.com/s2/favicons?domain=kathmandupost.com&sz=128",
+            id = "risingnepal",
+            name = "The Rising Nepal",
+            url = "https://risingnepaldaily.com/rss",
+            image = "https://www.google.com/s2/favicons?domain=risingnepaldaily.com&sz=128",
             category = FeedItem.CATEGORY_ENGLISH,
             language = FeedItem.LANG_EN
         ),
@@ -174,6 +206,14 @@ object FeedsUrl {
             category = FeedItem.CATEGORY_ENGLISH,
             language = FeedItem.LANG_EN
         ),
+        FeedItem(
+            id = "farsightnepal",
+            name = "Farsight Nepal",
+            url = "https://farsightnepal.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=farsightnepal.com&sz=128",
+            category = FeedItem.CATEGORY_ENGLISH,
+            language = FeedItem.LANG_EN
+        ),
 
         // Business & Economy
         FeedItem(
@@ -189,6 +229,14 @@ object FeedsUrl {
             name = "Karobar Daily",
             url = "https://karobardaily.com/feed",
             image = "https://www.google.com/s2/favicons?domain=karobardaily.com&sz=128",
+            category = FeedItem.CATEGORY_BUSINESS,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "clickmandu",
+            name = "Clickmandu",
+            url = "https://clickmandu.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=clickmandu.com&sz=128",
             category = FeedItem.CATEGORY_BUSINESS,
             language = FeedItem.LANG_NP
         ),
@@ -235,6 +283,14 @@ object FeedsUrl {
             image = "https://www.google.com/s2/favicons?domain=techsathi.com&sz=128",
             category = FeedItem.CATEGORY_TECH,
             language = FeedItem.LANG_EN
+        ),
+        FeedItem(
+            id = "ictframe",
+            name = "ICT Frame",
+            url = "https://ictframe.com/feed/",
+            image = "https://www.google.com/s2/favicons?domain=ictframe.com&sz=128",
+            category = FeedItem.CATEGORY_TECH,
+            language = FeedItem.LANG_EN
         )
     )
 
@@ -242,11 +298,14 @@ object FeedsUrl {
         "Online Khabar",
         "Setopati",
         "BBC Nepali",
-        "The Kathmandu Post",
+        "Gorkhapatra",
+        "Naya Patrika",
         "Ratopati",
         "Annapurna Post",
         "Nagarik News",
         "Baahrakhari",
+        "Nepal Khabar",
+        "The Rising Nepal",
         "Ukaalo"
     )
 

@@ -1,21 +1,15 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Preserve line numbers for readable crash stack traces
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Gson serialization for Room TypeConverters and SharedPreferences
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.kshitiz.samachar24.data.local.entity.** { *; }
+-keep class com.kshitiz.samachar24.usecase.FeedItem { *; }
+-keep class com.kshitiz.samachar24.util.SharedPrefManager$SourceHealth { *; }
+-keep class com.prof18.rssparser.model.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Suppress harmless optional warnings from Jsoup
+-dontwarn org.jsoup.**
+-dontwarn javax.annotation.**

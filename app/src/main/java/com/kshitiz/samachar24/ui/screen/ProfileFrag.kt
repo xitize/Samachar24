@@ -79,8 +79,21 @@ class ProfileFrag : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                mainVM.cachedCount.collectLatest { count ->
-                    binding.cacheStatusTv.text = "Cached articles: $count"
+                launch {
+                    mainVM.cachedCount.collectLatest { count ->
+                        binding.cacheStatusTv.text = "Cached articles: $count"
+                    }
+                }
+                launch {
+                    var wasRefreshing = false
+                    mainVM.isRefreshing.collectLatest { refreshing ->
+                        binding.btnRefreshNow.isEnabled = !refreshing
+                        binding.btnRefreshNow.text = if (refreshing) "Refreshing..." else "Refresh Now"
+                        if (wasRefreshing && !refreshing) {
+                            populateSourcesList()
+                        }
+                        wasRefreshing = refreshing
+                    }
                 }
             }
         }
@@ -283,6 +296,7 @@ class ProfileFrag : Fragment() {
         val customIds = customSources.map { it.id }.toSet()
         val allSources = customSources + FeedsUrl.nepaliFeeds
         val disabledIds = prefs.getDisabledSourceIds()
+        val healthMap = prefs.getSourceHealthMap()
         val total = allSources.size
         val enabledCount = allSources.count { it.id !in disabledIds }
         binding.sourcesHeaderTv.text = "Sources ($enabledCount/$total)"
@@ -291,9 +305,24 @@ class ProfileFrag : Fragment() {
         allSources.forEachIndexed { index, feed ->
             val rowBinding = ItemSourceToggleBinding.inflate(inflater, container, false)
             val isCustom = feed.id in customIds
+            val baseMeta = if (isCustom) "Custom · ${feed.language}" else "${feed.category} · ${feed.language}"
+            val health = healthMap[feed.id]
+            val healthBadge = when {
+                health == null -> " · Not synced yet"
+                health.lastError != null -> " · ⚠ Failed"
+                health.lastSuccessMs > 0L -> {
+                    val ago = android.text.format.DateUtils.getRelativeTimeSpanString(
+                        health.lastSuccessMs,
+                        System.currentTimeMillis(),
+                        android.text.format.DateUtils.MINUTE_IN_MILLIS,
+                        android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE
+                    )
+                    " · ✓ $ago (${health.itemCount})"
+                }
+                else -> ""
+            }
             rowBinding.sourceName.text = feed.name
-            rowBinding.sourceMeta.text =
-                if (isCustom) "Custom · ${feed.language}" else "${feed.category} · ${feed.language}"
+            rowBinding.sourceMeta.text = "$baseMeta$healthBadge"
             rowBinding.sourceSwitch.setOnCheckedChangeListener(null)
             rowBinding.sourceSwitch.isChecked = feed.id !in disabledIds
 

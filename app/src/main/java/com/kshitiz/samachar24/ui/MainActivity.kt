@@ -2,6 +2,8 @@ package com.kshitiz.samachar24.ui
 
 import android.os.Bundle
 import android.view.MenuItem
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +27,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val mainVM: MainVM by viewModels()
+    private var lastBackPressedMs: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,6 +83,24 @@ class MainActivity : AppCompatActivity() {
                 homeFragment?.scrollToTop()
             }
         }
+
+        // Double-back to exit on the root News destination
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (navController.currentDestination?.id != R.id.nav_feeds) {
+                    navController.popBackStack(R.id.nav_feeds, false)
+                    return
+                }
+                val now = System.currentTimeMillis()
+                if (now - lastBackPressedMs < 2000L) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                } else {
+                    lastBackPressedMs = now
+                    Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
     }
 
     private fun setupToolbarSearch() {

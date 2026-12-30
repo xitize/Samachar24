@@ -28,6 +28,7 @@ class SharedPrefManager(context: Context) {
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
         private const val KEY_BREAKING_NOTIFS = "breaking_notifications_enabled"
         private const val KEY_NOTIFIED_CLUSTERS = "notified_cluster_keys"
+        private const val KEY_SOURCE_HEALTH = "source_health_map"
 
         const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         const val THEME_LIGHT = AppCompatDelegate.MODE_NIGHT_NO
@@ -212,6 +213,26 @@ class SharedPrefManager(context: Context) {
         }
         val trimmed = if (current.size > 100) current.takeLast(100) else current
         sharedPreferences.edit { putStringSet(KEY_NOTIFIED_CLUSTERS, trimmed.toSet()) }
+    }
+
+    // Per-source health status
+    data class SourceHealth(
+        val lastSuccessMs: Long = 0L,
+        val lastAttemptMs: Long = 0L,
+        val itemCount: Int = 0,
+        val lastError: String? = null
+    )
+
+    fun getSourceHealthMap(): Map<String, SourceHealth> {
+        val json = sharedPreferences.getString(KEY_SOURCE_HEALTH, null) ?: return emptyMap()
+        return runCatching {
+            val type = object : TypeToken<Map<String, SourceHealth>>() {}.type
+            gson.fromJson<Map<String, SourceHealth>>(json, type) ?: emptyMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    fun saveSourceHealthMap(healthMap: Map<String, SourceHealth>) {
+        sharedPreferences.edit { putString(KEY_SOURCE_HEALTH, gson.toJson(healthMap)) }
     }
 
     fun clear() = sharedPreferences.edit { clear() }
