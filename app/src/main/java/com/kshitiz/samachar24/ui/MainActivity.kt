@@ -1,6 +1,9 @@
 package com.kshitiz.samachar24.ui
 
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.MenuItem
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -8,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -67,7 +71,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 else -> {
-                    binding.toolbar.title = getString(R.string.app_name)
+                    binding.toolbar.title = styledAppTitle()
                     binding.toolbar.subtitle = NepaliDateConverter.getTodayBsString().takeIf { it.isNotBlank() }
                 }
             }
@@ -101,6 +105,20 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun styledAppTitle(): CharSequence {
+        val raw = getString(R.string.app_name)
+        val idx = raw.indexOf("24")
+        if (idx < 0) return raw
+        return SpannableString(raw).apply {
+            setSpan(
+                ForegroundColorSpan(ContextCompat.getColor(this@MainActivity, R.color.brand_primary)),
+                idx,
+                idx + 2,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
     }
 
     private fun setupToolbarSearch() {
