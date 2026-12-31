@@ -100,7 +100,7 @@ enum class Pradesh(
         }
 
         fun detectPradesh(item: NewsItem): Pradesh {
-            val fullText = (item.title + " " + item.rssItem?.description.orEmpty() + " " + item.fullContent.orEmpty()).lowercase()
+            val fullText = (item.title + " " + item.rssItem?.description.orEmpty() + " " + item.rssItem?.categories?.joinToString(" ").orEmpty() + " " + item.fullContent.orEmpty()).lowercase()
             for (pradesh in entries) {
                 if (pradesh == ALL) continue
                 if (pradesh.keywords.any { it in fullText }) {
@@ -117,7 +117,7 @@ enum class Pradesh(
                 val match = pradesh.keywords.firstOrNull { it in titleText }
                 if (match != null) {
                     val formattedKeyword = match.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-                    return "📍 $formattedKeyword · ${pradesh.englishName}"
+                    return "📍 $formattedKeyword · ${pradesh.nepaliName}"
                 }
             }
             return null

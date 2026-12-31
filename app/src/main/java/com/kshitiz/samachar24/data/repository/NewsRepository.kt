@@ -129,8 +129,8 @@ class NewsRepository @Inject constructor(
                 dao.insertAll(allItems)
                 sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
 
-                // Auto-prune articles older than 14 days (preserve bookmarked IDs)
-                val cutoffMs = System.currentTimeMillis() - 14.days.inWholeMilliseconds
+                // Auto-prune articles older than 7 days (preserve bookmarked IDs) for peak performance
+                val cutoffMs = System.currentTimeMillis() - 7.days.inWholeMilliseconds
                 val keepIds = sharePref.getBookmarkedIds().ifEmpty { setOf("__none__") }.toList()
                 if (keepIds.size <= 800) {
                     dao.pruneOlderThan(cutoffMs, keepIds)
@@ -240,7 +240,7 @@ class NewsRepository @Inject constructor(
             }
 
             if (paragraphs.isEmpty()) error("Could not extract full article text.")
-            val fullText = paragraphs.joinToString("\n\n")
+            val fullText = paragraphs.joinToString("\n\n").take(15000)
 
             if (!articleId.isNullOrBlank()) {
                 dao.updateFullContent(articleId, fullText)

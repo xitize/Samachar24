@@ -19,6 +19,7 @@ import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -284,18 +285,56 @@ class MainActivity : AppCompatActivity() {
         })
 
         searchItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-            override fun onMenuItemActionExpand(item: MenuItem): Boolean = true
+            override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                binding.layoutSearchSuggestions.isVisible = mainVM.trendingTags.value.isNotEmpty()
+                return true
+            }
 
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                binding.layoutSearchSuggestions.isVisible = false
                 mainVM.setSearchQuery("")
                 return true
             }
         })
 
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    mainVM.trendingTags.collect { tags ->
+                        setupSearchTags(tags, searchView)
+                        if (searchItem.isActionViewExpanded) {
+                            binding.layoutSearchSuggestions.isVisible = tags.isNotEmpty()
+                        }
+                    }
+                }
+            }
+        }
+
         val existingQuery = mainVM.searchQuery.value
         if (existingQuery.isNotBlank()) {
             searchItem.expandActionView()
             searchView.setQuery(existingQuery, false)
+        }
+    }
+
+    private fun setupSearchTags(tags: List<com.kshitiz.samachar24.ui.viewmodel.TopicTag>, searchView: SearchView) {
+        val chipGroup = binding.searchTagsChipGroup
+        chipGroup.removeAllViews()
+        tags.forEach { tag ->
+            val chip = com.google.android.material.chip.Chip(
+                androidx.appcompat.view.ContextThemeWrapper(this, R.style.Widget_App_SmallChip),
+                null,
+                0
+            ).apply {
+                id = View.generateViewId()
+                text = "${tag.name} (${tag.count})"
+                isCheckable = false
+                isClickable = true
+                setOnClickListener {
+                    searchView.setQuery(tag.keyword, true)
+                }
+            }
+            chipGroup.addView(chip)
         }
     }
 }

@@ -11,10 +11,10 @@
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    app:cardCornerRadius="14dp"
+    app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
     app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="0.7dp">
+    app:strokeWidth="0.8dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -73,12 +73,12 @@
             android:layout_marginEnd="12dp"
             android:ellipsize="end"
             android:fontFamily="@font/noto_serif_devanagari"
-            android:lineSpacingMultiplier="1.2"
+            android:lineSpacingMultiplier="1.25"
             android:maxLines="3"
             android:text="Headline title goes here"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="15.5sp"
+            android:textSize="16sp"
             app:layout_constraintBottom_toTopOf="@id/tv_more_sources"
             app:layout_constraintEnd_toStartOf="@id/image_view"
             app:layout_constraintStart_toStartOf="parent"
@@ -105,15 +105,15 @@
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/image_view"
-            android:layout_width="104dp"
-            android:layout_height="84dp"
+            android:layout_width="108dp"
+            android:layout_height="88dp"
             android:contentDescription="@string/image_of_feeds"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_img_placeholder"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.App.RoundedImage12" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.App.RoundedImage16" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

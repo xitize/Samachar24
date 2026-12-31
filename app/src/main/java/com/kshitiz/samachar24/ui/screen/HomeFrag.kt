@@ -65,11 +65,10 @@ class HomeFrag : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val isFeedMode = screenMode == "feed"
-        (binding.categoryChipGroup.parent as? View)?.isVisible = isFeedMode
-        binding.pradeshScrollView.isVisible = isFeedMode
+        binding.filterScrollView.isVisible = isFeedMode
         if (isFeedMode) {
             setupCategoryChips()
-            setupPradeshChips()
+            setupLocationDropdown()
             if (adapter.itemCount == 0) {
                 setShimmerVisible(true)
                 binding.emptyState.isVisible = false
@@ -211,6 +210,19 @@ class HomeFrag : Fragment() {
         mainVM.notifyFiltersChanged()
     }
 
+    private fun getCategoryLabel(category: String): String {
+        return when (category) {
+            MainVM.CATEGORY_ALL -> "🌐 सबै"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_GENERAL -> "📰 समाचार"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_ENGLISH -> "🇬🇧 English"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_BUSINESS -> "💼 अर्थ-वाणिज्य"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_SPORTS -> "⚽ खेलकुद"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_TECH -> "💻 प्रविधि"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_HEALTH -> "🏥 स्वास्थ्य"
+            else -> category
+        }
+    }
+
     private fun setupCategoryChips() {
         val chipGroup = binding.categoryChipGroup
         chipGroup.removeAllViews()
@@ -228,7 +240,7 @@ class HomeFrag : Fragment() {
                 0
             ).apply {
                 id = View.generateViewId()
-                text = category
+                text = getCategoryLabel(category)
                 isCheckable = true
                 isCheckedIconVisible = false
                 isChecked = category == current
@@ -241,29 +253,29 @@ class HomeFrag : Fragment() {
         }
     }
 
-    private fun setupPradeshChips() {
-        val chipGroup = binding.pradeshChipGroup
-        chipGroup.removeAllViews()
+    private fun setupLocationDropdown() {
+        val dropdownBtn = binding.btnLocationDropdown
+        fun updateButtonLabel(pradeshId: String) {
+            val pradesh = com.kshitiz.samachar24.util.Pradesh.fromId(pradeshId)
+            dropdownBtn.text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 सबै नेपाल ▼" else "📍 ${pradesh.nepaliName} ▼"
+        }
 
-        val current = mainVM.selectedPradesh.value
+        updateButtonLabel(mainVM.selectedPradesh.value)
 
-        com.kshitiz.samachar24.util.Pradesh.entries.forEach { pradesh ->
-            val chip = Chip(
-                ContextThemeWrapper(requireContext(), R.style.Widget_App_FilterChip),
-                null,
-                0
-            ).apply {
-                id = View.generateViewId()
-                text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 All Nepal" else "📍 ${pradesh.nepaliName}"
-                isCheckable = true
-                isCheckedIconVisible = false
-                isChecked = pradesh.id == current
-                setOnClickListener {
-                    mainVM.selectPradesh(pradesh.id)
+        dropdownBtn.setOnClickListener {
+            val options = com.kshitiz.samachar24.util.Pradesh.entries.map { pradesh ->
+                if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 सबै नेपाल" else "📍 ${pradesh.nepaliName}"
+            }.toTypedArray()
+
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("प्रदेश छान्नुहोस्")
+                .setItems(options) { _, which ->
+                    val selected = com.kshitiz.samachar24.util.Pradesh.entries[which]
+                    mainVM.selectPradesh(selected.id)
+                    updateButtonLabel(selected.id)
                     binding.recyclerView.scrollToPosition(0)
                 }
-            }
-            chipGroup.addView(chip)
+                .show()
         }
     }
 

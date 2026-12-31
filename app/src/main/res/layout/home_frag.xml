@@ -7,44 +7,53 @@
     android:background="?attr/colorSurface"
     android:orientation="vertical">
 
-    <!-- Category Filter Chips -->
+    <!-- Single-Row Unified Filter Bar (Location Dropdown + Categories) -->
     <HorizontalScrollView
+        android:id="@+id/filter_scroll_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingTop="2dp"
-        android:paddingBottom="4dp"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/category_chip_group"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
-    </HorizontalScrollView>
-
-    <!-- Pradesh / Location Filter Chips -->
-    <HorizontalScrollView
-        android:id="@+id/pradesh_scroll_view"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="4dp"
         android:paddingBottom="6dp"
         android:scrollbars="none">
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/pradesh_chip_group"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Location Dropdown Chip -->
+            <com.google.android.material.chip.Chip
+                android:id="@+id/btn_location_dropdown"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="📍 All Nepal ▼"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                app:chipBackgroundColor="?attr/colorSurfaceContainerHigh"
+                app:chipIconVisible="false"
+                app:closeIconVisible="false"
+                tools:ignore="HardcodedText" />
+
+            <com.google.android.material.divider.MaterialDivider
+                android:layout_width="1dp"
+                android:layout_height="22dp"
+                android:layout_marginHorizontal="6dp" />
+
+            <!-- Category Filter Chips -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/category_chip_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                app:chipSpacingHorizontal="6dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </LinearLayout>
     </HorizontalScrollView>
 
     <!-- Feed Content -->

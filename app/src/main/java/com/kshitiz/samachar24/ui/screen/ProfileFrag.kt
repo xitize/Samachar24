@@ -215,7 +215,7 @@ class ProfileFrag : Fragment() {
 
         val current = prefs.getPradeshFilter()
         val currentPradesh = com.kshitiz.samachar24.util.Pradesh.fromId(current)
-        binding.selectedPradeshTv.text = "${currentPradesh.englishName} (${currentPradesh.nepaliName})"
+        binding.selectedPradeshTv.text = currentPradesh.nepaliName
 
         com.kshitiz.samachar24.util.Pradesh.entries.forEach { pradesh ->
             val chip = com.google.android.material.chip.Chip(
@@ -224,14 +224,14 @@ class ProfileFrag : Fragment() {
                 0
             ).apply {
                 id = View.generateViewId()
-                text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 All Nepal" else "📍 ${pradesh.nepaliName}"
+                text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 सबै नेपाल" else "📍 ${pradesh.nepaliName}"
                 isCheckable = true
                 isCheckedIconVisible = false
                 isChecked = pradesh.id == current
                 setOnClickListener {
                     prefs.setPradeshFilter(pradesh.id)
                     mainVM.selectPradesh(pradesh.id)
-                    binding.selectedPradeshTv.text = "${pradesh.englishName} (${pradesh.nepaliName})"
+                    binding.selectedPradeshTv.text = pradesh.nepaliName
                 }
             }
             chipGroup.addView(chip)

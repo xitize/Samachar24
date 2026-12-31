@@ -18,6 +18,7 @@ data class FeedItem(
         const val CATEGORY_BUSINESS = "Business"
         const val CATEGORY_SPORTS = "Sports"
         const val CATEGORY_TECH = "Tech"
+        const val CATEGORY_HEALTH = "Health"
 
         const val LANG_NP = "NP"
         const val LANG_EN = "EN"
@@ -30,7 +31,8 @@ object FeedsUrl {
         FeedItem.CATEGORY_ENGLISH,
         FeedItem.CATEGORY_BUSINESS,
         FeedItem.CATEGORY_SPORTS,
-        FeedItem.CATEGORY_TECH
+        FeedItem.CATEGORY_TECH,
+        FeedItem.CATEGORY_HEALTH
     )
 
     // Curated & live-verified list of Nepal's most prominent, reliable news sources.
