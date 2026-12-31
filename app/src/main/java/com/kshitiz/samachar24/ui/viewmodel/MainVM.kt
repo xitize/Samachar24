@@ -186,7 +186,7 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
             val result = repository.refreshFeeds(forceRefresh = forceRefresh)
             result.onSuccess { count ->
                 if (count > 0) {
-                    val latest = repository.getTopLatest(500)
+                    val latest = repository.getTopLatest(250)
                     if (!latest.isNullOrEmpty()) {
                         _allArticles.value = latest
                     }

@@ -29,6 +29,7 @@ import com.kshitiz.samachar24.util.TextUtils
 import com.kshitiz.samachar24.widget.SamacharWidgetProvider
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -96,6 +97,8 @@ class FeedSyncWorker @AssistedInject constructor(
                 }
             }
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             Result.retry()
         }

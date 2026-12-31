@@ -24,11 +24,14 @@ interface NewsDao {
     @Query("SELECT * FROM news_items WHERE publishedAt >= :sinceMs ORDER BY publishedAt DESC LIMIT 250")
     suspend fun getItemsSince(sinceMs: Long): List<NewsItem>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(newsItems: List<NewsItem>)
 
     @Query("UPDATE news_items SET fullContent = :fullContent WHERE id = :id")
     suspend fun updateFullContent(id: String, fullContent: String)
+
+    @Query("SELECT id FROM news_items WHERE publishedAt > 0 AND publishedAt < :cutoffMs")
+    suspend fun getIdsOlderThan(cutoffMs: Long): List<String>
 
     @Query("DELETE FROM news_items WHERE publishedAt > 0 AND publishedAt < :cutoffMs AND id NOT IN (:keepIds)")
     suspend fun pruneOlderThan(cutoffMs: Long, keepIds: List<String>)

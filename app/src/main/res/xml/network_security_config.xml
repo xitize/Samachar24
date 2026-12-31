@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Swadesh FM 93.2 HTTP audio stream -->
+        <domain includeSubdomains="false">216.55.141.189</domain>
+        <!-- Mithila Nepal TV HTTP HLS stream -->
+        <domain includeSubdomains="false">150.107.205.212</domain>
+    </domain-config>
+</network-security-config>

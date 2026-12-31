@@ -16,6 +16,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -63,58 +65,61 @@ class NewsRepository @Inject constructor(
             var failedCount = 0
             val healthUpdates = java.util.concurrent.ConcurrentHashMap<String, SharedPrefManager.SourceHealth>()
             val existingHealth = sharePref.getSourceHealthMap()
+            val semaphore = Semaphore(6)
             val allItems = coroutineScope {
                 activeFeeds.map { feedItem ->
                     async {
-                        val now = System.currentTimeMillis()
-                        runCatching {
-                            val channel = rssParser.getRssChannel(feedItem.url)
-                            Log.i("refreshFeeds", "Fetched RSS feed from ${feedItem.name}")
-                            val mapped = channel.items
-                                .mapNotNull { rssItem ->
-                                    val id = rssItem.guid?.takeIf { it.isNotBlank() }
-                                        ?: rssItem.link?.takeIf { it.isNotBlank() }
-                                        ?: return@mapNotNull null
-                                    val pubMs = DateTimeUtils.getTimeFromRssDate(rssItem.pubDate.orEmpty())
-                                    // Keep each cached row compact to avoid Android CursorWindow (2MB) overflows
-                                    val compactRssItem = rssItem.copy(
-                                        description = rssItem.description?.take(600),
-                                        content = rssItem.content?.take(2500),
-                                        rawEnclosure = null
-                                    )
-                                    NewsItem(
-                                        id = id,
-                                        rssItem = compactRssItem,
-                                        source = feedItem.name,
-                                        sourceImg = feedItem.image,
-                                        publishedAt = pubMs,
-                                        title = rssItem.title.orEmpty().take(300),
-                                        link = rssItem.link.orEmpty(),
-                                        imageUrl = rssItem.image.orEmpty()
-                                    )
-                                }
-                            healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
-                                lastSuccessMs = now,
-                                lastAttemptMs = now,
-                                itemCount = mapped.size,
-                                lastError = null
-                            )
-                            mapped
-                        }.getOrElse { throwable ->
-                            failedCount++
-                            val prev = existingHealth[feedItem.id]
-                            healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
-                                lastSuccessMs = prev?.lastSuccessMs ?: 0L,
-                                lastAttemptMs = now,
-                                itemCount = 0,
-                                lastError = throwable.message ?: "Fetch failed"
-                            )
-                            Log.e(
-                                "NewsRepository",
-                                "Failed to fetch or parse RSS feed from ${feedItem.name}",
-                                throwable
-                            )
-                            emptyList()
+                        semaphore.withPermit {
+                            val now = System.currentTimeMillis()
+                            runCatching {
+                                val channel = rssParser.getRssChannel(feedItem.url)
+                                Log.i("refreshFeeds", "Fetched RSS feed from ${feedItem.name}")
+                                val mapped = channel.items
+                                    .mapNotNull { rssItem ->
+                                        val id = rssItem.guid?.takeIf { it.isNotBlank() }
+                                            ?: rssItem.link?.takeIf { it.isNotBlank() }
+                                            ?: return@mapNotNull null
+                                        val pubMs = DateTimeUtils.getTimeFromRssDate(rssItem.pubDate.orEmpty())
+                                        // Keep each cached row compact to avoid Android CursorWindow (2MB) overflows
+                                        val compactRssItem = rssItem.copy(
+                                            description = rssItem.description?.take(600),
+                                            content = rssItem.content?.take(2500),
+                                            rawEnclosure = null
+                                        )
+                                        NewsItem(
+                                            id = id,
+                                            rssItem = compactRssItem,
+                                            source = feedItem.name,
+                                            sourceImg = feedItem.image,
+                                            publishedAt = pubMs,
+                                            title = rssItem.title.orEmpty().take(300),
+                                            link = rssItem.link.orEmpty(),
+                                            imageUrl = rssItem.image.orEmpty()
+                                        )
+                                    }
+                                healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
+                                    lastSuccessMs = now,
+                                    lastAttemptMs = now,
+                                    itemCount = mapped.size,
+                                    lastError = null
+                                )
+                                mapped
+                            }.getOrElse { throwable ->
+                                failedCount++
+                                val prev = existingHealth[feedItem.id]
+                                healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
+                                    lastSuccessMs = prev?.lastSuccessMs ?: 0L,
+                                    lastAttemptMs = now,
+                                    itemCount = 0,
+                                    lastError = throwable.message ?: "Fetch failed"
+                                )
+                                Log.e(
+                                    "NewsRepository",
+                                    "Failed to fetch or parse RSS feed from ${feedItem.name}",
+                                    throwable
+                                )
+                                emptyList()
+                            }
                         }
                     }
                 }.awaitAll().flatten()
@@ -129,14 +134,13 @@ class NewsRepository @Inject constructor(
                 dao.insertAll(allItems)
                 sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
 
-                // Auto-prune articles older than 7 days (preserve bookmarked IDs) for peak performance
+                // Auto-prune articles older than 7 days (preserve all bookmarked IDs safely)
                 val cutoffMs = System.currentTimeMillis() - 7.days.inWholeMilliseconds
-                val keepIds = sharePref.getBookmarkedIds().ifEmpty { setOf("__none__") }.toList()
-                if (keepIds.size <= 800) {
-                    dao.pruneOlderThan(cutoffMs, keepIds)
-                } else {
-                    keepIds.chunked(800).forEach { chunk ->
-                        dao.pruneOlderThan(cutoffMs, chunk)
+                val bookmarkedIds = sharePref.getBookmarkedIds()
+                val oldIdsToDelete = dao.getIdsOlderThan(cutoffMs).filterNot { it in bookmarkedIds }
+                if (oldIdsToDelete.isNotEmpty()) {
+                    oldIdsToDelete.chunked(800).forEach { chunk ->
+                        dao.deleteByIds(chunk)
                     }
                 }
 
@@ -187,7 +191,21 @@ class NewsRepository @Inject constructor(
                 .build()
             val html = okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) error("HTTP ${response.code}")
-                response.body.string()
+                val contentType = response.header("Content-Type").orEmpty().lowercase()
+                if (contentType.isNotEmpty() && "html" !in contentType) {
+                    error("Unsupported content type: $contentType")
+                }
+                val contentLength = response.body.contentLength()
+                val maxBytes = 2L * 1024L * 1024L
+                if (contentLength > maxBytes) {
+                    error("Article page is too large")
+                }
+                response.body.source().use { source ->
+                    source.request(maxBytes)
+                    val buffer = source.buffer
+                    val readLen = minOf(buffer.size, maxBytes)
+                    buffer.readUtf8(readLen)
+                }
             }
             val doc = Jsoup.parse(html, url)
             doc.select(
@@ -293,10 +311,16 @@ class NewsRepository @Inject constructor(
         val candidates = dao.getTopLatest(40)
             .filter { it.fullContent.isNullOrBlank() && it.link.isNotBlank() }
             .take(limit)
-        var count = 0
-        candidates.forEach { item ->
-            fetchFullArticleText(item.link, item.id).onSuccess { count++ }
+        val semaphore = Semaphore(3)
+        val results = coroutineScope {
+            candidates.map { item ->
+                async {
+                    semaphore.withPermit {
+                        fetchFullArticleText(item.link, item.id).isSuccess
+                    }
+                }
+            }.awaitAll()
         }
-        count
+        results.count { it }
     }
 }

@@ -1,9 +1,8 @@
 package com.kshitiz.samachar24.ui.screen
 
+import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.text.method.LinkMovementMethod
 import android.util.TypedValue
 import androidx.activity.enableEdgeToEdge
@@ -15,7 +14,9 @@ import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.bumptech.glide.Glide
 import com.google.android.material.chip.Chip
 import com.google.android.material.divider.MaterialDivider
@@ -66,6 +67,7 @@ class DetailFeed : AppCompatActivity() {
 
     private var currentNewsItem: NewsItem? = null
     private var fullArticleText: String? = null
+    private var shimmerAnim: ObjectAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,7 +79,26 @@ class DetailFeed : AppCompatActivity() {
             insets
         }
         setupToolbar()
+        observeTtsState()
         loadNewsItem()
+    }
+
+    private fun observeTtsState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                articleTtsManager.isSpeaking.collect { speaking ->
+                    val isThisArticle =
+                        articleTtsManager.currentArticleSource.value?.id == currentNewsItem?.id
+                    updateListenIcon(speaking && isThisArticle)
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        shimmerAnim?.cancel()
+        shimmerAnim = null
+        super.onDestroy()
     }
 
     private fun loadNewsItem() {
@@ -144,7 +165,8 @@ class DetailFeed : AppCompatActivity() {
                 val articleUrl = newsItem.rssItem?.link?.takeIf { it.isNotBlank() }
                 if (articleUrl != null) {
                     detailShimmerContainer.isVisible = true
-                    val shimmerAnim = android.animation.ObjectAnimator.ofFloat(
+                    shimmerAnim?.cancel()
+                    shimmerAnim = ObjectAnimator.ofFloat(
                         detailShimmerContainer, android.view.View.ALPHA, 0.4f, 1f
                     ).apply {
                         duration = 750L
@@ -155,7 +177,8 @@ class DetailFeed : AppCompatActivity() {
 
                     lifecycleScope.launch {
                         val result = newsRepository.fetchFullArticleText(articleUrl, newsItem.id)
-                        shimmerAnim.cancel()
+                        shimmerAnim?.cancel()
+                        shimmerAnim = null
                         detailShimmerContainer.isVisible = false
                         detailShimmerContainer.alpha = 1f
 
