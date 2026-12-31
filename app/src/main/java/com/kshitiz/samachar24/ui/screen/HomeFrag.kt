@@ -21,8 +21,10 @@ import com.google.android.material.divider.MaterialDivider
 import com.google.android.material.snackbar.Snackbar
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.databinding.BottomSheetPradeshPickerBinding
 import com.kshitiz.samachar24.databinding.BottomSheetRelatedSourcesBinding
 import com.kshitiz.samachar24.databinding.HomeFragBinding
+import com.kshitiz.samachar24.databinding.ItemPradeshOptionBinding
 import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.ui.adapter.FeedAdapter
 import com.kshitiz.samachar24.ui.model.StoryCluster
@@ -292,35 +294,151 @@ class HomeFrag : Fragment() {
 
     private fun setupLocationDropdown() {
         val dropdownBtn = binding.btnLocationDropdown
-        val pradeshNumbers = arrayOf("", "१. ", "२. ", "३. ", "४. ", "५. ", "६. ", "७. ")
-        fun updateButtonLabel(pradeshId: String) {
+        val pradeshNumbers = arrayOf("", "१", "२", "३", "४", "५", "६", "७")
+        val pradeshCities = mapOf(
+            com.kshitiz.samachar24.util.Pradesh.ALL to "All Nepal · देशभरका प्रमुख समाचार",
+            com.kshitiz.samachar24.util.Pradesh.KOSHI to "Koshi · विराटनगर, धरान, इटहरी, झापा",
+            com.kshitiz.samachar24.util.Pradesh.MADHESH to "Madhesh · जनकपुर, वीरगञ्ज, बारा, सिरहा",
+            com.kshitiz.samachar24.util.Pradesh.BAGMATI to "Bagmati · काठमाडौँ, ललितपुर, भक्तपुर, चितवन",
+            com.kshitiz.samachar24.util.Pradesh.GANDAKI to "Gandaki · पोखरा, कास्की, गोरखा, तनहुँ",
+            com.kshitiz.samachar24.util.Pradesh.LUMBINI to "Lumbini · बुटवल, भैरहवा, दाङ, नेपालगञ्ज",
+            com.kshitiz.samachar24.util.Pradesh.KARNALI to "Karnali · सुर्खेत, जुम्ला, हुम्ला, डोल्पा",
+            com.kshitiz.samachar24.util.Pradesh.SUDURPASHCHIM to "Sudurpashchim · धनगढी, कैलाली, कञ्चनपुर"
+        )
+
+        fun updateButtonStyle(pradeshId: String) {
             val pradesh = com.kshitiz.samachar24.util.Pradesh.fromId(pradeshId)
+            val isFiltered = pradesh != com.kshitiz.samachar24.util.Pradesh.ALL
             dropdownBtn.text = pradesh.nepaliName
-        }
+            dropdownBtn.isChecked = isFiltered
 
-        updateButtonLabel(mainVM.selectedPradesh.value)
-
-        val openDialog = {
-            val currentId = mainVM.selectedPradesh.value
-            val options = com.kshitiz.samachar24.util.Pradesh.entries.mapIndexed { index, pradesh ->
-                val prefix = pradeshNumbers.getOrElse(index) { "" }
-                val check = if (pradesh.id == currentId) " ✓" else ""
-                "$prefix${pradesh.nepaliName}$check"
-            }.toTypedArray()
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle("प्रदेश छान्नुहोस्")
-                .setItems(options) { _, which ->
-                    val selected = com.kshitiz.samachar24.util.Pradesh.entries[which]
-                    mainVM.selectPradesh(selected.id)
-                    updateButtonLabel(selected.id)
-                    binding.recyclerView.scrollToPosition(0)
+            val bgColor = com.google.android.material.color.MaterialColors.getColor(
+                dropdownBtn,
+                if (isFiltered) {
+                    com.google.android.material.R.attr.colorPrimaryContainer
+                } else {
+                    com.google.android.material.R.attr.colorSurfaceContainerHigh
                 }
-                .show()
+            )
+            val fgColor = com.google.android.material.color.MaterialColors.getColor(
+                dropdownBtn,
+                if (isFiltered) {
+                    com.google.android.material.R.attr.colorOnPrimaryContainer
+                } else {
+                    com.google.android.material.R.attr.colorOnSurface
+                }
+            )
+            val iconColor = com.google.android.material.color.MaterialColors.getColor(
+                dropdownBtn,
+                if (isFiltered) {
+                    com.google.android.material.R.attr.colorOnPrimaryContainer
+                } else {
+                    androidx.appcompat.R.attr.colorPrimary
+                }
+            )
+            val strokeColor = com.google.android.material.color.MaterialColors.getColor(
+                dropdownBtn,
+                if (isFiltered) {
+                    androidx.appcompat.R.attr.colorPrimary
+                } else {
+                    com.google.android.material.R.attr.colorOutlineVariant
+                }
+            )
+
+            dropdownBtn.chipBackgroundColor = android.content.res.ColorStateList.valueOf(bgColor)
+            dropdownBtn.setTextColor(fgColor)
+            dropdownBtn.chipIconTint = android.content.res.ColorStateList.valueOf(iconColor)
+            dropdownBtn.closeIconTint = android.content.res.ColorStateList.valueOf(fgColor)
+            dropdownBtn.chipStrokeColor = android.content.res.ColorStateList.valueOf(strokeColor)
+            dropdownBtn.chipStrokeWidth = (if (isFiltered) 1.4f else 1f) * resources.displayMetrics.density
         }
 
-        dropdownBtn.setOnClickListener { openDialog() }
-        dropdownBtn.setOnCloseIconClickListener { openDialog() }
+        updateButtonStyle(mainVM.selectedPradesh.value)
+
+        val openSheet = {
+            val dialog = BottomSheetDialog(requireContext())
+            val sheetBinding = BottomSheetPradeshPickerBinding.inflate(layoutInflater)
+            val currentId = mainVM.selectedPradesh.value
+            val density = resources.displayMetrics.density
+
+            com.kshitiz.samachar24.util.Pradesh.entries.forEachIndexed { index, pradesh ->
+                val rowBinding = ItemPradeshOptionBinding.inflate(
+                    layoutInflater,
+                    sheetBinding.pradeshListContainer,
+                    false
+                )
+                val isSelected = pradesh.id == currentId
+                val isAll = pradesh == com.kshitiz.samachar24.util.Pradesh.ALL
+
+                rowBinding.txtPradeshName.text = pradesh.nepaliName
+                rowBinding.txtPradeshSubtitle.text = pradeshCities[pradesh] ?: pradesh.englishName
+                rowBinding.txtPradeshBadge.isVisible = !isAll
+                rowBinding.imgPradeshAll.isVisible = isAll
+                if (!isAll) {
+                    rowBinding.txtPradeshBadge.text = pradeshNumbers.getOrElse(index) { "" }
+                }
+                rowBinding.imgSelectedCheck.visibility =
+                    if (isSelected) View.VISIBLE else View.INVISIBLE
+
+                val cardBg = com.google.android.material.color.MaterialColors.getColor(
+                    rowBinding.cardPradesh,
+                    if (isSelected) {
+                        com.google.android.material.R.attr.colorPrimaryContainer
+                    } else {
+                        com.google.android.material.R.attr.colorSurfaceContainerLow
+                    }
+                )
+                val cardStroke = com.google.android.material.color.MaterialColors.getColor(
+                    rowBinding.cardPradesh,
+                    if (isSelected) {
+                        androidx.appcompat.R.attr.colorPrimary
+                    } else {
+                        com.google.android.material.R.attr.colorOutlineVariant
+                    }
+                )
+                val badgeBg = com.google.android.material.color.MaterialColors.getColor(
+                    rowBinding.cardPradesh,
+                    if (isSelected) {
+                        androidx.appcompat.R.attr.colorPrimary
+                    } else {
+                        com.google.android.material.R.attr.colorSurfaceContainerHighest
+                    }
+                )
+                val badgeFg = com.google.android.material.color.MaterialColors.getColor(
+                    rowBinding.cardPradesh,
+                    if (isSelected) {
+                        com.google.android.material.R.attr.colorOnPrimary
+                    } else {
+                        com.google.android.material.R.attr.colorOnSurfaceVariant
+                    }
+                )
+
+                rowBinding.cardPradesh.setCardBackgroundColor(cardBg)
+                rowBinding.cardPradesh.strokeColor = cardStroke
+                rowBinding.cardPradesh.strokeWidth = ((if (isSelected) 1.6f else 0.8f) * density).toInt()
+                rowBinding.txtPradeshBadge.backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(badgeBg)
+                rowBinding.txtPradeshBadge.setTextColor(badgeFg)
+                rowBinding.imgPradeshAll.backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(badgeBg)
+                rowBinding.imgPradeshAll.imageTintList =
+                    android.content.res.ColorStateList.valueOf(badgeFg)
+
+                rowBinding.cardPradesh.setOnClickListener {
+                    mainVM.selectPradesh(pradesh.id)
+                    updateButtonStyle(pradesh.id)
+                    binding.recyclerView.scrollToPosition(0)
+                    dialog.dismiss()
+                }
+                sheetBinding.pradeshListContainer.addView(rowBinding.root)
+            }
+
+            dialog.setContentView(sheetBinding.root)
+            dialog.show()
+        }
+
+        dropdownBtn.setOnClickListener { openSheet() }
+        dropdownBtn.setOnCloseIconClickListener { openSheet() }
     }
 
     private fun openArticle(newsItem: NewsItem) {
