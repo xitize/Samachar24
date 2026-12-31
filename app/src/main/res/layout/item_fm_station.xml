@@ -23,9 +23,9 @@
             android:id="@+id/img_logo"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="?attr/colorSurfaceVariant"
-            android:padding="4dp"
-            android:scaleType="fitCenter"
+            android:background="?attr/colorSurfaceContainerHighest"
+            android:padding="6dp"
+            android:scaleType="centerInside"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium"
             tools:src="@drawable/ic_radio" />
 

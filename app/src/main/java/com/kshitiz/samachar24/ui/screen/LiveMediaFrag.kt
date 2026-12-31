@@ -218,8 +218,33 @@ class LiveMediaFrag : Fragment() {
                 }
                 launch {
                     viewModel.sleepTimerRemainingSec.collect { remaining ->
+                        val isActive = remaining != null
                         binding.btnSleepTimer.text =
                             if (remaining != null) formatRemaining(remaining) else "Sleep"
+                        val bgColor = if (isActive) {
+                            com.google.android.material.color.MaterialColors.getColor(
+                                binding.btnSleepTimer,
+                                com.google.android.material.R.attr.colorPrimaryContainer
+                            )
+                        } else {
+                            android.graphics.Color.TRANSPARENT
+                        }
+                        val fgColor = if (isActive) {
+                            com.google.android.material.color.MaterialColors.getColor(
+                                binding.btnSleepTimer,
+                                com.google.android.material.R.attr.colorOnPrimaryContainer
+                            )
+                        } else {
+                            com.google.android.material.color.MaterialColors.getColor(
+                                binding.btnSleepTimer,
+                                androidx.appcompat.R.attr.colorPrimary
+                            )
+                        }
+                        binding.btnSleepTimer.backgroundTintList =
+                            android.content.res.ColorStateList.valueOf(bgColor)
+                        binding.btnSleepTimer.setTextColor(fgColor)
+                        binding.btnSleepTimer.iconTint =
+                            android.content.res.ColorStateList.valueOf(fgColor)
                     }
                 }
                 launch {

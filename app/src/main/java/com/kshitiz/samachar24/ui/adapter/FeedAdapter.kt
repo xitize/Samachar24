@@ -18,6 +18,8 @@ import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.databinding.ItemFeedBinding
 import com.kshitiz.samachar24.databinding.ItemFeedHeroBinding
 import com.kshitiz.samachar24.ui.model.StoryCluster
+import com.kshitiz.samachar24.usecase.FeedItem
+import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.TextUtils
 
@@ -46,7 +48,9 @@ class FeedAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        return if (position == 0 && !getItem(0).lead.rssItem?.image.isNullOrBlank()) {
+        val lead = getItem(0).lead
+        val hasImage = !lead.rssItem?.image.isNullOrBlank() || lead.imageUrl.isNotBlank()
+        return if (position == 0 && hasImage) {
             VIEW_TYPE_HERO
         } else {
             VIEW_TYPE_COMPACT
@@ -97,9 +101,10 @@ class FeedAdapter(
                 title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
                 title.alpha = if (isRead) 0.6f else 1f
                 source.text = item.source.orEmpty()
+                val isNepali = FeedsUrl.languageForSource(item.source) == FeedItem.LANG_NP
                 val relTime = rssItem?.pubDate
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { DateTimeUtils.getRelativeTime(it) }
+                    ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
                     .orEmpty()
                 date.text = if (relTime.isNotBlank()) "· $relTime" else ""
 
@@ -120,6 +125,7 @@ class FeedAdapter(
                     .into(sourceLogo)
 
                 val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
+                    ?: item.imageUrl.takeIf { it.isNotBlank() }
                 imageView.isVisible = imageUrl != null
                 if (imageUrl != null) {
                     Glide.with(root.context)
@@ -165,9 +171,10 @@ class FeedAdapter(
                 title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
                 title.alpha = if (isRead) 0.58f else 1f
                 source.text = item.source.orEmpty()
+                val isNepali = FeedsUrl.languageForSource(item.source) == FeedItem.LANG_NP
                 val relTime = rssItem?.pubDate
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { DateTimeUtils.getRelativeTime(it) }
+                    ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
                     .orEmpty()
                 date.text = if (relTime.isNotBlank()) "· $relTime" else ""
 
@@ -188,6 +195,7 @@ class FeedAdapter(
                     .into(sourceLogo)
 
                 val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
+                    ?: item.imageUrl.takeIf { it.isNotBlank() }
                 imageView.isVisible = imageUrl != null
                 if (imageUrl != null) {
                     Glide.with(root.context)

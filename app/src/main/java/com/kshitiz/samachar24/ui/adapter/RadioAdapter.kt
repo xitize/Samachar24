@@ -102,10 +102,18 @@ class RadioAdapter(
             }
 
             val isCurrentItemPlaying = (source.id == currentPlayingId) && isPlaying
-
+            val density = binding.root.resources.displayMetrics.density
             if (isCurrentItemPlaying) {
+                binding.cardStation.strokeColor =
+                    ContextCompat.getColor(binding.root.context, R.color.brand_primary)
+                binding.cardStation.strokeWidth = (1.8f * density).toInt()
                 binding.btnPlay.setIconResource(R.drawable.ic_pause)
             } else {
+                binding.cardStation.strokeColor = MaterialColors.getColor(
+                    binding.cardStation,
+                    com.google.android.material.R.attr.colorOutlineVariant
+                )
+                binding.cardStation.strokeWidth = (1f * density).toInt()
                 binding.btnPlay.setIconResource(R.drawable.ic_play_arrow)
             }
 

@@ -79,8 +79,65 @@ class DetailFeed : AppCompatActivity() {
             insets
         }
         setupToolbar()
+        setupReadingProgress()
         observeTtsState()
         loadNewsItem()
+    }
+
+    private fun setupReadingProgress() {
+        binding.detailScrollView.setOnScrollChangeListener { v, _, scrollY, _, _ ->
+            val scrollView = v as? androidx.core.widget.NestedScrollView ?: return@setOnScrollChangeListener
+            val child = scrollView.getChildAt(0) ?: return@setOnScrollChangeListener
+            val maxScroll = (child.height - scrollView.height).coerceAtLeast(1)
+            val progress = ((scrollY.toFloat() / maxScroll.toFloat()) * 100f).toInt().coerceIn(0, 100)
+            binding.readingProgress.setProgressCompat(progress, false)
+        }
+    }
+
+    private fun showReaderFontDialog() {
+        val prefs = SharedPrefManager(this)
+        val currentSize = prefs.getArticleFontSize()
+        val currentFont = prefs.getReadingFont()
+        val options = arrayOf(
+            "Small text${if (currentSize == SharedPrefManager.FONT_SMALL) " ✓" else ""}",
+            "Medium text${if (currentSize == SharedPrefManager.FONT_MEDIUM) " ✓" else ""}",
+            "Large text${if (currentSize == SharedPrefManager.FONT_LARGE) " ✓" else ""}",
+            "Font: ${if (currentFont == SharedPrefManager.FONT_STYLE_SERIF) "Serif (tap for Sans)" else "Sans (tap for Serif)"}"
+        )
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Reading appearance")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> prefs.setArticleFontSize(SharedPrefManager.FONT_SMALL)
+                    1 -> prefs.setArticleFontSize(SharedPrefManager.FONT_MEDIUM)
+                    2 -> prefs.setArticleFontSize(SharedPrefManager.FONT_LARGE)
+                    3 -> {
+                        val nextFont = if (currentFont == SharedPrefManager.FONT_STYLE_SERIF) {
+                            SharedPrefManager.FONT_STYLE_SANS
+                        } else {
+                            SharedPrefManager.FONT_STYLE_SERIF
+                        }
+                        prefs.setReadingFont(nextFont)
+                    }
+                }
+                applyReaderTypography(prefs.getArticleFontSize(), prefs.getReadingFont())
+            }
+            .show()
+    }
+
+    private fun applyReaderTypography(sizeSp: Float, fontStyle: String) {
+        binding.contentDetail.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        val useSerif = fontStyle == SharedPrefManager.FONT_STYLE_SERIF
+        val bodyFont = ResourcesCompat.getFont(
+            this,
+            if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_regular
+        )
+        val titleFont = ResourcesCompat.getFont(
+            this,
+            if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_semibold
+        )
+        if (bodyFont != null) binding.contentDetail.typeface = bodyFont
+        if (titleFont != null) binding.tvTitle.typeface = titleFont
     }
 
     private fun observeTtsState() {
@@ -124,9 +181,10 @@ class DetailFeed : AppCompatActivity() {
     private fun populateUi(newsItem: NewsItem) {
         binding.apply {
             tvTitle.text = TextUtils.parseHtml(newsItem.rssItem?.title.orEmpty()).trim()
+            val isNepali = FeedsUrl.languageForSource(newsItem.source) == com.kshitiz.samachar24.usecase.FeedItem.LANG_NP
             val relTime = newsItem.rssItem?.pubDate
                 ?.takeIf { it.isNotBlank() }
-                ?.let { DateTimeUtils.getRelativeTime(it) }
+                ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
                 .orEmpty()
             dateDetail.text = if (relTime.isNotBlank()) "· $relTime" else ""
             Glide.with(this@DetailFeed)
@@ -137,18 +195,7 @@ class DetailFeed : AppCompatActivity() {
 
             val initialFallbackText = buildRichFallbackText(newsItem)
             contentDetail.text = initialFallbackText
-            contentDetail.setTextSize(TypedValue.COMPLEX_UNIT_SP, newsRepository.getArticleFontSize())
-            val useSerif = newsRepository.getReadingFont() == SharedPrefManager.FONT_STYLE_SERIF
-            val bodyFont = ResourcesCompat.getFont(
-                this@DetailFeed,
-                if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_regular
-            )
-            val titleFont = ResourcesCompat.getFont(
-                this@DetailFeed,
-                if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_semibold
-            )
-            if (bodyFont != null) contentDetail.typeface = bodyFont
-            if (titleFont != null) tvTitle.typeface = titleFont
+            applyReaderTypography(newsRepository.getArticleFontSize(), newsRepository.getReadingFont())
             contentDetail.movementMethod = LinkMovementMethod.getInstance()
             authorTv.text = newsItem.rssItem?.author?.takeIf { it.isNotBlank() } ?: newsItem.source
 
@@ -233,6 +280,11 @@ class DetailFeed : AppCompatActivity() {
             when (item.itemId) {
                 R.id.menu_detail_listen -> {
                     toggleListen()
+                    true
+                }
+
+                R.id.menu_detail_font -> {
+                    showReaderFontDialog()
                     true
                 }
 
