@@ -172,6 +172,7 @@ class DetailFeed : AppCompatActivity() {
                 populateUi(newsItem)
                 updateBookmarkIcon(newsRepository.isBookmarked(newsItem.id))
                 loadRelatedSources(newsItem)
+                loadMoreFromSource(newsItem)
             } else {
                 Snackbar.make(binding.root, "Article not found.", Snackbar.LENGTH_SHORT).show()
             }
@@ -186,7 +187,11 @@ class DetailFeed : AppCompatActivity() {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
                 .orEmpty()
-            dateDetail.text = if (relTime.isNotBlank()) "· $relTime" else ""
+            val bodyForEstimate = newsItem.fullContent ?: newsItem.rssItem?.content ?: newsItem.rssItem?.description.orEmpty()
+            val readTime = TextUtils.estimateReadingTime(bodyForEstimate, isNepali)
+            dateDetail.text = listOf(relTime, readTime).filter { it.isNotBlank() }.joinToString(" · ").let {
+                if (it.isNotBlank()) "· $it" else ""
+            }
             Glide.with(this@DetailFeed)
                 .load(newsItem.rssItem?.image)
                 .placeholder(R.drawable.ic_img_placeholder)
@@ -426,6 +431,57 @@ class DetailFeed : AppCompatActivity() {
 
                 container.addView(rowBinding.root)
                 if (index < related.lastIndex) {
+                    container.addView(MaterialDivider(this@DetailFeed).apply {
+                        dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
+                        dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
+                    })
+                }
+            }
+        }
+    }
+
+    private fun loadMoreFromSource(target: NewsItem) {
+        val sourceName = target.source?.takeIf { it.isNotBlank() } ?: return
+        lifecycleScope.launch {
+            val items = newsRepository.getArticlesBySource(sourceName)
+                .filterNot { it.id == target.id }
+                .take(4)
+            if (items.isEmpty()) {
+                binding.moreFromSourceSection.isVisible = false
+                return@launch
+            }
+            binding.moreFromSourceSection.isVisible = true
+            binding.txtMoreFromSourceTitle.text = "More from $sourceName"
+            val container = binding.moreFromSourceContainer
+            container.removeAllViews()
+            val isNepali = FeedsUrl.languageForSource(sourceName) == com.kshitiz.samachar24.usecase.FeedItem.LANG_NP
+            items.forEachIndexed { index, item ->
+                val rowBinding = ItemRelatedSourceBinding.inflate(layoutInflater, container, false)
+                rowBinding.relatedSourceName.text = sourceName
+                val relTime = item.rssItem?.pubDate
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
+                    .orEmpty()
+                rowBinding.relatedSourceDate.text = if (relTime.isNotBlank()) "· $relTime" else ""
+                rowBinding.relatedSourceTitle.text =
+                    TextUtils.parseHtml(item.rssItem?.title.orEmpty()).trim()
+
+                val monogram = TextUtils.createMonogramDrawable(sourceName)
+                Glide.with(this@DetailFeed)
+                    .load(item.sourceImg)
+                    .placeholder(monogram)
+                    .error(monogram)
+                    .into(rowBinding.relatedSourceLogo)
+
+                rowBinding.root.setOnClickListener {
+                    val intent = Intent(this@DetailFeed, DetailFeed::class.java).apply {
+                        putExtra(EXTRA_NEWS_ID, item.id)
+                    }
+                    startActivity(intent)
+                }
+
+                container.addView(rowBinding.root)
+                if (index < items.lastIndex) {
                     container.addView(MaterialDivider(this@DetailFeed).apply {
                         dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
                         dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()

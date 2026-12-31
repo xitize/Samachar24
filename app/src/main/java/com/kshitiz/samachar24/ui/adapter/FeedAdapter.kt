@@ -89,7 +89,34 @@ class FeedAdapter(
     }
 
     private fun formatMoreLabel(extraCount: Int): String {
-        return if (extraCount == 1) "+1 more source" else "+$extraCount more sources"
+        val base = if (extraCount == 1) "+1 more source" else "+$extraCount more sources"
+        return if (extraCount >= 3) "Trending · $base" else base
+    }
+
+    private fun buildMetaSuffix(
+        source: String?,
+        pubDate: String?,
+        hasOfflineCopy: Boolean
+    ): String {
+        val isNepali = FeedsUrl.languageForSource(source) == FeedItem.LANG_NP
+        val relTime = pubDate
+            ?.takeIf { it.isNotBlank() }
+            ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
+            .orEmpty()
+        val categoryLabel = TextUtils.localizedCategory(FeedsUrl.categoryForSource(source), isNepali)
+        val parts = buildList {
+            if (categoryLabel.isNotBlank() && categoryLabel != "General") add(categoryLabel)
+            if (relTime.isNotBlank()) add(relTime)
+            if (hasOfflineCopy) add(if (isNepali) "अफलाइन" else "Offline")
+        }
+        return if (parts.isNotEmpty()) "· ${parts.joinToString(" · ")}" else ""
+    }
+
+    private fun extractSummary(item: NewsItem): String {
+        val raw = item.rssItem?.description?.takeIf { it.isNotBlank() }
+            ?: item.rssItem?.content?.takeIf { it.isNotBlank() }
+            ?: return ""
+        return TextUtils.parseHtml(raw).toString().replace(Regex("\\s+"), " ").trim()
     }
 
     inner class HeroViewHolder(private val binding: ItemFeedHeroBinding) :
@@ -101,12 +128,11 @@ class FeedAdapter(
                 title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
                 title.alpha = if (isRead) 0.6f else 1f
                 source.text = item.source.orEmpty()
-                val isNepali = FeedsUrl.languageForSource(item.source) == FeedItem.LANG_NP
-                val relTime = rssItem?.pubDate
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
-                    .orEmpty()
-                date.text = if (relTime.isNotBlank()) "· $relTime" else ""
+                date.text = buildMetaSuffix(item.source, rssItem?.pubDate, !item.fullContent.isNullOrBlank())
+
+                val excerpt = extractSummary(item)
+                summary.isVisible = excerpt.isNotBlank()
+                summary.text = excerpt
 
                 val extraCount = cluster.extraSourceCount
                 tvMoreSources.isVisible = extraCount > 0
@@ -117,21 +143,22 @@ class FeedAdapter(
                     tvMoreSources.setOnClickListener(null)
                 }
 
+                val monogram = TextUtils.createMonogramDrawable(item.source)
                 Glide.with(root.context)
                     .load(item.sourceImg)
-                    .placeholder(R.drawable.ic_news)
-                    .error(R.drawable.ic_news)
+                    .placeholder(monogram)
+                    .error(monogram)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(sourceLogo)
 
                 val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
                     ?: item.imageUrl.takeIf { it.isNotBlank() }
-                imageView.isVisible = imageUrl != null
+                heroImageContainer.isVisible = imageUrl != null
                 if (imageUrl != null) {
                     Glide.with(root.context)
                         .load(imageUrl)
                         .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .listener(hideOnFailListener(imageView))
+                        .listener(hideOnFailListener(heroImageContainer))
                         .into(imageView)
                 } else {
                     Glide.with(root.context).clear(imageView)
@@ -140,7 +167,7 @@ class FeedAdapter(
         }
     }
 
-    private fun hideOnFailListener(view: android.widget.ImageView): RequestListener<Drawable> {
+    private fun hideOnFailListener(view: android.view.View): RequestListener<Drawable> {
         return object : RequestListener<Drawable> {
             override fun onLoadFailed(
                 e: GlideException?,
@@ -171,12 +198,7 @@ class FeedAdapter(
                 title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
                 title.alpha = if (isRead) 0.58f else 1f
                 source.text = item.source.orEmpty()
-                val isNepali = FeedsUrl.languageForSource(item.source) == FeedItem.LANG_NP
-                val relTime = rssItem?.pubDate
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
-                    .orEmpty()
-                date.text = if (relTime.isNotBlank()) "· $relTime" else ""
+                date.text = buildMetaSuffix(item.source, rssItem?.pubDate, !item.fullContent.isNullOrBlank())
 
                 val extraCount = cluster.extraSourceCount
                 tvMoreSources.isVisible = extraCount > 0
@@ -187,16 +209,21 @@ class FeedAdapter(
                     tvMoreSources.setOnClickListener(null)
                 }
 
+                val monogram = TextUtils.createMonogramDrawable(item.source)
                 Glide.with(root.context)
                     .load(item.sourceImg)
-                    .placeholder(R.drawable.ic_news)
-                    .error(R.drawable.ic_news)
+                    .placeholder(monogram)
+                    .error(monogram)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(sourceLogo)
 
                 val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
                     ?: item.imageUrl.takeIf { it.isNotBlank() }
                 imageView.isVisible = imageUrl != null
+                summary.isVisible = imageUrl == null && extractSummary(item).isNotBlank()
+                if (imageUrl == null) {
+                    summary.text = extractSummary(item)
+                }
                 if (imageUrl != null) {
                     Glide.with(root.context)
                         .load(imageUrl)

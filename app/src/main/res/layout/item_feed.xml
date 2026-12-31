@@ -79,12 +79,30 @@
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface"
             android:textSize="16sp"
-            app:layout_constraintBottom_toTopOf="@id/tv_more_sources"
+            app:layout_constraintBottom_toTopOf="@id/summary"
             app:layout_constraintEnd_toStartOf="@id/image_view"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/source"
             app:layout_constraintVertical_bias="0"
             tools:ignore="HardcodedText" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/summary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="12dp"
+            android:ellipsize="end"
+            android:lineSpacingMultiplier="1.3"
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/tv_more_sources"
+            app:layout_constraintEnd_toStartOf="@id/image_view"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/title"
+            tools:text="Brief excerpt for text-only articles." />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/tv_more_sources"
@@ -100,7 +118,7 @@
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/title"
+            app:layout_constraintTop_toBottomOf="@id/summary"
             tools:ignore="HardcodedText" />
 
         <com.google.android.material.imageview.ShapeableImageView
