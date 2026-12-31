@@ -1,5 +1,6 @@
 package com.kshitiz.samachar24.data.repository
 
+import com.google.gson.Gson
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.util.SharedPrefManager
@@ -15,18 +16,105 @@ class LiveMediaRepository @Inject constructor(
     private val prefs: SharedPrefManager,
     private val okHttpClient: OkHttpClient
 ) {
+    companion object {
+        const val REMOTE_CATALOG_URL =
+            "https://raw.githubusercontent.com/xitize/Samachar24New/master/live_media_catalog.json"
+    }
+
+    private data class CatalogPayload(
+        val version: Int = 1,
+        val radio: List<CatalogEntry> = emptyList(),
+        val tv: List<CatalogEntry> = emptyList()
+    )
+
+    private data class CatalogEntry(
+        val id: String = "",
+        val title: String = "",
+        val subtitle: String = "",
+        val streamUrl: String = "",
+        val logoUrl: String = "",
+        val isHls: Boolean = false,
+        val category: String = "General"
+    )
+
+    private val gson = Gson()
+
+    @Volatile
+    private var remoteRadio: List<LiveMediaSource>? = null
+
+    @Volatile
+    private var remoteTv: List<LiveMediaSource>? = null
+
+    fun loadCachedCatalog() {
+        val json = prefs.getCachedLiveMediaCatalogJson() ?: return
+        applyCatalogJson(json)
+    }
+
+    suspend fun refreshRemoteCatalog(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder().url(REMOTE_CATALOG_URL).build()
+            val json = okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@runCatching false
+                response.body.string()
+            }
+            val applied = applyCatalogJson(json)
+            if (applied) {
+                prefs.saveCachedLiveMediaCatalogJson(json)
+            }
+            applied
+        }.getOrDefault(false)
+    }
+
+    private fun applyCatalogJson(json: String): Boolean {
+        return runCatching {
+            val payload = gson.fromJson(json, CatalogPayload::class.java) ?: return false
+            val radio = payload.radio
+                .filter { it.id.isNotBlank() && it.title.isNotBlank() && it.streamUrl.startsWith("http") }
+                .map {
+                    LiveMediaSource(
+                        id = it.id,
+                        title = it.title,
+                        subtitle = it.subtitle,
+                        streamUrl = it.streamUrl,
+                        logoUrl = it.logoUrl,
+                        type = MediaType.FM_RADIO,
+                        isHls = it.isHls,
+                        category = it.category
+                    )
+                }
+            val tv = payload.tv
+                .filter { it.id.isNotBlank() && it.title.isNotBlank() && it.streamUrl.startsWith("http") }
+                .map {
+                    LiveMediaSource(
+                        id = it.id,
+                        title = it.title,
+                        subtitle = it.subtitle,
+                        streamUrl = it.streamUrl,
+                        logoUrl = it.logoUrl,
+                        type = MediaType.LIVE_TV,
+                        isHls = it.isHls,
+                        category = it.category
+                    )
+                }
+            if (radio.isNotEmpty()) remoteRadio = radio
+            if (tv.isNotEmpty()) remoteTv = tv
+            radio.isNotEmpty() || tv.isNotEmpty()
+        }.getOrDefault(false)
+    }
 
     fun getRadioStations(): List<LiveMediaSource> {
         val removed = prefs.getRemovedLiveMediaIds()
         val customRadio = prefs.getCustomLiveMedia().filter { it.type == MediaType.FM_RADIO && it.id !in removed }
-        val builtin = builtinRadioStations.filterNot { it.id in removed }
+        val base = remoteRadio?.takeIf { it.isNotEmpty() } ?: builtinRadioStations
+        val builtin = base.filterNot { it.id in removed }
         return customRadio + builtin
     }
 
     fun getTvChannels(): List<LiveMediaSource> {
         val removed = prefs.getRemovedLiveMediaIds()
         val customTv = prefs.getCustomLiveMedia().filter { it.type == MediaType.LIVE_TV && it.id !in removed }
-        val builtin = builtinTvChannels.filterNot { it.id in removed }
+        val base = remoteTv?.takeIf { it.isNotEmpty() } ?: builtinTvChannels
+        val builtin = base.filterNot { it.id in removed }
         return customTv + builtin
     }
 

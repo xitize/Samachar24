@@ -50,6 +50,11 @@ object StoryClusterer {
         "बाट", "लाई", "सँग", "को", "का", "की", "मा", "ले", "ने"
     )
 
+    private val compoundTerms = listOf(
+        "सुनचाँदी", "सुनचाँदि", "सुनचादि", "सुनचादी",
+        "शेयरबजार", "सेयरबजार", "सेयरबाजार", "शेयरबाजार"
+    )
+
     private val stripRegex = Regex("[।‘’“”–—|:;,!?.\\-()\\[\\]\"'/]+")
     private val spaceRegex = Regex("\\s+")
 
@@ -66,10 +71,6 @@ object StoryClusterer {
         var result = text.lowercase()
 
         // Decompose compound terms BEFORE vowel/consonant normalization
-        val compoundTerms = listOf(
-            "सुनचाँदी", "सुनचाँदि", "सुनचादि", "सुनचादी",
-            "शेयरबजार", "सेयरबजार", "सेयरबाजार", "शेयरबाजार"
-        )
         for (term in compoundTerms) {
             if (term in result) {
                 result = if ("सुन" in term) {

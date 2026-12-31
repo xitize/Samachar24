@@ -25,5 +25,18 @@ A modern, fast, ad-free **Nepali News Aggregator** for Android built with Materi
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
-./gradlew assembleRelease
+./gradlew bundleRelease
 ```
+
+## Remote Live Media Catalog
+Live FM radio and TV stream URLs are listed in [`live_media_catalog.json`](live_media_catalog.json). The app fetches updates from this catalog in the background with the bundled Kotlin list as an offline fallback, so broken stream URLs can be fixed via pull request without shipping an app update.
+
+A weekly GitHub Actions workflow (`.github/workflows/stream-health-check.yml`) automatically verifies all streams in `live_media_catalog.json`.
+
+## License & Branding Notice
+The source code of Samachar24 is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE).
+
+The app name **Samachar24**, logo, and branding assets remain the property of the author and may not be used to represent unofficial forks or Play Store re-uploads.
+
+## Disclaimer
+Samachar24 is an aggregator of publicly available RSS feeds and publicly accessible live FM radio and TV streams. It does not host, store, or re-broadcast copyrighted media streams itself. All trademarks, news content, and broadcasts belong to their respective owners. For source removal or takedown requests, please open a GitHub issue.

@@ -73,8 +73,6 @@ dependencies {
     implementation libs.androidx.swiperefreshlayout
     implementation libs.jsoup
     implementation libs.glide
-    implementation libs.retrofit
-    implementation libs.retrofit.converter.gson
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
     implementation libs.gson

@@ -44,7 +44,17 @@ class LiveMediaVM @Inject constructor(
     val sleepTimerRemainingSec: StateFlow<Int?> = playerManager.sleepTimerRemainingSec
 
     init {
+        repository.loadCachedCatalog()
         loadMediaSources()
+        refreshRemoteCatalog()
+    }
+
+    private fun refreshRemoteCatalog() {
+        viewModelScope.launch {
+            if (repository.refreshRemoteCatalog()) {
+                loadMediaSources()
+            }
+        }
     }
 
     fun loadMediaSources() {
