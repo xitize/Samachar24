@@ -12,9 +12,9 @@
         android:title="Trending" />
 
     <item
-        android:id="@+id/nav_saved"
-        android:icon="@drawable/ic_bookmark"
-        android:title="Saved" />
+        android:id="@+id/nav_live"
+        android:icon="@drawable/ic_radio"
+        android:title="Live" />
 
     <item
         android:id="@+id/nav_settings"

@@ -39,6 +39,12 @@
     </fragment>
 
     <fragment
+        android:id="@+id/nav_live"
+        android:name="com.kshitiz.samachar24.ui.screen.LiveMediaFrag"
+        android:label="Live TV &amp; Radio"
+        tools:layout="@layout/fragment_live_media" />
+
+    <fragment
         android:id="@+id/nav_settings"
         android:name="com.kshitiz.samachar24.ui.screen.ProfileFrag"
         android:label="Settings"

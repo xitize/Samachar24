@@ -35,6 +35,10 @@
         app:defaultNavHost="true"
         app:navGraph="@navigation/nav_graph" />
 
+    <include
+        android:id="@+id/layout_mini_player"
+        layout="@layout/view_bottom_mini_player" />
+
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"

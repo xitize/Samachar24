@@ -5,6 +5,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.MenuItem
+import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -15,14 +16,22 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
+import com.bumptech.glide.Glide
 import com.kshitiz.samachar24.R
+import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.databinding.ActivityMainBinding
+import com.kshitiz.samachar24.service.PlaybackState
 import com.kshitiz.samachar24.ui.screen.HomeFrag
+import com.kshitiz.samachar24.ui.viewmodel.LiveMediaVM
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.util.NepaliDateConverter
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -31,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val mainVM: MainVM by viewModels()
+    private val liveMediaVM: LiveMediaVM by viewModels()
     private var lastBackPressedMs: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,11 +59,13 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setupWithNavController(navController)
 
         setupToolbarSearch()
+        setupMiniPlayer()
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val isSettings = destination.id == R.id.nav_settings
+            val isLive = destination.id == R.id.nav_live
             val searchItem = binding.toolbar.menu.findItem(R.id.action_search)
-            searchItem?.isVisible = !isSettings
+            searchItem?.isVisible = !isSettings && !isLive
             when (destination.id) {
                 R.id.nav_trending -> {
                     binding.toolbar.title = "Trending"
@@ -63,6 +75,11 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_saved -> {
                     binding.toolbar.title = "Saved"
                     binding.toolbar.subtitle = null
+                }
+
+                R.id.nav_live -> {
+                    binding.toolbar.title = "Live TV & Radio"
+                    binding.toolbar.subtitle = "Nepali FM & TV News Streams"
                 }
 
                 R.id.nav_settings -> {
@@ -75,13 +92,13 @@ class MainActivity : AppCompatActivity() {
                     binding.toolbar.subtitle = NepaliDateConverter.getTodayBsString().takeIf { it.isNotBlank() }
                 }
             }
-            if (isSettings && searchItem?.isActionViewExpanded == true) {
+            if ((isSettings || isLive) && searchItem?.isActionViewExpanded == true) {
                 searchItem.collapseActionView()
             }
         }
 
         binding.bottomNav.setOnItemReselectedListener { item ->
-            if (item.itemId != R.id.nav_settings) {
+            if (item.itemId != R.id.nav_settings && item.itemId != R.id.nav_live) {
                 val homeFragment =
                     navHostFragment.childFragmentManager.fragments.firstOrNull() as? HomeFrag
                 homeFragment?.scrollToTop()
@@ -105,6 +122,74 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun setupMiniPlayer() {
+        binding.layoutMiniPlayer.btnMiniPlayPause.setOnClickListener {
+            liveMediaVM.togglePlayPause()
+        }
+
+        binding.layoutMiniPlayer.btnMiniStop.setOnClickListener {
+            liveMediaVM.stopMedia()
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                liveMediaVM.playbackState.collect { state ->
+                    val isRadioState = when (state) {
+                        is PlaybackState.Playing -> state.source.type == MediaType.FM_RADIO
+                        is PlaybackState.Buffering -> state.source.type == MediaType.FM_RADIO
+                        is PlaybackState.Paused -> state.source.type == MediaType.FM_RADIO
+                        is PlaybackState.Error -> state.source.type == MediaType.FM_RADIO
+                        PlaybackState.Idle -> false
+                    }
+                    if (!isRadioState) {
+                        binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.GONE
+                        return@collect
+                    }
+                    when (state) {
+                        is PlaybackState.Playing -> {
+                            binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
+                            binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
+                            binding.layoutMiniPlayer.txtMiniSubtitle.text = state.source.subtitle
+                            binding.layoutMiniPlayer.btnMiniPlayPause.setImageResource(R.drawable.ic_pause)
+                            binding.layoutMiniPlayer.progressMiniLoading.visibility = View.GONE
+                            Glide.with(this@MainActivity)
+                                .load(state.source.logoUrl)
+                                .placeholder(R.drawable.ic_radio)
+                                .into(binding.layoutMiniPlayer.imgMiniLogo)
+                        }
+                        is PlaybackState.Buffering -> {
+                            binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
+                            binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
+                            binding.layoutMiniPlayer.txtMiniSubtitle.text = "Loading stream..."
+                            binding.layoutMiniPlayer.progressMiniLoading.visibility = View.VISIBLE
+                            Glide.with(this@MainActivity)
+                                .load(state.source.logoUrl)
+                                .placeholder(R.drawable.ic_radio)
+                                .into(binding.layoutMiniPlayer.imgMiniLogo)
+                        }
+                        is PlaybackState.Paused -> {
+                            binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
+                            binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
+                            binding.layoutMiniPlayer.txtMiniSubtitle.text = "Paused"
+                            binding.layoutMiniPlayer.btnMiniPlayPause.setImageResource(R.drawable.ic_play_arrow)
+                            binding.layoutMiniPlayer.progressMiniLoading.visibility = View.GONE
+                        }
+                        is PlaybackState.Error -> {
+                            binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
+                            binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
+                            binding.layoutMiniPlayer.txtMiniSubtitle.text = "Stream offline or error. Tap to retry."
+                            binding.layoutMiniPlayer.btnMiniPlayPause.setImageResource(R.drawable.ic_play_arrow)
+                            binding.layoutMiniPlayer.progressMiniLoading.visibility = View.GONE
+                        }
+                        else -> {
+                            binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.GONE
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun styledAppTitle(): CharSequence {

@@ -111,6 +111,12 @@ dependencies {
     // WorkManager
     implementation libs.work.runtime.ktx
 
+    // Media3 (ExoPlayer & MediaSession)
+    implementation libs.androidx.media3.exoplayer
+    implementation libs.androidx.media3.exoplayer.hls
+    implementation libs.androidx.media3.ui
+    implementation libs.androidx.media3.session
+
     testImplementation libs.junit
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.mockito.core

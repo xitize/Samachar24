@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import android.content.Intent
 import android.view.Gravity
+import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -85,6 +86,10 @@ class ProfileFrag : Fragment() {
         setupSyncControls()
         populateSourcesList()
         updateAboutLabel()
+
+        binding.cardSavedArticles.setOnClickListener {
+            findNavController().navigate(R.id.nav_saved)
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
