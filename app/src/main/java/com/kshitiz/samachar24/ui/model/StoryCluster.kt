@@ -55,6 +55,7 @@ object StoryClusterer {
 
     private class TitleFeatures(
         val item: NewsItem,
+        val language: String,
         val normalized: String,
         val stems: Set<String>,
         val ngrams4: Set<String>,
@@ -83,10 +84,6 @@ object StoryClusterer {
             .replace("प्रतितोला", "तोलामा")
             .replace("प्रतिटोला", "तोलामा")
             .replace("शेयर", "सेयर")
-            // English-Nepali cross-language financial synonyms
-            .replace("gold", "सुन")
-            .replace("silver", "चाँदी")
-            .replace("tola", "तोलामा")
 
         // Normalize common Devanagari spelling variants (hraswa/dirgha, sibilants, va/ba)
         result = result
@@ -101,10 +98,10 @@ object StoryClusterer {
         // Normalize market & action synonyms so headlines match across different news outlets
         val words = result.split(" ").map { word ->
             when (word) {
-                "भाउ", "मुल्य", "price" -> "मुल्य"
-                "उकालो", "वृद्धि", "बृद्धि", "महँगियो", "महंगियो", "rise", "up" -> "बढ्यो"
-                "ओरालो", "गिरावट", "सस्तियो", "down", "fall", "drop" -> "घट्यो"
-                "रुपैयाँ", "रुपैया", "rs" -> "रु"
+                "भाउ", "मुल्य" -> "मूल्य"
+                "उकालो", "वृद्धि", "बृद्धि", "महँगियो", "महंगियो" -> "बढ्यो"
+                "ओरालो", "गिरावट", "सस्तियो" -> "घट्यो"
+                "रुपैयाँ", "रुपैया" -> "रु"
                 else -> word
             }
         }
@@ -122,6 +119,7 @@ object StoryClusterer {
 
     private fun extractFeatures(item: NewsItem): TitleFeatures {
         val rawTitle = item.rssItem?.title.orEmpty()
+        val language = com.kshitiz.samachar24.usecase.FeedsUrl.languageForSource(item.source)
         val normalized = normalizeNepali(rawTitle)
         val rawWords = normalized.split(" ").filter { it.length >= 2 && it !in stopwords }
         val stems = rawWords.map { stemNepali(it) }.filter { it.length >= 2 && it !in stopwords }.toSet()
@@ -134,10 +132,11 @@ object StoryClusterer {
         }
         val pubTimeMs = item.publishedAt.takeIf { it > 0L }
             ?: DateTimeUtils.getTimeFromRssDate(item.rssItem?.pubDate.orEmpty())
-        return TitleFeatures(item, normalized, stems, ngrams4, pubTimeMs)
+        return TitleFeatures(item, language, normalized, stems, ngrams4, pubTimeMs)
     }
 
     private fun areSimilar(a: TitleFeatures, b: TitleFeatures): Boolean {
+        if (a.language != b.language) return false
         if (a.normalized.isEmpty() || b.normalized.isEmpty()) return false
         if (a.normalized == b.normalized) return true
 

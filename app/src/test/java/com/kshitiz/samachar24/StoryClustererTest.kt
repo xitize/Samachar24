@@ -163,6 +163,15 @@ class StoryClustererTest {
     }
 
     @Test
+    fun keepsEnglishAndNepaliGoldNewsInSeparateClusters() {
+        val nepaliGold = article("1", "Online Khabar", "सुनको मूल्य तोलामा रु २००० ले बढ्यो")
+        val englishGold = article("2", "Online Khabar EN", "Gold price up by Rs 2,000 per tola")
+
+        val clusters = StoryClusterer.cluster(listOf(nepaliGold, englishGold))
+        assertEquals(2, clusters.size)
+    }
+
+    @Test
     fun emptyInputReturnsEmptyList() {
         assertTrue(StoryClusterer.cluster(emptyList()).isEmpty())
     }
