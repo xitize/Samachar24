@@ -27,6 +27,7 @@ import com.kshitiz.samachar24.databinding.ActivityDetailBinding
 import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
+import com.kshitiz.samachar24.service.ArticleTtsManager
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -44,15 +45,27 @@ class DetailFeed : AppCompatActivity() {
     @Inject
     lateinit var newsRepository: NewsRepository
 
+    @Inject
+    lateinit var articleTtsManager: ArticleTtsManager
+
     private val binding: ActivityDetailBinding by lazy {
         ActivityDetailBinding.inflate(layoutInflater)
     }
 
+    private val notifPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    private fun checkNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     private var currentNewsItem: NewsItem? = null
     private var fullArticleText: String? = null
-    private var tts: TextToSpeech? = null
-    private var isTtsReady = false
-    private var isSpeaking = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,47 +77,7 @@ class DetailFeed : AppCompatActivity() {
             insets
         }
         setupToolbar()
-        initTts()
         loadNewsItem()
-    }
-
-    private fun initTts() {
-        tts = TextToSpeech(this) { status ->
-            isTtsReady = status == TextToSpeech.SUCCESS
-            if (isTtsReady) {
-                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        runOnUiThread {
-                            isSpeaking = true
-                            updateListenIcon()
-                        }
-                    }
-
-                    override fun onDone(utteranceId: String?) {
-                        runOnUiThread {
-                            isSpeaking = false
-                            updateListenIcon()
-                        }
-                    }
-
-                    @Deprecated("Deprecated in Java")
-                    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-                    override fun onError(utteranceId: String?) {
-                        runOnUiThread {
-                            isSpeaking = false
-                            updateListenIcon()
-                        }
-                    }
-
-                    override fun onError(utteranceId: String?, errorCode: Int) {
-                        runOnUiThread {
-                            isSpeaking = false
-                            updateListenIcon()
-                        }
-                    }
-                })
-            }
-        }
     }
 
     private fun loadNewsItem() {
@@ -261,36 +234,38 @@ class DetailFeed : AppCompatActivity() {
     }
 
     private fun toggleListen() {
-        val engine = tts
-        if (!isTtsReady || engine == null) {
-            Snackbar.make(binding.root, "Speech engine not ready yet.", Snackbar.LENGTH_SHORT).show()
-            return
-        }
-        if (isSpeaking) {
-            engine.stop()
-            isSpeaking = false
-            updateListenIcon()
-            return
-        }
+        checkNotificationPermission()
         val item = currentNewsItem ?: return
-        val sourceLang = FeedsUrl.languageForSource(item.source)
-        val locale = if (sourceLang == "EN") Locale.ENGLISH else Locale.forLanguageTag("ne-NP")
-        val langResult = engine.setLanguage(locale)
-        if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-            engine.setLanguage(Locale.getDefault())
+        val currentSpeaking = articleTtsManager.isSpeaking.value
+        val currentId = articleTtsManager.currentArticleSource.value?.id
+        if (currentSpeaking && currentId == item.id) {
+            articleTtsManager.stop()
+            updateListenIcon(false)
+            return
         }
 
         val titleText = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).toString().trim()
         val bodyText = fullArticleText ?: TextUtils.parseHtml(
             (item.rssItem?.content ?: item.rssItem?.description).orEmpty()
         ).toString().trim()
-        val spokenText = listOf(titleText, bodyText).filter { it.isNotBlank() }.joinToString(". ")
-        if (spokenText.isBlank()) return
 
-        engine.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "samachar_article_${item.id}")
+        if (bodyText.isBlank() && titleText.isBlank()) {
+            Snackbar.make(binding.root, "No article text available to read.", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+
+        articleTtsManager.speakArticle(
+            articleId = item.id,
+            title = titleText,
+            sourceName = item.source.orEmpty(),
+            logoUrl = item.sourceImg.orEmpty(),
+            content = bodyText
+        )
+        updateListenIcon(true)
+        Snackbar.make(binding.root, "Playing article audio in background...", Snackbar.LENGTH_SHORT).show()
     }
 
-    private fun updateListenIcon() {
+    private fun updateListenIcon(isSpeaking: Boolean = articleTtsManager.isSpeaking.value) {
         val listenItem = binding.toolbar.menu.findItem(R.id.menu_detail_listen) ?: return
         listenItem.setIcon(if (isSpeaking) R.drawable.ic_stop else R.drawable.ic_volume_up)
         listenItem.title = if (isSpeaking) "Stop" else "Listen"
@@ -399,12 +374,5 @@ class DetailFeed : AppCompatActivity() {
         } else {
             parsed
         }
-    }
-
-    override fun onDestroy() {
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
-        super.onDestroy()
     }
 }

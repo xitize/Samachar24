@@ -83,6 +83,27 @@ class HomeFrag : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
+                    if (screenMode == "trending") {
+                        mainVM.trendingClusters.collectLatest { list ->
+                            val isEmpty = list.isEmpty()
+                            hasRenderedSuccess = true
+                            lastRenderedListEmpty = isEmpty
+                            if (isEmpty) {
+                                adapter.submitList(emptyList())
+                                setShimmerVisible(false)
+                                binding.emptyState.isVisible = true
+                                binding.emptyTitle.text = "No trending clusters yet"
+                                binding.emptySubtitle.text =
+                                    "Stories covered by multiple outlets will appear here."
+                            } else {
+                                adapter.submitList(list) {
+                                    setShimmerVisible(false)
+                                    binding.emptyState.isVisible = false
+                                }
+                            }
+                        }
+                        return@launch
+                    }
                     mainVM.news.collectLatest { state ->
                         when (state) {
                             is UiState.Error -> {

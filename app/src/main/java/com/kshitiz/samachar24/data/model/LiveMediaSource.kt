@@ -4,7 +4,8 @@ import javax.annotation.concurrent.Immutable
 
 enum class MediaType {
     FM_RADIO,
-    LIVE_TV
+    LIVE_TV,
+    AUDIO_ARTICLE
 }
 
 @Immutable

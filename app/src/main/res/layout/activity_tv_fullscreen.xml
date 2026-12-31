@@ -65,6 +65,24 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/btn_prev_channel"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Previous channel"
+            android:src="@drawable/ic_skip_previous"
+            app:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/btn_next_channel"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Next channel"
+            android:src="@drawable/ic_skip_next"
+            app:tint="#FFFFFF" />
+
+        <ImageButton
             android:id="@+id/btn_exit_fullscreen"
             android:layout_width="40dp"
             android:layout_height="40dp"

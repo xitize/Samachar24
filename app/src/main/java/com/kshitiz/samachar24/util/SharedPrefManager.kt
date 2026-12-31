@@ -30,8 +30,12 @@ class SharedPrefManager(context: Context) {
         private const val KEY_REMOVED_SOURCES = "removed_builtin_sources"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
         private const val KEY_BREAKING_NOTIFS = "breaking_notifications_enabled"
+        private const val KEY_WIFI_PREFETCH = "wifi_prefetch_enabled"
         private const val KEY_NOTIFIED_CLUSTERS = "notified_cluster_keys"
         private const val KEY_SOURCE_HEALTH = "source_health_map"
+        private const val KEY_FAVORITE_LIVE_MEDIA = "favorite_live_media_ids"
+        private const val KEY_CUSTOM_LIVE_MEDIA = "custom_live_media_sources"
+        private const val KEY_REMOVED_LIVE_MEDIA = "removed_builtin_live_media_ids"
 
         const val THEME_SYSTEM = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         const val THEME_LIGHT = AppCompatDelegate.MODE_NIGHT_NO
@@ -240,6 +244,14 @@ class SharedPrefManager(context: Context) {
         sharedPreferences.edit { putBoolean(KEY_BREAKING_NOTIFS, enabled) }
     }
 
+    // Smart Wi-Fi Pre-fetching
+    fun isWifiPrefetchEnabled(): Boolean =
+        sharedPreferences.getBoolean(KEY_WIFI_PREFETCH, true)
+
+    fun setWifiPrefetchEnabled(enabled: Boolean) {
+        sharedPreferences.edit { putBoolean(KEY_WIFI_PREFETCH, enabled) }
+    }
+
     fun getNotifiedClusterKeys(): Set<String> =
         sharedPreferences.getStringSet(KEY_NOTIFIED_CLUSTERS, emptySet())?.toSet() ?: emptySet()
 
@@ -270,6 +282,55 @@ class SharedPrefManager(context: Context) {
 
     fun saveSourceHealthMap(healthMap: Map<String, SourceHealth>) {
         sharedPreferences.edit { putString(KEY_SOURCE_HEALTH, gson.toJson(healthMap)) }
+    }
+
+    // Favorites for Live FM & TV
+    fun getFavoriteLiveMediaIds(): Set<String> {
+        return sharedPreferences.getStringSet(KEY_FAVORITE_LIVE_MEDIA, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun toggleFavoriteLiveMedia(mediaId: String): Boolean {
+        val current = getFavoriteLiveMediaIds().toMutableSet()
+        val added = if (current.contains(mediaId)) {
+            current.remove(mediaId)
+            false
+        } else {
+            current.add(mediaId)
+            true
+        }
+        sharedPreferences.edit { putStringSet(KEY_FAVORITE_LIVE_MEDIA, current) }
+        return added
+    }
+
+    // Custom Live Media Streams
+    fun getCustomLiveMedia(): List<com.kshitiz.samachar24.data.model.LiveMediaSource> {
+        val json = sharedPreferences.getString(KEY_CUSTOM_LIVE_MEDIA, null) ?: return emptyList()
+        return runCatching {
+            val type = object : TypeToken<List<com.kshitiz.samachar24.data.model.LiveMediaSource>>() {}.type
+            gson.fromJson<List<com.kshitiz.samachar24.data.model.LiveMediaSource>>(json, type) ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    fun addCustomLiveMedia(source: com.kshitiz.samachar24.data.model.LiveMediaSource) {
+        val current = getCustomLiveMedia().toMutableList()
+        current.removeAll { it.id == source.id || it.streamUrl.equals(source.streamUrl, ignoreCase = true) }
+        current.add(0, source)
+        sharedPreferences.edit { putString(KEY_CUSTOM_LIVE_MEDIA, gson.toJson(current)) }
+    }
+
+    fun removeCustomLiveMedia(sourceId: String) {
+        val current = getCustomLiveMedia().filterNot { it.id == sourceId }
+        sharedPreferences.edit { putString(KEY_CUSTOM_LIVE_MEDIA, gson.toJson(current)) }
+    }
+
+    fun getRemovedLiveMediaIds(): Set<String> {
+        return sharedPreferences.getStringSet(KEY_REMOVED_LIVE_MEDIA, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun removeBuiltInLiveMedia(sourceId: String) {
+        val current = getRemovedLiveMediaIds().toMutableSet()
+        current.add(sourceId)
+        sharedPreferences.edit { putStringSet(KEY_REMOVED_LIVE_MEDIA, current) }
     }
 
     fun clear() = sharedPreferences.edit { clear() }

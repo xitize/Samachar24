@@ -2,14 +2,48 @@ package com.kshitiz.samachar24.data.repository
 
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
+import com.kshitiz.samachar24.util.SharedPrefManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class LiveMediaRepository @Inject constructor() {
+class LiveMediaRepository @Inject constructor(
+    private val prefs: SharedPrefManager,
+    private val okHttpClient: OkHttpClient
+) {
 
     fun getRadioStations(): List<LiveMediaSource> {
-        return listOf(
+        val removed = prefs.getRemovedLiveMediaIds()
+        val customRadio = prefs.getCustomLiveMedia().filter { it.type == MediaType.FM_RADIO && it.id !in removed }
+        val builtin = builtinRadioStations.filterNot { it.id in removed }
+        return customRadio + builtin
+    }
+
+    fun getTvChannels(): List<LiveMediaSource> {
+        val removed = prefs.getRemovedLiveMediaIds()
+        val customTv = prefs.getCustomLiveMedia().filter { it.type == MediaType.LIVE_TV && it.id !in removed }
+        val builtin = builtinTvChannels.filterNot { it.id in removed }
+        return customTv + builtin
+    }
+
+    suspend fun verifyStreamHealth(url: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .head()
+                .header("User-Agent", "Mozilla/5.0")
+                .build()
+            okHttpClient.newCall(req).execute().use { res ->
+                res.isSuccessful || res.code in 200..399
+            }
+        }.getOrDefault(false)
+    }
+
+    private val builtinRadioStations = listOf(
             LiveMediaSource(
                 id = "radio_kantipur",
                 title = "Radio Kantipur",
@@ -151,10 +185,8 @@ class LiveMediaRepository @Inject constructor() {
                 category = "General"
             )
         )
-    }
 
-    fun getTvChannels(): List<LiveMediaSource> {
-        return listOf(
+    private val builtinTvChannels = listOf(
             LiveMediaSource(
                 id = "capital_tv",
                 title = "Capital TV HD",
@@ -216,5 +248,4 @@ class LiveMediaRepository @Inject constructor() {
                 category = "Cultural"
             )
         )
-    }
 }

@@ -68,6 +68,17 @@ class FeedSyncWorker @AssistedInject constructor(
             // Refresh home screen widget with latest headlines
             SamacharWidgetProvider.updateAllWidgets(applicationContext)
 
+            // Wi-Fi pre-fetching for offline reading
+            if (refreshResult.isSuccess && prefs.isWifiPrefetchEnabled()) {
+                val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                val isUnmetered = caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true ||
+                    caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+                if (isUnmetered) {
+                    newsRepository.prefetchTopArticles(15)
+                }
+            }
+
             // Optional breaking news notification for stories covered by 3+ outlets
             if (refreshResult.isSuccess && prefs.isBreakingNotificationsEnabled()) {
                 val recent = newsDao.getItemsSince(

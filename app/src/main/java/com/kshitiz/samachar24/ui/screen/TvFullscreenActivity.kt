@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
+import com.kshitiz.samachar24.data.repository.LiveMediaRepository
 import com.kshitiz.samachar24.databinding.ActivityTvFullscreenBinding
 import com.kshitiz.samachar24.service.PlaybackState
 import com.kshitiz.samachar24.service.RadioPlayerManager
@@ -29,8 +30,12 @@ class TvFullscreenActivity : AppCompatActivity() {
     @Inject
     lateinit var playerManager: RadioPlayerManager
 
+    @Inject
+    lateinit var liveMediaRepository: LiveMediaRepository
+
     private lateinit var binding: ActivityTvFullscreenBinding
     private var currentSource: LiveMediaSource? = null
+    private var tvChannels: List<LiveMediaSource> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,18 +48,24 @@ class TvFullscreenActivity : AppCompatActivity() {
             finish()
             return
         }
-        currentSource = source
+        tvChannels = liveMediaRepository.getTvChannels()
+        val hasMultipleChannels = tvChannels.size > 1
+        binding.btnPrevChannel.isVisible = hasMultipleChannels
+        binding.btnNextChannel.isVisible = hasMultipleChannels
 
-        binding.txtTvTitle.text = source.title
-        binding.txtTvSubtitle.text = source.subtitle
+        binding.btnPrevChannel.setOnClickListener { switchChannel(-1) }
+        binding.btnNextChannel.setOnClickListener { switchChannel(1) }
+
+        bindSource(source)
 
         binding.btnBack.setOnClickListener { finish() }
         binding.btnExitFullscreen.setOnClickListener { finish() }
 
         binding.btnTvRetry.setOnClickListener {
+            val active = currentSource ?: return@setOnClickListener
             binding.layoutTvError.isVisible = false
             binding.progressTvLoading.isVisible = true
-            playerManager.play(source)
+            playerManager.play(active)
         }
 
         binding.playerView.player = playerManager.exoPlayer
@@ -74,23 +85,45 @@ class TvFullscreenActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 playerManager.playbackState.collect { state ->
-                    if (state is PlaybackState.Buffering && state.source.id == source.id) {
+                    val active = currentSource ?: return@collect
+                    if (state is PlaybackState.Buffering && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = true
                         binding.layoutTvError.isVisible = false
-                    } else if (state is PlaybackState.Error && state.source.id == source.id) {
+                    } else if (state is PlaybackState.Error && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = true
                         binding.topOverlay.isVisible = true
-                        binding.txtTvError.text = "Unable to play ${source.title}.\n${state.message}"
-                    } else if (state is PlaybackState.Playing && state.source.id == source.id) {
+                        binding.txtTvError.text = "Unable to play ${active.title}.\n${state.message}"
+                    } else if (state is PlaybackState.Playing && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = false
-                    } else if (state is PlaybackState.Paused && state.source.id == source.id) {
+                    } else if (state is PlaybackState.Paused && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                     }
                 }
             }
         }
+    }
+
+    private fun bindSource(source: LiveMediaSource) {
+        currentSource = source
+        binding.txtTvTitle.text = source.title
+        binding.txtTvSubtitle.text = source.subtitle
+        binding.layoutTvError.isVisible = false
+        binding.progressTvLoading.isVisible = true
+    }
+
+    private fun switchChannel(delta: Int) {
+        if (tvChannels.size <= 1) return
+        val currentIndex = tvChannels.indexOfFirst { it.id == currentSource?.id }
+        val nextIndex = if (currentIndex < 0) {
+            0
+        } else {
+            (currentIndex + delta + tvChannels.size) % tvChannels.size
+        }
+        val nextSource = tvChannels[nextIndex]
+        bindSource(nextSource)
+        playerManager.play(nextSource)
     }
 
     private fun hideSystemBars() {

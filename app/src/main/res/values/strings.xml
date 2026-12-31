@@ -19,4 +19,5 @@
     <string name="banner_home_footer">ca-app-pub-3348284537604453/7563595215</string>
     <string name="image_of_feeds">image of feeds</string>
     <string name="image_loading">Image loading </string>
+    <string name="channel_media_playback">Media Playback Controls</string>
 </resources>

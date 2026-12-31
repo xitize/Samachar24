@@ -1,15 +1,29 @@
-package com.kshitiz.samachar24
-
 import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.data.repository.LiveMediaRepository
+import com.kshitiz.samachar24.util.SharedPrefManager
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 class LiveMediaRepositoryTest {
 
-    private val repository = LiveMediaRepository()
+    private lateinit var mockPrefs: SharedPrefManager
+    private lateinit var mockOkHttpClient: OkHttpClient
+    private lateinit var repository: LiveMediaRepository
+
+    @Before
+    fun setup() {
+        mockPrefs = mock()
+        mockOkHttpClient = mock()
+        whenever(mockPrefs.getRemovedLiveMediaIds()).thenReturn(emptySet())
+        whenever(mockPrefs.getCustomLiveMedia()).thenReturn(emptyList())
+        repository = LiveMediaRepository(mockPrefs, mockOkHttpClient)
+    }
 
     private val placeholderHosts = listOf(
         "test-streams.mux.dev",

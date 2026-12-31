@@ -272,6 +272,11 @@ class ProfileFrag : Fragment() {
             }
         }
 
+        binding.switchWifiPrefetch.isChecked = prefs.isWifiPrefetchEnabled()
+        binding.switchWifiPrefetch.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setWifiPrefetchEnabled(isChecked)
+        }
+
         binding.btnRefreshNow.setOnClickListener {
             mainVM.refresh(forceRefresh = true)
             Snackbar.make(binding.root, "Refreshing enabled news sources...", Snackbar.LENGTH_SHORT)

@@ -1,5 +1,8 @@
 package com.kshitiz.samachar24.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -9,6 +12,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
@@ -43,10 +47,15 @@ class MainActivity : AppCompatActivity() {
     private val liveMediaVM: LiveMediaVM by viewModels()
     private var lastBackPressedMs: Long = 0L
 
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(binding.root)
+        checkNotificationPermission()
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContainer) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.updatePadding(0, insets.top, 0, 0)
@@ -133,17 +142,55 @@ class MainActivity : AppCompatActivity() {
             liveMediaVM.stopMedia()
         }
 
+        binding.layoutMiniPlayer.btnMiniSleepTimer.setOnClickListener {
+            val hasActiveTimer = liveMediaVM.sleepTimerRemainingSec.value != null
+            val options = buildList {
+                add("15 minutes")
+                add("30 minutes")
+                add("45 minutes")
+                add("60 minutes")
+                if (hasActiveTimer) add("Turn off timer")
+            }.toTypedArray()
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Sleep timer")
+                .setItems(options) { _, which ->
+                    when (which) {
+                        0 -> liveMediaVM.startSleepTimer(15)
+                        1 -> liveMediaVM.startSleepTimer(30)
+                        2 -> liveMediaVM.startSleepTimer(45)
+                        3 -> liveMediaVM.startSleepTimer(60)
+                        4 -> liveMediaVM.cancelSleepTimer()
+                    }
+                }
+                .show()
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                liveMediaVM.playbackState.collect { state ->
-                    val isRadioState = when (state) {
-                        is PlaybackState.Playing -> state.source.type == MediaType.FM_RADIO
-                        is PlaybackState.Buffering -> state.source.type == MediaType.FM_RADIO
-                        is PlaybackState.Paused -> state.source.type == MediaType.FM_RADIO
-                        is PlaybackState.Error -> state.source.type == MediaType.FM_RADIO
+                launch {
+                    liveMediaVM.sleepTimerRemainingSec.collect { remaining ->
+                        val tint = if (remaining != null) {
+                            ContextCompat.getColor(this@MainActivity, R.color.brand_primary)
+                        } else {
+                            com.google.android.material.color.MaterialColors.getColor(
+                                binding.layoutMiniPlayer.btnMiniSleepTimer,
+                                com.google.android.material.R.attr.colorOnSurfaceVariant
+                            )
+                        }
+                        binding.layoutMiniPlayer.btnMiniSleepTimer.imageTintList =
+                            android.content.res.ColorStateList.valueOf(tint)
+                    }
+                }
+                launch {
+                    liveMediaVM.playbackState.collect { state ->
+                    val isAudioMediaState = when (state) {
+                        is PlaybackState.Playing -> state.source.type == MediaType.FM_RADIO || state.source.type == MediaType.AUDIO_ARTICLE
+                        is PlaybackState.Buffering -> state.source.type == MediaType.FM_RADIO || state.source.type == MediaType.AUDIO_ARTICLE
+                        is PlaybackState.Paused -> state.source.type == MediaType.FM_RADIO || state.source.type == MediaType.AUDIO_ARTICLE
+                        is PlaybackState.Error -> state.source.type == MediaType.FM_RADIO || state.source.type == MediaType.AUDIO_ARTICLE
                         PlaybackState.Idle -> false
                     }
-                    if (!isRadioState) {
+                    if (!isAudioMediaState) {
                         binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.GONE
                         return@collect
                     }
@@ -188,6 +235,15 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
+                }
+            }
+        }
+    }
+
+    private fun checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }

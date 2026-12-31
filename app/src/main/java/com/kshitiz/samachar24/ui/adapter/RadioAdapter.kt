@@ -1,21 +1,44 @@
 package com.kshitiz.samachar24.ui.adapter
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.google.android.material.color.MaterialColors
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.databinding.ItemFmStationBinding
 
 class RadioAdapter(
-    private val onPlayClicked: (LiveMediaSource) -> Unit
+    private val onPlayClicked: (LiveMediaSource) -> Unit,
+    private val onFavoriteClicked: (LiveMediaSource) -> Unit = {},
+    private val onLongClick: (LiveMediaSource) -> Unit = {}
 ) : ListAdapter<LiveMediaSource, RadioAdapter.RadioViewHolder>(DiffCallback) {
 
     private var currentPlayingId: String? = null
     private var isPlaying: Boolean = false
+    private var favoriteIds: Set<String> = emptySet()
+    private var healthMap: Map<String, Boolean> = emptyMap()
+
+    fun setHealthMap(map: Map<String, Boolean>) {
+        healthMap = map
+        notifyDataSetChanged()
+    }
+
+    fun setFavoriteIds(ids: Set<String>) {
+        if (favoriteIds == ids) return
+        val oldIds = favoriteIds
+        favoriteIds = ids
+        currentList.forEachIndexed { index, item ->
+            if ((item.id in oldIds) != (item.id in ids)) {
+                notifyItemChanged(index)
+            }
+        }
+    }
 
     fun setPlaybackStatus(playingId: String?, playing: Boolean) {
         if (currentPlayingId == playingId && isPlaying == playing) return
@@ -48,13 +71,35 @@ class RadioAdapter(
 
         fun bind(source: LiveMediaSource) {
             binding.txtTitle.text = source.title
-            binding.txtSubtitle.text = source.subtitle
+            val isHealthy = healthMap[source.id]
+            if (isHealthy == false) {
+                binding.txtSubtitle.text = "${source.subtitle} · ⚠ Offline"
+            } else {
+                binding.txtSubtitle.text = source.subtitle
+            }
 
             Glide.with(binding.imgLogo)
                 .load(source.logoUrl)
                 .placeholder(R.drawable.ic_radio)
                 .error(R.drawable.ic_radio)
                 .into(binding.imgLogo)
+
+            val isFavorite = source.id in favoriteIds
+            binding.btnFavorite.setImageResource(
+                if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline
+            )
+            val tintColor = if (isFavorite) {
+                ContextCompat.getColor(binding.root.context, R.color.brand_primary)
+            } else {
+                MaterialColors.getColor(
+                    binding.btnFavorite,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant
+                )
+            }
+            binding.btnFavorite.imageTintList = ColorStateList.valueOf(tintColor)
+            binding.btnFavorite.setOnClickListener {
+                onFavoriteClicked(source)
+            }
 
             val isCurrentItemPlaying = (source.id == currentPlayingId) && isPlaying
 
@@ -69,6 +114,10 @@ class RadioAdapter(
             }
             binding.root.setOnClickListener {
                 onPlayClicked(source)
+            }
+            binding.root.setOnLongClickListener {
+                onLongClick(source)
+                true
             }
         }
     }

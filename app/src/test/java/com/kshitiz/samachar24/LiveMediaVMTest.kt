@@ -1,10 +1,10 @@
-package com.kshitiz.samachar24
-
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.data.repository.LiveMediaRepository
+import com.kshitiz.samachar24.service.ArticleTtsManager
 import com.kshitiz.samachar24.service.RadioPlayerManager
 import com.kshitiz.samachar24.ui.viewmodel.LiveMediaVM
+import com.kshitiz.samachar24.util.SharedPrefManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,6 +25,8 @@ class LiveMediaVMTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var mockRepository: LiveMediaRepository
     private lateinit var mockPlayerManager: RadioPlayerManager
+    private lateinit var mockArticleTtsManager: ArticleTtsManager
+    private lateinit var mockPrefs: SharedPrefManager
     private lateinit var viewModel: LiveMediaVM
 
     private val sampleRadio = LiveMediaSource(
@@ -51,11 +53,15 @@ class LiveMediaVMTest {
         Dispatchers.setMain(testDispatcher)
         mockRepository = mock()
         mockPlayerManager = mock()
+        mockArticleTtsManager = mock()
+        mockPrefs = mock()
 
+        whenever(mockPlayerManager.currentSource).thenReturn(kotlinx.coroutines.flow.MutableStateFlow(null))
         whenever(mockRepository.getRadioStations()).thenReturn(listOf(sampleRadio))
         whenever(mockRepository.getTvChannels()).thenReturn(listOf(sampleTv))
+        whenever(mockPrefs.getFavoriteLiveMediaIds()).thenReturn(emptySet())
 
-        viewModel = LiveMediaVM(mockRepository, mockPlayerManager)
+        viewModel = LiveMediaVM(mockRepository, mockPlayerManager, mockArticleTtsManager, mockPrefs)
     }
 
     @After
@@ -99,5 +105,26 @@ class LiveMediaVMTest {
     fun stopMedia_delegatesToPlayerManager() {
         viewModel.stopMedia()
         verify(mockPlayerManager).stop()
+    }
+
+    @Test
+    fun toggleFavorite_floatsFavoriteStationToTop() {
+        val radio2 = sampleRadio.copy(id = "radio_2", title = "Second Radio")
+        whenever(mockRepository.getRadioStations()).thenReturn(listOf(sampleRadio, radio2))
+        whenever(mockPrefs.getFavoriteLiveMediaIds()).thenReturn(setOf("radio_2"))
+
+        viewModel.toggleFavorite("radio_2")
+
+        verify(mockPrefs).toggleFavoriteLiveMedia("radio_2")
+        assertEquals("radio_2", viewModel.radioStations.value.first().id)
+    }
+
+    @Test
+    fun sleepTimer_delegatesToPlayerManager() {
+        viewModel.startSleepTimer(30)
+        verify(mockPlayerManager).startSleepTimer(30)
+
+        viewModel.cancelSleepTimer()
+        verify(mockPlayerManager).cancelSleepTimer()
     }
 }

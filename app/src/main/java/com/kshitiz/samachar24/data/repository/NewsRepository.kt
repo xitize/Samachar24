@@ -288,4 +288,15 @@ class NewsRepository @Inject constructor(
     fun getArticleFontSize(): Float = sharePref.getArticleFontSize()
 
     fun getReadingFont(): String = sharePref.getReadingFont()
+
+    suspend fun prefetchTopArticles(limit: Int = 15): Int = withContext(Dispatchers.IO) {
+        val candidates = dao.getTopLatest(40)
+            .filter { it.fullContent.isNullOrBlank() && it.link.isNotBlank() }
+            .take(limit)
+        var count = 0
+        candidates.forEach { item ->
+            fetchFullArticleText(item.link, item.id).onSuccess { count++ }
+        }
+        count
+    }
 }

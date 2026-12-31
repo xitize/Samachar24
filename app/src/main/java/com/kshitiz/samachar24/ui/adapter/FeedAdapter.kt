@@ -34,9 +34,14 @@ class FeedAdapter(
     private var readIds: Set<String> = emptySet()
 
     fun setReadIds(ids: Set<String>) {
-        if (readIds != ids) {
-            readIds = ids
-            notifyDataSetChanged()
+        if (readIds == ids) return
+        val oldIds = readIds
+        readIds = ids
+        currentList.forEachIndexed { index, cluster ->
+            val id = cluster.lead.id
+            if ((id in oldIds) != (id in ids)) {
+                notifyItemChanged(index)
+            }
         }
     }
 

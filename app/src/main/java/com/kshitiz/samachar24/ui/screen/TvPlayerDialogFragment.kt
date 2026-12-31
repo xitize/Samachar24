@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -151,15 +150,15 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
 
         fun newInstance(source: LiveMediaSource): TvPlayerDialogFragment {
             return TvPlayerDialogFragment().apply {
-                arguments = bundleOf(
-                    ARG_ID to source.id,
-                    ARG_TITLE to source.title,
-                    ARG_SUBTITLE to source.subtitle,
-                    ARG_STREAM_URL to source.streamUrl,
-                    ARG_LOGO_URL to source.logoUrl,
-                    ARG_IS_HLS to source.isHls,
-                    ARG_CATEGORY to source.category
-                )
+                arguments = Bundle().apply {
+                    putString(ARG_ID, source.id)
+                    putString(ARG_TITLE, source.title)
+                    putString(ARG_SUBTITLE, source.subtitle)
+                    putString(ARG_STREAM_URL, source.streamUrl)
+                    putString(ARG_LOGO_URL, source.logoUrl)
+                    putBoolean(ARG_IS_HLS, source.isHls)
+                    putString(ARG_CATEGORY, source.category)
+                }
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
+import com.kshitiz.samachar24.ui.model.StoryCluster
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.usecase.FeedItem
@@ -65,7 +66,8 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
         _selectedPradesh,
         _searchQuery,
         _isRefreshing,
-        _loadError
+        _loadError,
+        _filterVersion
     ) { flows ->
         @Suppress("UNCHECKED_CAST")
         val articles = (flows[0] as? List<NewsItem>).orEmpty()
@@ -205,32 +207,40 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
         return repository.getArticlesBySource(sourceName)
     }
 
-    fun getClustersForMode(mode: String, state: UiState): List<com.kshitiz.samachar24.ui.model.StoryCluster> {
+    val trendingClusters: StateFlow<List<StoryCluster>> = combine(
+        _allArticles,
+        _searchQuery,
+        _filterVersion
+    ) { articles, query, _ ->
+        withContext(Dispatchers.Default) {
+            val allSourcesByName = repository.getAllSources().associateBy { it.name }
+            val disabledIds = repository.getDisabledSourceIds()
+            val langFilter = repository.getLanguageFilter()
+            val trimmedQuery = query.trim().lowercase()
+            val eligible = articles.filter { item ->
+                val feedDef = allSourcesByName[item.source]
+                val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
+                val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
+                val enabled = sourceId == null || sourceId !in disabledIds
+                val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
+                val matchesQuery = trimmedQuery.isEmpty() ||
+                    item.title.lowercase().contains(trimmedQuery) ||
+                    item.source.orEmpty().lowercase().contains(trimmedQuery)
+                enabled && matchesLang && matchesQuery
+            }
+            StoryClusterer.cluster(eligible)
+                .filter { it.totalSourceCount >= 2 }
+                .sortedWith(
+                    compareByDescending<StoryCluster> { it.totalSourceCount }
+                        .thenByDescending { it.lead.publishedAt }
+                )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun getClustersForMode(mode: String, state: UiState): List<StoryCluster> {
         val current = (state as? UiState.Success)?.data ?: return emptyList()
         return when (mode) {
-            "trending" -> {
-                val allSourcesByName = repository.getAllSources().associateBy { it.name }
-                val disabledIds = repository.getDisabledSourceIds()
-                val langFilter = repository.getLanguageFilter()
-                val query = _searchQuery.value.trim().lowercase()
-                val eligible = _allArticles.value.filter { item ->
-                    val feedDef = allSourcesByName[item.source]
-                    val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
-                    val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
-                    val enabled = sourceId == null || sourceId !in disabledIds
-                    val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
-                    val matchesQuery = query.isEmpty() ||
-                        item.title.lowercase().contains(query) ||
-                        item.source.orEmpty().lowercase().contains(query)
-                    enabled && matchesLang && matchesQuery
-                }
-                StoryClusterer.cluster(eligible)
-                    .filter { it.totalSourceCount >= 2 }
-                    .sortedWith(
-                        compareByDescending<com.kshitiz.samachar24.ui.model.StoryCluster> { it.totalSourceCount }
-                            .thenByDescending { it.lead.publishedAt }
-                    )
-            }
+            "trending" -> trendingClusters.value
 
             "saved" -> {
                 val bookmarkedIds = repository.getBookmarkedIds()
@@ -242,7 +252,7 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                             it.title.lowercase().contains(query) ||
                             it.source.orEmpty().lowercase().contains(query)
                     }
-                    .map { com.kshitiz.samachar24.ui.model.StoryCluster(lead = it) }
+                    .map { StoryCluster(lead = it) }
             }
 
             else -> current

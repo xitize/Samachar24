@@ -3,6 +3,7 @@ package com.kshitiz.samachar24.di
 import android.content.Context
 import androidx.room.Room
 import com.kshitiz.samachar24.data.local.NewsDb
+import com.kshitiz.samachar24.util.SharedPrefManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,6 +26,11 @@ class DatabaseModule {
     @Singleton
     @Provides
     fun provideDao(db: NewsDb) = db.newsDao()
+
+    @Singleton
+    @Provides
+    fun provideSharedPrefManager(@ApplicationContext appContext: Context) =
+        SharedPrefManager(appContext)
 
     @Provides
     fun provideApplicationContext(@ApplicationContext appContext: Context) = appContext
