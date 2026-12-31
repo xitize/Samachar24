@@ -172,6 +172,16 @@ class StoryClustererTest {
     }
 
     @Test
+    fun clustersEnglishGoldNewsFromDifferentOutlets() {
+        val news1 = article("1", "Online Khabar EN", "Gold price up by Rs 2,000 per tola, silver by Rs 75")
+        val news2 = article("2", "Khabarhub EN", "Gold and silver prices rise in Nepali market")
+
+        val clusters = StoryClusterer.cluster(listOf(news1, news2))
+        assertEquals(1, clusters.size)
+        assertEquals(2, clusters.first().totalSourceCount)
+    }
+
+    @Test
     fun emptyInputReturnsEmptyList() {
         assertTrue(StoryClusterer.cluster(emptyList()).isEmpty())
     }

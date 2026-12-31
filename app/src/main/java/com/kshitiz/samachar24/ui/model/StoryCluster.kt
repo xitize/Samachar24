@@ -98,23 +98,34 @@ object StoryClusterer {
         // Normalize market & action synonyms so headlines match across different news outlets
         val words = result.split(" ").map { word ->
             when (word) {
+                // Nepali market synonyms
                 "भाउ", "मुल्य" -> "मूल्य"
                 "उकालो", "वृद्धि", "बृद्धि", "महँगियो", "महंगियो" -> "बढ्यो"
                 "ओरालो", "गिरावट", "सस्तियो" -> "घट्यो"
                 "रुपैयाँ", "रुपैया" -> "रु"
+                // English market synonyms & plurals
+                "prices", "rate", "rates" -> "price"
+                "rise", "rises", "increased", "hike", "hikes", "soar", "soars", "gains", "up" -> "up"
+                "fall", "falls", "dropped", "drops", "slips", "decline", "declines", "down" -> "down"
                 else -> word
             }
         }
         return words.joinToString(" ")
     }
 
-    private fun stemNepali(word: String): String {
+    private fun stemWord(word: String): String {
+        var stemmed = word
         for (suffix in nepaliSuffixes) {
-            if (word.endsWith(suffix) && word.length - suffix.length >= 3) {
-                return word.removeSuffix(suffix)
+            if (stemmed.endsWith(suffix) && stemmed.length - suffix.length >= 3) {
+                stemmed = stemmed.removeSuffix(suffix)
+                break
             }
         }
-        return word
+        // English simple plural stemming
+        if (stemmed.length >= 4 && stemmed.endsWith("s") && !stemmed.endsWith("ss")) {
+            stemmed = stemmed.dropLast(1)
+        }
+        return stemmed
     }
 
     private fun extractFeatures(item: NewsItem): TitleFeatures {
@@ -122,7 +133,7 @@ object StoryClusterer {
         val language = com.kshitiz.samachar24.usecase.FeedsUrl.languageForSource(item.source)
         val normalized = normalizeNepali(rawTitle)
         val rawWords = normalized.split(" ").filter { it.length >= 2 && it !in stopwords }
-        val stems = rawWords.map { stemNepali(it) }.filter { it.length >= 2 && it !in stopwords }.toSet()
+        val stems = rawWords.map { stemWord(it) }.filter { it.length >= 2 && it !in stopwords }.toSet()
 
         val compact = rawWords.joinToString("")
         val ngrams4 = if (compact.length >= 4) {
