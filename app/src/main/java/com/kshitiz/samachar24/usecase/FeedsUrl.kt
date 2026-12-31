@@ -45,22 +45,6 @@ object FeedsUrl {
             language = FeedItem.LANG_NP
         ),
         FeedItem(
-            id = "setopati",
-            name = "Setopati",
-            url = "https://www.setopati.com/feed",
-            image = "https://www.google.com/s2/favicons?domain=setopati.com&sz=128",
-            category = FeedItem.CATEGORY_GENERAL,
-            language = FeedItem.LANG_NP
-        ),
-        FeedItem(
-            id = "ratopati",
-            name = "Ratopati",
-            url = "https://www.ratopati.com/feed",
-            image = "https://www.google.com/s2/favicons?domain=ratopati.com&sz=128",
-            category = FeedItem.CATEGORY_GENERAL,
-            language = FeedItem.LANG_NP
-        ),
-        FeedItem(
             id = "bbc_nepali",
             name = "BBC Nepali",
             url = "https://feeds.bbci.co.uk/nepali/rss.xml",
@@ -101,14 +85,6 @@ object FeedsUrl {
             language = FeedItem.LANG_NP
         ),
         FeedItem(
-            id = "baahrakhari",
-            name = "Baahrakhari",
-            url = "https://baahrakhari.com/feed",
-            image = "https://www.google.com/s2/favicons?domain=baahrakhari.com&sz=128",
-            category = FeedItem.CATEGORY_GENERAL,
-            language = FeedItem.LANG_NP
-        ),
-        FeedItem(
             id = "nepalkhabar",
             name = "Nepal Khabar",
             url = "https://nepalkhabar.com/feed",
@@ -137,14 +113,6 @@ object FeedsUrl {
             name = "NepalNews",
             url = "https://nepalnews.com/feed/",
             image = "https://www.google.com/s2/favicons?domain=nepalnews.com&sz=128",
-            category = FeedItem.CATEGORY_GENERAL,
-            language = FeedItem.LANG_NP
-        ),
-        FeedItem(
-            id = "nepallive",
-            name = "Nepal Live",
-            url = "https://nepallive.com/feed",
-            image = "https://www.google.com/s2/favicons?domain=nepallive.com&sz=128",
             category = FeedItem.CATEGORY_GENERAL,
             language = FeedItem.LANG_NP
         ),
@@ -296,14 +264,11 @@ object FeedsUrl {
 
     val topPrioritySources = setOf(
         "Online Khabar",
-        "Setopati",
         "BBC Nepali",
         "Gorkhapatra",
         "Naya Patrika",
-        "Ratopati",
         "Annapurna Post",
         "Nagarik News",
-        "Baahrakhari",
         "Nepal Khabar",
         "The Rising Nepal",
         "Ukaalo"

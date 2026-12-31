@@ -141,8 +141,8 @@ class DetailFeed : AppCompatActivity() {
                 .error(Glide.with(this@DetailFeed).load(newsItem.sourceImg))
                 .into(detailImageView)
 
-            val content = newsItem.rssItem?.content ?: newsItem.rssItem?.description
-            contentDetail.text = TextUtils.parseHtml(content.orEmpty()).trim()
+            val initialFallbackText = buildRichFallbackText(newsItem)
+            contentDetail.text = initialFallbackText
             contentDetail.setTextSize(TypedValue.COMPLEX_UNIT_SP, newsRepository.getArticleFontSize())
             val useSerif = newsRepository.getReadingFont() == SharedPrefManager.FONT_STYLE_SERIF
             val bodyFont = ResourcesCompat.getFont(
@@ -161,28 +161,45 @@ class DetailFeed : AppCompatActivity() {
             btnReadFull.isVisible = !newsItem.rssItem?.link.isNullOrBlank()
             btnReadFull.setOnClickListener { openCurrentArticleInReader() }
 
-            // Auto-load full article text in Reader View directly on open
-            val articleUrl = newsItem.rssItem?.link?.takeIf { it.isNotBlank() }
-            if (articleUrl != null) {
-                val pulse = android.animation.ObjectAnimator.ofFloat(
-                    contentDetail, android.view.View.ALPHA, 0.5f, 1f
-                ).apply {
-                    duration = 700L
-                    repeatCount = android.animation.ValueAnimator.INFINITE
-                    repeatMode = android.animation.ValueAnimator.REVERSE
-                    start()
-                }
-                lifecycleScope.launch {
-                    val result = newsRepository.fetchFullArticleText(articleUrl)
-                    pulse.cancel()
-                    contentDetail.alpha = 1f
-                    result.onSuccess { fullText ->
-                        if (fullText.length > contentDetail.text.length) {
-                            fullArticleText = fullText
-                            contentDetail.text = fullText
+            // Use cached full article text if present, otherwise show shimmer and fetch in background
+            val preCachedFullText = newsItem.fullContent
+            if (!preCachedFullText.isNullOrBlank()) {
+                fullArticleText = preCachedFullText
+                contentDetail.text = preCachedFullText
+                detailShimmerContainer.isVisible = false
+            } else {
+                val articleUrl = newsItem.rssItem?.link?.takeIf { it.isNotBlank() }
+                if (articleUrl != null) {
+                    detailShimmerContainer.isVisible = true
+                    val shimmerAnim = android.animation.ObjectAnimator.ofFloat(
+                        detailShimmerContainer, android.view.View.ALPHA, 0.4f, 1f
+                    ).apply {
+                        duration = 750L
+                        repeatCount = android.animation.ValueAnimator.INFINITE
+                        repeatMode = android.animation.ValueAnimator.REVERSE
+                        start()
+                    }
+
+                    lifecycleScope.launch {
+                        val result = newsRepository.fetchFullArticleText(articleUrl, newsItem.id)
+                        shimmerAnim.cancel()
+                        detailShimmerContainer.isVisible = false
+                        detailShimmerContainer.alpha = 1f
+
+                        result.onSuccess { fullText ->
+                            if (fullText.length >= initialFallbackText.length) {
+                                fullArticleText = fullText
+                                contentDetail.text = fullText
+                            } else {
+                                fullArticleText = initialFallbackText
+                            }
+                        }.onFailure {
+                            fullArticleText = initialFallbackText
                         }
                     }
-                    // On failure, silently keep the already-displayed RSS summary
+                } else {
+                    detailShimmerContainer.isVisible = false
+                    fullArticleText = initialFallbackText
                 }
             }
 
@@ -365,6 +382,22 @@ class DetailFeed : AppCompatActivity() {
                     })
                 }
             }
+        }
+    }
+
+    private fun buildRichFallbackText(newsItem: NewsItem): String {
+        val rawContent = newsItem.rssItem?.content?.takeIf { it.isNotBlank() }
+            ?: newsItem.rssItem?.description?.takeIf { it.isNotBlank() }
+            .orEmpty()
+        val parsed = TextUtils.parseHtml(rawContent).toString().trim()
+        if (parsed.isBlank()) return "No content preview available."
+        if (parsed.contains("\n\n")) return parsed
+
+        val sentences = parsed.split(Regex("(?<=[.।!?])\\s+")).filter { it.isNotBlank() }
+        return if (sentences.size >= 3) {
+            sentences.chunked(3).joinToString("\n\n") { it.joinToString(" ") }
+        } else {
+            parsed
         }
     }
 

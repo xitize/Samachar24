@@ -132,7 +132,13 @@ class NewsRepository @Inject constructor(
                 // Auto-prune articles older than 14 days (preserve bookmarked IDs)
                 val cutoffMs = System.currentTimeMillis() - 14.days.inWholeMilliseconds
                 val keepIds = sharePref.getBookmarkedIds().ifEmpty { setOf("__none__") }.toList()
-                dao.pruneOlderThan(cutoffMs, keepIds)
+                if (keepIds.size <= 800) {
+                    dao.pruneOlderThan(cutoffMs, keepIds)
+                } else {
+                    keepIds.chunked(800).forEach { chunk ->
+                        dao.pruneOlderThan(cutoffMs, chunk)
+                    }
+                }
 
                 Log.i("NewsRepository", "Refreshed ${allItems.size} items ($failedCount feeds failed).")
                 Result.success(allItems.size)
@@ -154,17 +160,26 @@ class NewsRepository @Inject constructor(
         dao.getNewsItemById(id)
     }
 
-    suspend fun getRelatedArticles(target: NewsItem): List<NewsItem> = withContext(Dispatchers.IO) {
+    suspend fun getRelatedArticles(target: NewsItem): List<NewsItem> {
         val sinceMs = System.currentTimeMillis() - 2.days.inWholeMilliseconds
-        val candidates = dao.getItemsSince(sinceMs)
-        val clusters = StoryClusterer.cluster(candidates)
-        val matchingCluster = clusters.firstOrNull { cluster ->
-            cluster.allItems.any { it.id == target.id }
+        val candidates = withContext(Dispatchers.IO) { dao.getItemsSince(sinceMs) }
+        return withContext(Dispatchers.Default) {
+            val clusters = StoryClusterer.cluster(candidates)
+            val matchingCluster = clusters.firstOrNull { cluster ->
+                cluster.allItems.any { it.id == target.id }
+            }
+            matchingCluster?.allItems?.filterNot { it.id == target.id }.orEmpty()
         }
-        matchingCluster?.allItems?.filterNot { it.id == target.id }.orEmpty()
     }
 
-    suspend fun fetchFullArticleText(url: String): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun fetchFullArticleText(url: String, articleId: String? = null): Result<String> = withContext(Dispatchers.IO) {
+        if (!articleId.isNullOrBlank()) {
+            val cachedText = dao.getNewsItemById(articleId)?.fullContent
+            if (!cachedText.isNullOrBlank()) {
+                return@withContext Result.success(cachedText)
+            }
+        }
+
         runCatching {
             val request = Request.Builder()
                 .url(url)
@@ -203,12 +218,34 @@ class NewsRepository @Inject constructor(
                 ?: doc.selectFirst("article, .entry-content, .post-content, .article-content, .news-details, .detail-box, main")
                 ?: doc.body()
 
-            val paragraphs = container.select("p")
+            var paragraphs = container.select("p")
                 .map { it.text().trim() }
-                .filter { it.length >= 35 }
+                .filter { it.length >= 30 }
                 .distinct()
+
+            // Fallback readability heuristic if <p> tags yield too few lines
+            if (paragraphs.isEmpty()) {
+                val textNodes = container.select("div, section, article")
+                    .map { elem ->
+                        val linkLength = elem.select("a").text().length
+                        val totalText = elem.ownText().trim()
+                        val textLength = totalText.length
+                        if (textLength >= 40 && (linkLength.toDouble() / textLength.toDouble()) < 0.4) {
+                            totalText
+                        } else ""
+                    }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                paragraphs = textNodes
+            }
+
             if (paragraphs.isEmpty()) error("Could not extract full article text.")
-            paragraphs.joinToString("\n\n")
+            val fullText = paragraphs.joinToString("\n\n")
+
+            if (!articleId.isNullOrBlank()) {
+                dao.updateFullContent(articleId, fullText)
+            }
+            fullText
         }
     }
 
@@ -218,7 +255,14 @@ class NewsRepository @Inject constructor(
     }
 
     fun getAllSources(): List<FeedItem> {
-        return sharePref.getCustomSources() + FeedsUrl.nepaliFeeds
+        val removedIds = sharePref.getRemovedSourceIds()
+        val custom = sharePref.getCustomSources().filterNot { it.id in removedIds }
+        val builtin = FeedsUrl.nepaliFeeds.filterNot { it.id in removedIds }
+        return custom + builtin
+    }
+
+    suspend fun getArticlesBySource(sourceName: String): List<NewsItem> = withContext(Dispatchers.IO) {
+        dao.getArticlesBySource(sourceName)
     }
 
     fun getCustomSources(): List<FeedItem> = sharePref.getCustomSources()

@@ -43,6 +43,8 @@ class HomeFrag : Fragment() {
     private lateinit var adapter: FeedAdapter
     private val mainVM: MainVM by activityViewModels()
     private var shimmerAnimator: ObjectAnimator? = null
+    private var hasRenderedSuccess = false
+    private var lastRenderedListEmpty = true
     private val screenMode: String
         get() = arguments?.getString("mode") ?: "feed"
 
@@ -82,6 +84,8 @@ class HomeFrag : Fragment() {
                     mainVM.news.collectLatest { state ->
                         when (state) {
                             is UiState.Error -> {
+                                hasRenderedSuccess = false
+                                lastRenderedListEmpty = true
                                 binding.srlHome.isRefreshing = false
                                 setShimmerVisible(false)
                                 binding.emptyState.isVisible = true
@@ -93,18 +97,22 @@ class HomeFrag : Fragment() {
                             }
 
                             UiState.Loading -> {
+                                hasRenderedSuccess = false
                                 setShimmerVisible(true)
                                 binding.emptyState.isVisible = false
                             }
 
                             is UiState.Success -> {
                                 val list = mainVM.getClustersForMode(screenMode, state)
-                                adapter.submitList(list)
                                 val isEmpty = list.isEmpty()
+                                hasRenderedSuccess = true
+                                lastRenderedListEmpty = isEmpty
                                 val showShimmer = isEmpty && mainVM.isRefreshing.value && screenMode == "feed"
-                                setShimmerVisible(showShimmer)
-                                binding.emptyState.isVisible = isEmpty && !showShimmer
+
                                 if (isEmpty) {
+                                    adapter.submitList(emptyList())
+                                    setShimmerVisible(showShimmer)
+                                    binding.emptyState.isVisible = !showShimmer
                                     when {
                                         screenMode == "saved" -> {
                                             binding.emptyTitle.text = "No saved articles yet"
@@ -130,6 +138,11 @@ class HomeFrag : Fragment() {
                                                 "Pull down to refresh or enable sources in Settings."
                                         }
                                     }
+                                } else {
+                                    adapter.submitList(list) {
+                                        setShimmerVisible(false)
+                                        binding.emptyState.isVisible = false
+                                    }
                                 }
                             }
                         }
@@ -145,10 +158,10 @@ class HomeFrag : Fragment() {
                 launch {
                     mainVM.isRefreshing.collectLatest { refreshing ->
                         binding.srlHome.isRefreshing = refreshing && adapter.itemCount > 0
-                        if (refreshing && adapter.itemCount == 0 && screenMode == "feed") {
+                        if (refreshing && (!hasRenderedSuccess || lastRenderedListEmpty) && screenMode == "feed") {
                             setShimmerVisible(true)
                             binding.emptyState.isVisible = false
-                        } else if (!refreshing && adapter.itemCount == 0 && binding.shimmerContainer.isVisible) {
+                        } else if (!refreshing && hasRenderedSuccess && lastRenderedListEmpty && binding.shimmerContainer.isVisible && adapter.itemCount == 0) {
                             setShimmerVisible(false)
                             binding.emptyState.isVisible = true
                         }
@@ -279,6 +292,8 @@ class HomeFrag : Fragment() {
     override fun onDestroyView() {
         shimmerAnimator?.cancel()
         shimmerAnimator = null
+        hasRenderedSuccess = false
+        lastRenderedListEmpty = true
         super.onDestroyView()
         _binding = null
     }

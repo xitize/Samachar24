@@ -9,6 +9,7 @@ import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.SharedPrefManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -39,7 +41,8 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
 
     private val _filterVersion = MutableStateFlow(0)
 
-    private val _isRefreshing = MutableStateFlow(false)
+    // Start with _isRefreshing = true because init {} calls refresh() immediately on startup.
+    private val _isRefreshing = MutableStateFlow(true)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
@@ -55,53 +58,55 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
         _allArticles,
         _selectedCategory,
         _searchQuery,
-        _filterVersion,
+        _isRefreshing,
         _loadError
-    ) { articles, category, query, _, loadError ->
-        if (loadError != null && articles.isEmpty()) {
+    ) { articles, category, query, isRefreshing, loadError ->
+        if (loadError != null && articles.isEmpty() && !isRefreshing) {
             UiState.Error(loadError)
-        } else if (!_hasLoadedOnce.value) {
+        } else if (!_hasLoadedOnce.value || (articles.isEmpty() && isRefreshing)) {
             UiState.Loading
         } else {
-            val allSourcesByName = repository.getAllSources().associateBy { it.name }
-            val disabledIds = repository.getDisabledSourceIds()
-            val bookmarkedIds = repository.getBookmarkedIds()
-            val langFilter = repository.getLanguageFilter()
-            val trimmedQuery = query.trim().lowercase()
+            withContext(Dispatchers.Default) {
+                val allSourcesByName = repository.getAllSources().associateBy { it.name }
+                val disabledIds = repository.getDisabledSourceIds()
+                val bookmarkedIds = repository.getBookmarkedIds()
+                val langFilter = repository.getLanguageFilter()
+                val trimmedQuery = query.trim().lowercase()
 
-            val filtered = articles.filter { item ->
-                val feedDef = allSourcesByName[item.source]
-                val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
-                val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
-                val sourceCategory = feedDef?.category ?: FeedsUrl.categoryForSource(item.source)
+                val filtered = articles.filter { item ->
+                    val feedDef = allSourcesByName[item.source]
+                    val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
+                    val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
+                    val sourceCategory = feedDef?.category ?: FeedsUrl.categoryForSource(item.source)
 
-                val matchesCategory = when (category) {
-                    CATEGORY_SAVED -> item.id in bookmarkedIds
-                    CATEGORY_ALL -> {
-                        val enabled = sourceId == null || sourceId !in disabledIds
-                        val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
-                        enabled && matchesLang
+                    val matchesCategory = when (category) {
+                        CATEGORY_SAVED -> item.id in bookmarkedIds
+                        CATEGORY_ALL -> {
+                            val enabled = sourceId == null || sourceId !in disabledIds
+                            val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
+                            enabled && matchesLang
+                        }
+
+                        else -> {
+                            val enabled = sourceId == null || sourceId !in disabledIds
+                            val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
+                            enabled && matchesLang && sourceCategory == category
+                        }
                     }
+                    if (!matchesCategory) return@filter false
 
-                    else -> {
-                        val enabled = sourceId == null || sourceId !in disabledIds
-                        val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
-                        enabled && matchesLang && sourceCategory == category
+                    if (trimmedQuery.isNotEmpty()) {
+                        val title = item.rssItem?.title.orEmpty().lowercase()
+                        val source = item.source.orEmpty().lowercase()
+                        val desc = item.rssItem?.description.orEmpty().lowercase()
+                        if (!(title.contains(trimmedQuery) || source.contains(trimmedQuery) || desc.contains(trimmedQuery))) {
+                            return@filter false
+                        }
                     }
+                    true
                 }
-                if (!matchesCategory) return@filter false
-
-                if (trimmedQuery.isNotEmpty()) {
-                    val title = item.rssItem?.title.orEmpty().lowercase()
-                    val source = item.source.orEmpty().lowercase()
-                    val desc = item.rssItem?.description.orEmpty().lowercase()
-                    if (!(title.contains(trimmedQuery) || source.contains(trimmedQuery) || desc.contains(trimmedQuery))) {
-                        return@filter false
-                    }
-                }
-                true
+                UiState.Success(StoryClusterer.cluster(filtered))
             }
-            UiState.Success(StoryClusterer.cluster(filtered))
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
 
@@ -137,10 +142,17 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
     }
 
     fun refresh(forceRefresh: Boolean = false) {
-        if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
             val result = repository.refreshFeeds(forceRefresh = forceRefresh)
+            result.onSuccess { count ->
+                if (count > 0) {
+                    val latest = repository.getTopLatest(500)
+                    if (!latest.isNullOrEmpty()) {
+                        _allArticles.value = latest
+                    }
+                }
+            }
             result.onFailure { throwable ->
                 _errorMessage.value = throwable.message ?: "Failed to refresh feeds."
             }
@@ -157,6 +169,10 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
 
     fun clearError() {
         _errorMessage.value = null
+    }
+
+    suspend fun getArticlesBySource(sourceName: String): List<NewsItem> {
+        return repository.getArticlesBySource(sourceName)
     }
 
     fun getClustersForMode(mode: String, state: UiState): List<com.kshitiz.samachar24.ui.model.StoryCluster> {

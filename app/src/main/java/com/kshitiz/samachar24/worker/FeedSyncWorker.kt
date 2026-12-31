@@ -11,7 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.room.Room
+import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -20,19 +20,23 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kshitiz.samachar24.R
-import com.kshitiz.samachar24.data.local.NewsDb
+import com.kshitiz.samachar24.data.local.dao.NewsDao
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.screen.DetailFeed
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
 import com.kshitiz.samachar24.widget.SamacharWidgetProvider
-import okhttp3.OkHttpClient
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
-class FeedSyncWorker(
-    appContext: Context,
-    params: WorkerParameters
+@HiltWorker
+class FeedSyncWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted params: WorkerParameters,
+    private val newsRepository: NewsRepository,
+    private val newsDao: NewsDao
 ) : CoroutineWorker(appContext, params) {
 
     companion object {
@@ -58,23 +62,15 @@ class FeedSyncWorker(
 
     override suspend fun doWork(): Result {
         val prefs = SharedPrefManager(applicationContext)
-        val db = Room.databaseBuilder(applicationContext, NewsDb::class.java, "news_db")
-            .fallbackToDestructiveMigration(dropAllTables = true)
-            .build()
         return try {
-            val okHttp = OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .build()
-            val repo = NewsRepository(db.newsDao(), okHttp, applicationContext)
-            val refreshResult = repo.refreshFeeds(forceRefresh = true)
+            val refreshResult = newsRepository.refreshFeeds(forceRefresh = true)
 
             // Refresh home screen widget with latest headlines
             SamacharWidgetProvider.updateAllWidgets(applicationContext)
 
             // Optional breaking news notification for stories covered by 3+ outlets
             if (refreshResult.isSuccess && prefs.isBreakingNotificationsEnabled()) {
-                val recent = db.newsDao().getItemsSince(
+                val recent = newsDao.getItemsSince(
                     System.currentTimeMillis() - TimeUnit.HOURS.toMillis(6)
                 )
                 val hotCluster = StoryClusterer.cluster(recent)
@@ -91,8 +87,6 @@ class FeedSyncWorker(
             Result.success()
         } catch (_: Exception) {
             Result.retry()
-        } finally {
-            db.close()
         }
     }
 

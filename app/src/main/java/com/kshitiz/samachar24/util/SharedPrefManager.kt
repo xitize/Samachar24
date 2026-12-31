@@ -26,6 +26,7 @@ class SharedPrefManager(context: Context) {
         private const val KEY_READ_ARTICLES = "read_article_ids"
         private const val KEY_LANGUAGE_FILTER = "language_filter"
         private const val KEY_CUSTOM_SOURCES = "custom_rss_sources"
+        private const val KEY_REMOVED_SOURCES = "removed_builtin_sources"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
         private const val KEY_BREAKING_NOTIFS = "breaking_notifications_enabled"
         private const val KEY_NOTIFIED_CLUSTERS = "notified_cluster_keys"
@@ -196,6 +197,22 @@ class SharedPrefManager(context: Context) {
         val current = getCustomSources().filterNot { it.id == sourceId }
         sharedPreferences.edit { putString(KEY_CUSTOM_SOURCES, gson.toJson(current)) }
         setSourceEnabled(sourceId, true) // clean disabled set
+    }
+
+    // Removed Built-in Sources
+    fun getRemovedSourceIds(): Set<String> {
+        return sharedPreferences.getStringSet(KEY_REMOVED_SOURCES, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun removeBuiltInSource(sourceId: String) {
+        val current = getRemovedSourceIds().toMutableSet()
+        current.add(sourceId)
+        sharedPreferences.edit { putStringSet(KEY_REMOVED_SOURCES, current) }
+        setSourceEnabled(sourceId, false)
+    }
+
+    fun restoreBuiltInSources() {
+        sharedPreferences.edit { remove(KEY_REMOVED_SOURCES) }
     }
 
     // Dynamic Color (Material You)

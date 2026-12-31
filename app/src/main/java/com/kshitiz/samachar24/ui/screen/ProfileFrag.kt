@@ -16,19 +16,27 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import android.content.Intent
+import android.view.Gravity
 import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.divider.MaterialDivider
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textview.MaterialTextView
 import com.kshitiz.samachar24.BuildConfig
 import com.kshitiz.samachar24.R
+import com.kshitiz.samachar24.databinding.BottomSheetRelatedSourcesBinding
 import com.kshitiz.samachar24.databinding.DialogAddSourceBinding
+import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.databinding.ItemSourceToggleBinding
 import com.kshitiz.samachar24.databinding.ProfileFragBinding
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.usecase.FeedsUrl
+import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.SharedPrefManager
+import com.kshitiz.samachar24.util.TextUtils
 import com.kshitiz.samachar24.worker.FeedSyncWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -100,7 +108,10 @@ class ProfileFrag : Fragment() {
     }
 
     private fun updateAboutLabel() {
-        val totalSources = FeedsUrl.nepaliFeeds.size + prefs.getCustomSources().size
+        val removedIds = prefs.getRemovedSourceIds()
+        val customSources = prefs.getCustomSources().filterNot { it.id in removedIds }
+        val builtinFeeds = FeedsUrl.nepaliFeeds.filterNot { it.id in removedIds }
+        val totalSources = customSources.size + builtinFeeds.size
         binding.aboutVersionTv.text =
             "Samachar24 v${BuildConfig.VERSION_NAME} · $totalSources news sources"
     }
@@ -308,9 +319,11 @@ class ProfileFrag : Fragment() {
     private fun populateSourcesList() {
         val container = binding.sourcesContainer
         container.removeAllViews()
-        val customSources = prefs.getCustomSources()
+        val removedIds = prefs.getRemovedSourceIds()
+        val customSources = prefs.getCustomSources().filterNot { it.id in removedIds }
         val customIds = customSources.map { it.id }.toSet()
-        val allSources = customSources + FeedsUrl.nepaliFeeds
+        val builtinFeeds = FeedsUrl.nepaliFeeds.filterNot { it.id in removedIds }
+        val allSources = customSources + builtinFeeds
         val disabledIds = prefs.getDisabledSourceIds()
         val healthMap = prefs.getSourceHealthMap()
         val total = allSources.size
@@ -342,15 +355,25 @@ class ProfileFrag : Fragment() {
             rowBinding.sourceSwitch.setOnCheckedChangeListener(null)
             rowBinding.sourceSwitch.isChecked = feed.id !in disabledIds
 
-            rowBinding.btnRemoveSource.isVisible = isCustom
-            if (isCustom) {
-                rowBinding.btnRemoveSource.setOnClickListener {
-                    prefs.removeCustomSource(feed.id)
-                    mainVM.notifyFiltersChanged()
-                    populateSourcesList()
-                    updateAboutLabel()
-                    Snackbar.make(binding.root, "Removed ${feed.name}", Snackbar.LENGTH_SHORT).show()
-                }
+            // Option to remove ANY source (custom or built-in)
+            rowBinding.btnRemoveSource.isVisible = true
+            rowBinding.btnRemoveSource.setOnClickListener {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Remove ${feed.name}?")
+                    .setMessage("Remove ${feed.name} from your news sources list?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove") { _, _ ->
+                        if (isCustom) {
+                            prefs.removeCustomSource(feed.id)
+                        } else {
+                            prefs.removeBuiltInSource(feed.id)
+                        }
+                        mainVM.notifyFiltersChanged()
+                        populateSourcesList()
+                        updateAboutLabel()
+                        Snackbar.make(binding.root, "Removed ${feed.name}", Snackbar.LENGTH_SHORT).show()
+                    }
+                    .show()
             }
 
             Glide.with(this)
@@ -366,8 +389,9 @@ class ProfileFrag : Fragment() {
                 binding.sourcesHeaderTv.text = "Sources ($updatedEnabled/$total)"
             }
 
+            // Tapping on source row opens bottom sheet to check/view news from that source
             rowBinding.root.setOnClickListener {
-                rowBinding.sourceSwitch.toggle()
+                showSourceNewsSheet(feed)
             }
 
             container.addView(rowBinding.root)
@@ -379,6 +403,82 @@ class ProfileFrag : Fragment() {
                 container.addView(divider)
             }
         }
+
+        if (removedIds.isNotEmpty()) {
+            val restoreBtn = com.google.android.material.button.MaterialButton(
+                requireContext(),
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                text = "Restore default sources (${removedIds.size} removed)"
+                setOnClickListener {
+                    prefs.restoreBuiltInSources()
+                    mainVM.notifyFiltersChanged()
+                    populateSourcesList()
+                    updateAboutLabel()
+                    Snackbar.make(binding.root, "Restored default sources", Snackbar.LENGTH_SHORT).show()
+                }
+            }
+            container.addView(restoreBtn)
+        }
+    }
+
+    private fun showSourceNewsSheet(feed: FeedItem) {
+        val dialog = BottomSheetDialog(requireContext())
+        val sheetBinding = BottomSheetRelatedSourcesBinding.inflate(layoutInflater)
+        sheetBinding.sheetTitle.text = "News from ${feed.name}"
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val articles = mainVM.getArticlesBySource(feed.name)
+            val container = sheetBinding.relatedSourcesContainer
+            container.removeAllViews()
+
+            if (articles.isEmpty()) {
+                val emptyTv = MaterialTextView(requireContext()).apply {
+                    text = "No cached articles found for ${feed.name}.\nPull down on Home screen to refresh feeds."
+                    setPadding(48, 48, 48, 48)
+                    gravity = Gravity.CENTER
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                }
+                container.addView(emptyTv)
+            } else {
+                articles.forEachIndexed { index, item ->
+                    val rowBinding = ItemRelatedSourceBinding.inflate(layoutInflater, container, false)
+                    rowBinding.relatedSourceName.text = item.source.orEmpty()
+                    val relTime = item.rssItem?.pubDate
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { DateTimeUtils.getRelativeTime(it) }
+                        .orEmpty()
+                    rowBinding.relatedSourceDate.text = if (relTime.isNotBlank()) "· $relTime" else ""
+                    rowBinding.relatedSourceTitle.text = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).trim()
+
+                    Glide.with(this@ProfileFrag)
+                        .load(item.sourceImg)
+                        .placeholder(R.drawable.ic_news)
+                        .error(R.drawable.ic_news)
+                        .into(rowBinding.relatedSourceLogo)
+
+                    rowBinding.root.setOnClickListener {
+                        dialog.dismiss()
+                        val intent = Intent(requireContext(), DetailFeed::class.java).apply {
+                            putExtra(DetailFeed.EXTRA_NEWS_ID, item.id)
+                        }
+                        startActivity(intent)
+                    }
+
+                    container.addView(rowBinding.root)
+                    if (index < articles.lastIndex) {
+                        container.addView(MaterialDivider(requireContext()).apply {
+                            dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
+                            dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
+                        })
+                    }
+                }
+            }
+        }
+
+        dialog.setContentView(sheetBinding.root)
+        dialog.show()
     }
 
     override fun onDestroyView() {

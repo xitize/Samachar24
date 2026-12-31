@@ -7,17 +7,26 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import androidx.room.Room
 import com.kshitiz.samachar24.R
-import com.kshitiz.samachar24.data.local.NewsDb
+import com.kshitiz.samachar24.data.local.dao.NewsDao
 import com.kshitiz.samachar24.ui.MainActivity
 import com.kshitiz.samachar24.util.NepaliDateConverter
 import com.kshitiz.samachar24.util.TextUtils
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class SamacharWidgetProvider : AppWidgetProvider() {
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface WidgetEntryPoint {
+        fun newsDao(): NewsDao
+    }
 
     companion object {
         fun updateAllWidgets(context: Context) {
@@ -42,11 +51,13 @@ class SamacharWidgetProvider : AppWidgetProvider() {
     ) {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            val db = Room.databaseBuilder(context.applicationContext, NewsDb::class.java, "news_db")
-                .fallbackToDestructiveMigration(dropAllTables = true)
-                .build()
             try {
-                val latest = db.newsDao().getTopLatest(3)
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                val newsDao = entryPoint.newsDao()
+                val latest = newsDao.getTopLatest(3)
                 val bsDate = NepaliDateConverter.getTodayBsString()
                 val header = if (bsDate.isNotBlank()) "Samachar24 · $bsDate" else "Samachar24"
 
@@ -76,10 +87,12 @@ class SamacharWidgetProvider : AppWidgetProvider() {
 
                     appWidgetManager.updateAppWidget(widgetId, views)
                 }
+            } catch (_: Exception) {
+                // Ignore widget render exceptions
             } finally {
-                db.close()
                 pendingResult.finish()
             }
         }
     }
 }
+

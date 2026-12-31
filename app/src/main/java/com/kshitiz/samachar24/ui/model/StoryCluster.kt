@@ -28,7 +28,7 @@ object StoryClusterer {
         "the", "a", "an", "in", "on", "at", "to", "for", "of", "and", "or", "is", "are",
         "was", "were", "be", "by", "with", "from", "as", "that", "this", "it", "after",
         "over", "into", "has", "have", "had", "will", "says", "said", "amid", "new",
-        "more", "than", "about", "also",
+        "more", "than", "about", "also", "latest", "update", "news",
         // Nepali common postpositions / auxiliaries / filler
         "को", "का", "की", "मा", "र", "तथा", "पनि", "ले", "लाई", "बाट", "सँग", "ने",
         "लागि", "भएको", "गरेको", "गर्न", "हुने", "छ", "छन्", "थियो", "थिए", "भने", "अब",
@@ -36,7 +36,11 @@ object StoryClusterer {
         "गरे", "गरेका", "रहेको", "रहेका", "सके", "सक्ने", "भए", "गरिएको", "गरिने",
         "हुनेछ", "छैन", "छैनन्", "पर्ने", "परेको", "दिएको", "लिएको", "भनेर", "भन्दै",
         "बारे", "समेत", "मात्र", "अझ", "त", "नै", "वा", "कि", "जस्ता", "यहाँ", "त्यहाँ",
-        "बढी", "भन्दा"
+        "बढी", "भन्दा", "जना", "हुँदै", "सम्म", "पछि", "अघि", "भनिएको", "बीच",
+        // Generic Devanagari news terms & locations that cause false positives when combined
+        "नेपाल", "नेपाली", "सरकार", "काठमाडौँ", "काठमाडौं", "प्रहरी", "मन्त्री", "अध्यक्ष",
+        "प्रधानमन्त्री", "जिल्ला", "क्षेत्र", "प्रमुख", "आयोग", "बैठक", "नेपालका", "नेपालमा",
+        "गर्नुभएको", "कार्यालय", "सूचना", "खबर", "विज्ञप्ति", "अनुसार"
     )
 
     // Longest suffixes first so compound endings strip cleanly
@@ -58,16 +62,53 @@ object StoryClusterer {
     )
 
     private fun normalizeNepali(text: String): String {
-        return text.lowercase()
-            // Normalize common Devanagari spelling variants (hraswa/dirgha, sibilants, va/ba)
+        var result = text.lowercase()
+
+        // Decompose compound terms BEFORE vowel/consonant normalization
+        val compoundTerms = listOf(
+            "सुनचाँदी", "सुनचाँदि", "सुनचादि", "सुनचादी",
+            "शेयरबजार", "सेयरबजार", "सेयरबाजार", "शेयरबाजार"
+        )
+        for (term in compoundTerms) {
+            if (term in result) {
+                result = if ("सुन" in term) {
+                    result.replace(term, "सुन चाँदी")
+                } else {
+                    result.replace(term, "सेयर बजार")
+                }
+            }
+        }
+
+        result = result
+            .replace("प्रतितोला", "तोलामा")
+            .replace("प्रतिटोला", "तोलामा")
+            .replace("शेयर", "सेयर")
+            // English-Nepali cross-language financial synonyms
+            .replace("gold", "सुन")
+            .replace("silver", "चाँदी")
+            .replace("tola", "तोलामा")
+
+        // Normalize common Devanagari spelling variants (hraswa/dirgha, sibilants, va/ba)
+        result = result
             .replace('ी', 'ि')
             .replace('ू', 'ु')
             .replace('ष', 'स')
             .replace('श', 'स')
             .replace('व', 'ब')
-            .replace(stripRegex, " ")
-            .replace(spaceRegex, " ")
-            .trim()
+
+        result = result.replace(stripRegex, " ").replace(spaceRegex, " ").trim()
+
+        // Normalize market & action synonyms so headlines match across different news outlets
+        val words = result.split(" ").map { word ->
+            when (word) {
+                "भाउ", "मुल्य", "price" -> "मुल्य"
+                "उकालो", "वृद्धि", "बृद्धि", "महँगियो", "महंगियो", "rise", "up" -> "बढ्यो"
+                "ओरालो", "गिरावट", "सस्तियो", "down", "fall", "drop" -> "घट्यो"
+                "रुपैयाँ", "रुपैया", "rs" -> "रु"
+                else -> word
+            }
+        }
+        return words.joinToString(" ")
     }
 
     private fun stemNepali(word: String): String {
@@ -91,7 +132,8 @@ object StoryClusterer {
         } else {
             emptySet()
         }
-        val pubTimeMs = DateTimeUtils.getTimeFromRssDate(item.rssItem?.pubDate.orEmpty())
+        val pubTimeMs = item.publishedAt.takeIf { it > 0L }
+            ?: DateTimeUtils.getTimeFromRssDate(item.rssItem?.pubDate.orEmpty())
         return TitleFeatures(item, normalized, stems, ngrams4, pubTimeMs)
     }
 
@@ -109,7 +151,7 @@ object StoryClusterer {
         val minStemSize = min(a.stems.size, b.stems.size)
         val maxStemSize = max(a.stems.size, b.stems.size)
         // Avoid merging short headlines into giant multi-topic roundup digests
-        if (maxStemSize > minStemSize * 3 + 4) return false
+        if (maxStemSize > minStemSize * 2.5 + 3) return false
 
         val sharedStems = a.stems.count { it in b.stems }
         if (sharedStems < 2) return false
@@ -128,18 +170,24 @@ object StoryClusterer {
             ngramContainment = sharedNgrams.toDouble() / minNgram.toDouble()
         }
 
-        return stemJaccard >= 0.34 ||
-            (sharedStems >= 3 && stemContainment >= 0.55) ||
-            ngramContainment >= 0.42 ||
-            ngramJaccard >= 0.30
+        return stemJaccard >= 0.35 ||
+            (sharedStems >= 3 && stemContainment >= 0.45) ||
+            ngramContainment >= 0.50 ||
+            ngramJaccard >= 0.35
     }
 
     private fun scoreLead(item: NewsItem): Int {
         var score = 0
-        if (!item.rssItem?.image.isNullOrBlank()) score += 10
+        // Heavily weight text length (fullContent > content > description) to prefer stories with detailed news context
+        val textLen = (item.fullContent ?: item.rssItem?.content ?: item.rssItem?.description).orEmpty().length
+        score += (textLen / 15).coerceAtMost(50)
+
+        // Valid image bonus
+        val hasImage = item.imageUrl.isNotBlank() || !item.rssItem?.image.isNullOrBlank()
+        if (hasImage) score += 6
+
+        // Top priority source bonus
         if (item.source in com.kshitiz.samachar24.usecase.FeedsUrl.topPrioritySources) score += 6
-        val textLen = (item.rssItem?.content ?: item.rssItem?.description).orEmpty().length
-        score += (textLen / 100).coerceAtMost(5)
         return score
     }
 
@@ -150,17 +198,45 @@ object StoryClusterer {
 
         for (item in items) {
             val features = extractFeatures(item)
-            val matchingGroup = groups.firstOrNull { group ->
+            val matchingGroups = groups.filter { group ->
                 group.any { member -> areSimilar(features, member) }
             }
 
-            if (matchingGroup != null) {
-                // Keep one representative per source inside the same story cluster
-                val alreadyHasSource = matchingGroup.any {
+            if (matchingGroups.isNotEmpty()) {
+                val targetGroup = matchingGroups.first()
+
+                // Merge all matching groups together (transitive story matching)
+                for (otherGroup in matchingGroups.drop(1)) {
+                    for (otherMember in otherGroup) {
+                        val sameSourceIdx = targetGroup.indexOfFirst {
+                            it.item.source.equals(otherMember.item.source, ignoreCase = true)
+                        }
+                        if (sameSourceIdx >= 0) {
+                            val existing = targetGroup[sameSourceIdx]
+                            if (scoreLead(otherMember.item) > scoreLead(existing.item) ||
+                                (scoreLead(otherMember.item) == scoreLead(existing.item) && otherMember.pubTimeMs > existing.pubTimeMs)
+                            ) {
+                                targetGroup[sameSourceIdx] = otherMember
+                            }
+                        } else {
+                            targetGroup.add(otherMember)
+                        }
+                    }
+                    groups.remove(otherGroup)
+                }
+
+                val existingSameSourceIndex = targetGroup.indexOfFirst {
                     it.item.source.equals(item.source, ignoreCase = true)
                 }
-                if (!alreadyHasSource) {
-                    matchingGroup.add(features)
+                if (existingSameSourceIndex >= 0) {
+                    val existing = targetGroup[existingSameSourceIndex]
+                    if (scoreLead(item) > scoreLead(existing.item) ||
+                        (scoreLead(item) == scoreLead(existing.item) && features.pubTimeMs > existing.pubTimeMs)
+                    ) {
+                        targetGroup[existingSameSourceIndex] = features
+                    }
+                } else {
+                    targetGroup.add(features)
                 }
             } else {
                 groups.add(mutableListOf(features))
@@ -170,8 +246,29 @@ object StoryClusterer {
         return groups.map { group ->
             val members = group.map { it.item }
             val bestLead = members.maxByOrNull { scoreLead(it) } ?: members.first()
+
+            // If the best detailed lead lacks an image, borrow a valid image from another story cluster member
+            val leadHasImage = !bestLead.imageUrl.isNullOrBlank() || !bestLead.rssItem?.image.isNullOrBlank()
+            val finalLead = if (!leadHasImage) {
+                val donorImage = members.mapNotNull { m ->
+                    m.rssItem?.image?.takeIf { it.isNotBlank() }
+                        ?: m.imageUrl.takeIf { it.isNotBlank() }
+                }.firstOrNull()
+
+                if (donorImage != null) {
+                    bestLead.copy(
+                        imageUrl = donorImage,
+                        rssItem = bestLead.rssItem?.copy(image = donorImage)
+                    )
+                } else {
+                    bestLead
+                }
+            } else {
+                bestLead
+            }
+
             val related = members.filterNot { it.id == bestLead.id }
-            StoryCluster(lead = bestLead, related = related)
+            StoryCluster(lead = finalLead, related = related)
         }.sortedByDescending { cluster ->
             cluster.allItems.maxOfOrNull { it.publishedAt } ?: 0L
         }

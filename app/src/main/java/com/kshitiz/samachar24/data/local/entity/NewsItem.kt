@@ -21,7 +21,8 @@ data class NewsItem(
     val publishedAt: Long = 0L,
     val title: String = "",
     val link: String = "",
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val fullContent: String? = null
 )
 
 object RssItemConverter {
