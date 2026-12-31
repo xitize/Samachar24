@@ -64,6 +64,7 @@ class MainVMTest {
             on { getBookmarkedIds() } doReturn emptySet()
             on { getReadArticleIds() } doReturn emptySet()
             on { getLanguageFilter() } doReturn "ALL"
+            on { getPradeshFilter() } doReturn "all"
             onBlocking { refreshFeeds(any()) } doReturn Result.success(1)
         }
     }
@@ -89,6 +90,15 @@ class MainVMTest {
 
         vm.setSearchQuery("काठमाडौँ")
         assertEquals("काठमाडौँ", vm.searchQuery.value)
+    }
+
+    @Test
+    fun selectPradeshUpdatesPradeshState() = runTest {
+        val vm = MainVM(mockRepository)
+        assertEquals("all", vm.selectedPradesh.value)
+
+        vm.selectPradesh("gandaki")
+        assertEquals("gandaki", vm.selectedPradesh.value)
     }
 
     @Test

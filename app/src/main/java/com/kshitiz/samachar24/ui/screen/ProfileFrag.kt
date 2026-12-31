@@ -81,6 +81,7 @@ class ProfileFrag : Fragment() {
         setupThemeControls()
         setupFontSizeControls()
         setupLanguageControls()
+        setupPradeshControls()
         setupSyncControls()
         populateSourcesList()
         updateAboutLabel()
@@ -200,6 +201,35 @@ class ProfileFrag : Fragment() {
                 "Restart the app to apply Dynamic Color changes.",
                 Snackbar.LENGTH_SHORT
             ).show()
+        }
+    }
+
+    private fun setupPradeshControls() {
+        val chipGroup = binding.profilePradeshChipGroup
+        chipGroup.removeAllViews()
+
+        val current = prefs.getPradeshFilter()
+        val currentPradesh = com.kshitiz.samachar24.util.Pradesh.fromId(current)
+        binding.selectedPradeshTv.text = "${currentPradesh.englishName} (${currentPradesh.nepaliName})"
+
+        com.kshitiz.samachar24.util.Pradesh.entries.forEach { pradesh ->
+            val chip = com.google.android.material.chip.Chip(
+                androidx.appcompat.view.ContextThemeWrapper(requireContext(), R.style.Widget_App_FilterChip),
+                null,
+                0
+            ).apply {
+                id = View.generateViewId()
+                text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 All Nepal" else "📍 ${pradesh.nepaliName}"
+                isCheckable = true
+                isCheckedIconVisible = false
+                isChecked = pradesh.id == current
+                setOnClickListener {
+                    prefs.setPradeshFilter(pradesh.id)
+                    mainVM.selectPradesh(pradesh.id)
+                    binding.selectedPradeshTv.text = "${pradesh.englishName} (${pradesh.nepaliName})"
+                }
+            }
+            chipGroup.addView(chip)
         }
     }
 

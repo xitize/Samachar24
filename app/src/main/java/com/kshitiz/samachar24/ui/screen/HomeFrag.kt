@@ -66,8 +66,10 @@ class HomeFrag : Fragment() {
 
         val isFeedMode = screenMode == "feed"
         (binding.categoryChipGroup.parent as? View)?.isVisible = isFeedMode
+        binding.pradeshScrollView.isVisible = isFeedMode
         if (isFeedMode) {
             setupCategoryChips()
+            setupPradeshChips()
             if (adapter.itemCount == 0) {
                 setShimmerVisible(true)
                 binding.emptyState.isVisible = false
@@ -211,6 +213,32 @@ class HomeFrag : Fragment() {
                 isChecked = category == current
                 setOnClickListener {
                     mainVM.selectCategory(category)
+                    binding.recyclerView.scrollToPosition(0)
+                }
+            }
+            chipGroup.addView(chip)
+        }
+    }
+
+    private fun setupPradeshChips() {
+        val chipGroup = binding.pradeshChipGroup
+        chipGroup.removeAllViews()
+
+        val current = mainVM.selectedPradesh.value
+
+        com.kshitiz.samachar24.util.Pradesh.entries.forEach { pradesh ->
+            val chip = Chip(
+                ContextThemeWrapper(requireContext(), R.style.Widget_App_FilterChip),
+                null,
+                0
+            ).apply {
+                id = View.generateViewId()
+                text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 All Nepal" else "📍 ${pradesh.nepaliName}"
+                isCheckable = true
+                isCheckedIconVisible = false
+                isChecked = pradesh.id == current
+                setOnClickListener {
+                    mainVM.selectPradesh(pradesh.id)
                     binding.recyclerView.scrollToPosition(0)
                 }
             }

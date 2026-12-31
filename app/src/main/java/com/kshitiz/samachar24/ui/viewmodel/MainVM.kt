@@ -7,6 +7,7 @@ import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.usecase.FeedsUrl
+import com.kshitiz.samachar24.util.Pradesh
 import com.kshitiz.samachar24.util.SharedPrefManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,9 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
     private val _selectedCategory = MutableStateFlow(CATEGORY_ALL)
     val selectedCategory: StateFlow<String> = _selectedCategory.asStateFlow()
 
+    private val _selectedPradesh = MutableStateFlow(repository.getPradeshFilter() ?: "all")
+    val selectedPradesh: StateFlow<String> = _selectedPradesh.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -57,10 +61,19 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
     val news: StateFlow<UiState> = combine(
         _allArticles,
         _selectedCategory,
+        _selectedPradesh,
         _searchQuery,
         _isRefreshing,
         _loadError
-    ) { articles, category, query, isRefreshing, loadError ->
+    ) { flows ->
+        @Suppress("UNCHECKED_CAST")
+        val articles = (flows[0] as? List<NewsItem>).orEmpty()
+        val category = (flows[1] as? String) ?: CATEGORY_ALL
+        val pradeshId = (flows[2] as? String) ?: "all"
+        val query = (flows[3] as? String).orEmpty()
+        val isRefreshing = (flows[4] as? Boolean) ?: false
+        val loadError = flows[5] as? String
+
         if (loadError != null && articles.isEmpty() && !isRefreshing) {
             UiState.Error(loadError)
         } else if (!_hasLoadedOnce.value || (articles.isEmpty() && isRefreshing)) {
@@ -71,6 +84,7 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                 val disabledIds = repository.getDisabledSourceIds()
                 val bookmarkedIds = repository.getBookmarkedIds()
                 val langFilter = repository.getLanguageFilter()
+                val targetPradesh = Pradesh.fromId(pradeshId)
                 val trimmedQuery = query.trim().lowercase()
 
                 val filtered = articles.filter { item ->
@@ -94,6 +108,11 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                         }
                     }
                     if (!matchesCategory) return@filter false
+
+                    if (targetPradesh != Pradesh.ALL) {
+                        val detected = Pradesh.detectPradesh(item)
+                        if (detected != targetPradesh) return@filter false
+                    }
 
                     if (trimmedQuery.isNotEmpty()) {
                         val title = item.rssItem?.title.orEmpty().lowercase()
@@ -130,6 +149,11 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
 
     fun selectCategory(category: String) {
         _selectedCategory.value = category
+    }
+
+    fun selectPradesh(pradeshId: String) {
+        _selectedPradesh.value = pradeshId
+        repository.setPradeshFilter(pradeshId)
     }
 
     fun setSearchQuery(query: String) {

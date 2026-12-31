@@ -279,7 +279,11 @@ class NewsRepository @Inject constructor(
 
     fun markArticleRead(articleId: String) = sharePref.markArticleRead(articleId)
 
-    fun getLanguageFilter(): String = sharePref.getLanguageFilter()
+    fun getLanguageFilter(): String = sharePref.getLanguageFilter() ?: SharedPrefManager.LANG_ALL
+
+    fun getPradeshFilter(): String = sharePref.getPradeshFilter() ?: "all"
+
+    fun setPradeshFilter(pradeshId: String) = sharePref.setPradeshFilter(pradeshId)
 
     fun getArticleFontSize(): Float = sharePref.getArticleFontSize()
 

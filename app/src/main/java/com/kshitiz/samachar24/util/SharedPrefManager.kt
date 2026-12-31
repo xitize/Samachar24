@@ -25,6 +25,7 @@ class SharedPrefManager(context: Context) {
         private const val KEY_REFRESH_INTERVAL_MINUTES = "refresh_interval_minutes"
         private const val KEY_READ_ARTICLES = "read_article_ids"
         private const val KEY_LANGUAGE_FILTER = "language_filter"
+        private const val KEY_PRADESH_FILTER = "pradesh_location_filter"
         private const val KEY_CUSTOM_SOURCES = "custom_rss_sources"
         private const val KEY_REMOVED_SOURCES = "removed_builtin_sources"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
@@ -175,6 +176,14 @@ class SharedPrefManager(context: Context) {
 
     fun setLanguageFilter(lang: String) {
         sharedPreferences.edit { putString(KEY_LANGUAGE_FILTER, lang) }
+    }
+
+    // Pradesh / Location filter
+    fun getPradeshFilter(): String =
+        sharedPreferences.getString(KEY_PRADESH_FILTER, "all") ?: "all"
+
+    fun setPradeshFilter(pradeshId: String) {
+        sharedPreferences.edit { putString(KEY_PRADESH_FILTER, pradeshId) }
     }
 
     // Custom RSS sources
