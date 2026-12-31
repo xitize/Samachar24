@@ -212,14 +212,27 @@ class HomeFrag : Fragment() {
 
     private fun getCategoryLabel(category: String): String {
         return when (category) {
-            MainVM.CATEGORY_ALL -> "🌐 सबै"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_GENERAL -> "📰 समाचार"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_ENGLISH -> "🇬🇧 English"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_BUSINESS -> "💼 अर्थ-वाणिज्य"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_SPORTS -> "⚽ खेलकुद"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_TECH -> "💻 प्रविधि"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_HEALTH -> "🏥 स्वास्थ्य"
+            MainVM.CATEGORY_ALL -> "सबै"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_GENERAL -> "समाचार"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_ENGLISH -> "English"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_BUSINESS -> "अर्थ-वाणिज्य"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_SPORTS -> "खेलकुद"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_TECH -> "प्रविधि"
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_HEALTH -> "स्वास्थ्य"
             else -> category
+        }
+    }
+
+    private fun getCategoryIconRes(category: String): Int {
+        return when (category) {
+            MainVM.CATEGORY_ALL -> R.drawable.ic_filter_all
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_GENERAL -> R.drawable.ic_news
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_ENGLISH -> R.drawable.ic_filter_language
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_BUSINESS -> R.drawable.ic_filter_business
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_SPORTS -> R.drawable.ic_filter_sports
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_TECH -> R.drawable.ic_filter_tech
+            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_HEALTH -> R.drawable.ic_filter_health
+            else -> R.drawable.ic_news
         }
     }
 
@@ -232,6 +245,23 @@ class HomeFrag : Fragment() {
             addAll(FeedsUrl.allCategories)
         }
         val current = mainVM.selectedCategory.value
+        val density = resources.displayMetrics.density
+        val iconTintList = android.content.res.ColorStateList(
+            arrayOf(
+                intArrayOf(android.R.attr.state_checked),
+                intArrayOf()
+            ),
+            intArrayOf(
+                com.google.android.material.color.MaterialColors.getColor(
+                    chipGroup,
+                    com.google.android.material.R.attr.colorOnPrimaryContainer
+                ),
+                com.google.android.material.color.MaterialColors.getColor(
+                    chipGroup,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant
+                )
+            )
+        )
 
         categories.forEach { category ->
             val chip = Chip(
@@ -241,6 +271,13 @@ class HomeFrag : Fragment() {
             ).apply {
                 id = View.generateViewId()
                 text = getCategoryLabel(category)
+                chipIcon = androidx.core.content.ContextCompat.getDrawable(
+                    requireContext(),
+                    getCategoryIconRes(category)
+                )
+                isChipIconVisible = true
+                chipIconSize = 16f * density
+                chipIconTint = iconTintList
                 isCheckable = true
                 isCheckedIconVisible = false
                 isChecked = category == current
@@ -255,16 +292,20 @@ class HomeFrag : Fragment() {
 
     private fun setupLocationDropdown() {
         val dropdownBtn = binding.btnLocationDropdown
+        val pradeshNumbers = arrayOf("", "१. ", "२. ", "३. ", "४. ", "५. ", "६. ", "७. ")
         fun updateButtonLabel(pradeshId: String) {
             val pradesh = com.kshitiz.samachar24.util.Pradesh.fromId(pradeshId)
-            dropdownBtn.text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 सबै नेपाल ▼" else "📍 ${pradesh.nepaliName} ▼"
+            dropdownBtn.text = pradesh.nepaliName
         }
 
         updateButtonLabel(mainVM.selectedPradesh.value)
 
-        dropdownBtn.setOnClickListener {
-            val options = com.kshitiz.samachar24.util.Pradesh.entries.map { pradesh ->
-                if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 सबै नेपाल" else "📍 ${pradesh.nepaliName}"
+        val openDialog = {
+            val currentId = mainVM.selectedPradesh.value
+            val options = com.kshitiz.samachar24.util.Pradesh.entries.mapIndexed { index, pradesh ->
+                val prefix = pradeshNumbers.getOrElse(index) { "" }
+                val check = if (pradesh.id == currentId) " ✓" else ""
+                "$prefix${pradesh.nepaliName}$check"
             }.toTypedArray()
 
             com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
@@ -277,6 +318,9 @@ class HomeFrag : Fragment() {
                 }
                 .show()
         }
+
+        dropdownBtn.setOnClickListener { openDialog() }
+        dropdownBtn.setOnCloseIconClickListener { openDialog() }
     }
 
     private fun openArticle(newsItem: NewsItem) {
