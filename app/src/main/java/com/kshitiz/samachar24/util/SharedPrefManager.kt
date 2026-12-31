@@ -170,9 +170,9 @@ class SharedPrefManager(context: Context) {
         sharedPreferences.edit { putStringSet(KEY_READ_ARTICLES, trimmed.toSet()) }
     }
 
-    // Language filter
+    // Language filter (Default to Nepali for a clean, pure Devanagari main feed)
     fun getLanguageFilter(): String =
-        sharedPreferences.getString(KEY_LANGUAGE_FILTER, LANG_ALL) ?: LANG_ALL
+        sharedPreferences.getString(KEY_LANGUAGE_FILTER, LANG_NP) ?: LANG_NP
 
     fun setLanguageFilter(lang: String) {
         sharedPreferences.edit { putString(KEY_LANGUAGE_FILTER, lang) }

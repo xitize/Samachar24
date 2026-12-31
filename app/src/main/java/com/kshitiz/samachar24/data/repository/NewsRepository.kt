@@ -279,7 +279,7 @@ class NewsRepository @Inject constructor(
 
     fun markArticleRead(articleId: String) = sharePref.markArticleRead(articleId)
 
-    fun getLanguageFilter(): String = sharePref.getLanguageFilter() ?: SharedPrefManager.LANG_ALL
+    fun getLanguageFilter(): String = sharePref.getLanguageFilter() ?: SharedPrefManager.LANG_NP
 
     fun getPradeshFilter(): String = sharePref.getPradeshFilter() ?: "all"
 

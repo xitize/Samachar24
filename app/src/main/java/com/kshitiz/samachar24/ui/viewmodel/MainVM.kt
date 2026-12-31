@@ -6,6 +6,7 @@ import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.state.UiState
+import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.Pradesh
 import com.kshitiz.samachar24.util.SharedPrefManager
@@ -95,6 +96,11 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
 
                     val matchesCategory = when (category) {
                         CATEGORY_SAVED -> item.id in bookmarkedIds
+                        FeedItem.CATEGORY_ENGLISH -> {
+                            val enabled = sourceId == null || sourceId !in disabledIds
+                            enabled && (sourceLang == SharedPrefManager.LANG_EN || sourceCategory == FeedItem.CATEGORY_ENGLISH)
+                        }
+
                         CATEGORY_ALL -> {
                             val enabled = sourceId == null || sourceId !in disabledIds
                             val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
