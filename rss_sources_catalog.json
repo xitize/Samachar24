@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "feeds": [
+    {
+      "id": "onlinekhabar",
+      "name": "Online Khabar",
+      "url": "https://www.onlinekhabar.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=onlinekhabar.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "bbc_nepali",
+      "name": "BBC Nepali",
+      "url": "https://feeds.bbci.co.uk/nepali/rss.xml",
+      "image": "https://www.google.com/s2/favicons?domain=bbc.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "gorkhapatra",
+      "name": "Gorkhapatra",
+      "url": "https://gorkhapatraonline.com/rss",
+      "image": "https://www.google.com/s2/favicons?domain=gorkhapatraonline.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "nayapatrika",
+      "name": "Naya Patrika",
+      "url": "https://www.nayapatrikadaily.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=nayapatrikadaily.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "annapurnapost",
+      "name": "Annapurna Post",
+      "url": "https://annapurnapost.com/rss",
+      "image": "https://www.google.com/s2/favicons?domain=annapurnapost.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "nagariknews",
+      "name": "Nagarik News",
+      "url": "https://nagariknetwork.com/feed/",
+      "image": "https://jscss.nagariknewscdn.com/images/nrm-new-logo.png?v=2025-10-05",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "nepalkhabar",
+      "name": "Nepal Khabar",
+      "url": "https://nepalkhabar.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=nepalkhabar.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "deshsanchar",
+      "name": "Desh Sanchar",
+      "url": "https://deshsanchar.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=deshsanchar.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "khabarhub_np",
+      "name": "Khabarhub",
+      "url": "https://khabarhub.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=khabarhub.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "nepalnews",
+      "name": "NepalNews",
+      "url": "https://nepalnews.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=nepalnews.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "lokaantar",
+      "name": "Lokaantar",
+      "url": "https://lokaantar.com/rss/",
+      "image": "https://lktcdn2.prixacdn.net/media/3bd6fbeb-e251-426c-9889-bd3881893610_klNg90Tp41.jpeg",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "ukaalo",
+      "name": "Ukaalo",
+      "url": "https://www.ukaalo.com/rss/",
+      "image": "https://www.google.com/s2/favicons?domain=ukaalo.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "ukeraa",
+      "name": "Ukeraa",
+      "url": "https://ukeraa.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=ukeraa.com&sz=128",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "rajdhanidaily",
+      "name": "Rajdhani Daily",
+      "url": "https://rajdhanidaily.com/feed",
+      "image": "https://rajdhanidaily.com/wp-content/uploads/2022/04/rajdhani-author-small-120x120.png",
+      "category": "General",
+      "language": "NP"
+    },
+    {
+      "id": "risingnepal",
+      "name": "The Rising Nepal",
+      "url": "https://risingnepaldaily.com/rss",
+      "image": "https://www.google.com/s2/favicons?domain=risingnepaldaily.com&sz=128",
+      "category": "English",
+      "language": "EN"
+    },
+    {
+      "id": "onlinekhabar_en",
+      "name": "Online Khabar EN",
+      "url": "https://english.onlinekhabar.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=onlinekhabar.com&sz=128",
+      "category": "English",
+      "language": "EN"
+    },
+    {
+      "id": "khabarhub_en",
+      "name": "Khabarhub EN",
+      "url": "https://english.khabarhub.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=khabarhub.com&sz=128",
+      "category": "English",
+      "language": "EN"
+    },
+    {
+      "id": "farsightnepal",
+      "name": "Farsight Nepal",
+      "url": "https://farsightnepal.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=farsightnepal.com&sz=128",
+      "category": "English",
+      "language": "EN"
+    },
+    {
+      "id": "abhiyandaily",
+      "name": "Abhiyan Daily",
+      "url": "https://www.abhiyandaily.com/rss/",
+      "image": "https://www.google.com/s2/favicons?domain=abhiyandaily.com&sz=128",
+      "category": "Business",
+      "language": "NP"
+    },
+    {
+      "id": "karobardaily",
+      "name": "Karobar Daily",
+      "url": "https://karobardaily.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=karobardaily.com&sz=128",
+      "category": "Business",
+      "language": "NP"
+    },
+    {
+      "id": "clickmandu",
+      "name": "Clickmandu",
+      "url": "https://clickmandu.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=clickmandu.com&sz=128",
+      "category": "Business",
+      "language": "NP"
+    },
+    {
+      "id": "arthasarokar",
+      "name": "Artha Sarokar",
+      "url": "https://arthasarokar.com/feed",
+      "image": "https://media.arthasarokar.com/uploads/2021/07/artha-sarokar-favicon-150x150.png",
+      "category": "Business",
+      "language": "NP"
+    },
+    {
+      "id": "bizpati",
+      "name": "Bizpati",
+      "url": "https://bizpati.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=bizpati.com&sz=128",
+      "category": "Business",
+      "language": "NP"
+    },
+    {
+      "id": "hamrokhelkud",
+      "name": "HamroKhelkud",
+      "url": "https://www.hamrokhelkud.com/feed",
+      "image": "https://www.hamrokhelkud.com/wp-content/uploads/2023/08/Branding-1-1-1-3.png",
+      "category": "Sports",
+      "language": "NP"
+    },
+    {
+      "id": "techmandu",
+      "name": "Techmandu",
+      "url": "https://techmandu.com/feed",
+      "image": "https://www.google.com/s2/favicons?domain=techmandu.com&sz=128",
+      "category": "Tech",
+      "language": "EN"
+    },
+    {
+      "id": "techsathi",
+      "name": "TechSathi",
+      "url": "https://techsathi.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=techsathi.com&sz=128",
+      "category": "Tech",
+      "language": "EN"
+    },
+    {
+      "id": "ictframe",
+      "name": "ICT Frame",
+      "url": "https://ictframe.com/feed/",
+      "image": "https://www.google.com/s2/favicons?domain=ictframe.com&sz=128",
+      "category": "Tech",
+      "language": "EN"
+    }
+  ]
+}

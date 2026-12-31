@@ -2,6 +2,7 @@ package com.kshitiz.samachar24.data.repository
 
 import android.content.Context
 import android.util.Log
+import com.google.gson.Gson
 import com.kshitiz.samachar24.data.local.dao.NewsDao
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.ui.model.StoryClusterer
@@ -33,11 +34,88 @@ class NewsRepository @Inject constructor(
     private val okHttpClient: OkHttpClient,
     @param:ApplicationContext private val applicationContext: Context
 ) {
+    companion object {
+        const val REMOTE_RSS_CATALOG_URL =
+            "https://raw.githubusercontent.com/xitize/Samachar24New/master/rss_sources_catalog.json"
+    }
+
+    private data class RssCatalogPayload(
+        val version: Int = 1,
+        val feeds: List<RssCatalogEntry> = emptyList()
+    )
+
+    private data class RssCatalogEntry(
+        val id: String = "",
+        val name: String = "",
+        val url: String = "",
+        val image: String = "",
+        val category: String = FeedItem.CATEGORY_GENERAL,
+        val language: String = FeedItem.LANG_NP
+    )
+
     private val sharePref by lazy { SharedPrefManager(applicationContext) }
     private val rssParser by lazy { RssParserBuilder(callFactory = okHttpClient).build() }
+    private val gson = Gson()
+
+    @Volatile
+    private var remoteBuiltinFeeds: List<FeedItem>? = null
+
+    @Volatile
+    private var hasLoadedCachedRssCatalog = false
+
+    private fun loadCachedRssCatalogIfNeeded() {
+        if (hasLoadedCachedRssCatalog) return
+        hasLoadedCachedRssCatalog = true
+        runCatching {
+            sharePref.getCachedRssCatalogJson()?.let { applyRssCatalogJson(it) }
+        }
+    }
+
+    private fun applyRssCatalogJson(json: String): Boolean {
+        return runCatching {
+            val payload = gson.fromJson(json, RssCatalogPayload::class.java) ?: return false
+            val seenIds = mutableSetOf<String>()
+            val parsed = payload.feeds.mapNotNull { entry ->
+                val id = entry.id.trim()
+                val name = entry.name.trim()
+                val url = entry.url.trim()
+                if (id.isEmpty() || name.isEmpty() || !url.startsWith("http") || !seenIds.add(id)) {
+                    return@mapNotNull null
+                }
+                FeedItem(
+                    id = id,
+                    name = name,
+                    url = url,
+                    image = entry.image.trim(),
+                    category = entry.category.ifBlank { FeedItem.CATEGORY_GENERAL },
+                    language = entry.language.ifBlank { FeedItem.LANG_NP }
+                )
+            }
+            if (parsed.isNotEmpty()) {
+                remoteBuiltinFeeds = parsed
+                true
+            } else {
+                false
+            }
+        }.getOrDefault(false)
+    }
+
+    private suspend fun refreshRemoteRssCatalog() = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder().url(REMOTE_RSS_CATALOG_URL).build()
+            val json = okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@runCatching
+                response.body.string()
+            }
+            if (applyRssCatalogJson(json)) {
+                sharePref.saveCachedRssCatalogJson(json)
+            }
+        }
+    }
 
     suspend fun refreshFeeds(forceRefresh: Boolean = false): Result<Int> =
         withContext(Dispatchers.IO) {
+            refreshRemoteRssCatalog()
             val intervalMinutes = sharePref.getRefreshIntervalMinutes()
             if (!forceRefresh) {
                 if (intervalMinutes == SharedPrefManager.REFRESH_MANUAL) {
@@ -273,9 +351,11 @@ class NewsRepository @Inject constructor(
     }
 
     fun getAllSources(): List<FeedItem> {
+        loadCachedRssCatalogIfNeeded()
         val removedIds = sharePref.getRemovedSourceIds()
         val custom = sharePref.getCustomSources().filterNot { it.id in removedIds }
-        val builtin = FeedsUrl.nepaliFeeds.filterNot { it.id in removedIds }
+        val baseBuiltin = remoteBuiltinFeeds?.takeIf { it.isNotEmpty() } ?: FeedsUrl.nepaliFeeds
+        val builtin = baseBuiltin.filterNot { it.id in removedIds }
         return custom + builtin
     }
 

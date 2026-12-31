@@ -59,6 +59,9 @@ class LiveMediaVMTest {
         whenever(mockPlayerManager.currentSource).thenReturn(kotlinx.coroutines.flow.MutableStateFlow(null))
         whenever(mockRepository.getRadioStations()).thenReturn(listOf(sampleRadio))
         whenever(mockRepository.getTvChannels()).thenReturn(listOf(sampleTv))
+        kotlinx.coroutines.runBlocking {
+            whenever(mockRepository.refreshRemoteCatalog()).thenReturn(false)
+        }
         whenever(mockPrefs.getFavoriteLiveMediaIds()).thenReturn(emptySet())
 
         viewModel = LiveMediaVM(mockRepository, mockPlayerManager, mockArticleTtsManager, mockPrefs)

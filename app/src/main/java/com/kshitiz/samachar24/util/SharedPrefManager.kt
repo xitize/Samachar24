@@ -35,6 +35,7 @@ class SharedPrefManager(context: Context) {
         private const val KEY_SOURCE_HEALTH = "source_health_map"
         private const val KEY_FAVORITE_LIVE_MEDIA = "favorite_live_media_ids"
         private const val KEY_LIVE_MEDIA_CATALOG_JSON = "live_media_catalog_json"
+        private const val KEY_RSS_CATALOG_JSON = "rss_sources_catalog_json"
         private const val KEY_CUSTOM_LIVE_MEDIA = "custom_live_media_sources"
         private const val KEY_REMOVED_LIVE_MEDIA = "removed_builtin_live_media_ids"
 
@@ -339,6 +340,13 @@ class SharedPrefManager(context: Context) {
 
     fun saveCachedLiveMediaCatalogJson(json: String) {
         sharedPreferences.edit { putString(KEY_LIVE_MEDIA_CATALOG_JSON, json) }
+    }
+
+    fun getCachedRssCatalogJson(): String? =
+        sharedPreferences.getString(KEY_RSS_CATALOG_JSON, null)
+
+    fun saveCachedRssCatalogJson(json: String) {
+        sharedPreferences.edit { putString(KEY_RSS_CATALOG_JSON, json) }
     }
 
     fun clear() = sharedPreferences.edit { clear() }
