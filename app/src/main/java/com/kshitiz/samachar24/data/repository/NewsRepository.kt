@@ -35,7 +35,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.jsoup.Jsoup
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -332,7 +331,7 @@ class NewsRepository @Inject constructor(
 
     suspend fun fetchFullArticleText(url: String, articleId: String? = null): Result<String> = withContext(Dispatchers.IO) {
         if (!articleId.isNullOrBlank()) {
-            val cachedText = dao.getNewsItemById(articleId)?.fullContent
+            val cachedText = dao.getNewsItemById(articleId)?.fullContent?.let(ArticleExtractor::removeBoilerplate)
             if (!cachedText.isNullOrBlank()) {
                 return@withContext Result.success(cachedText)
             }
@@ -361,58 +360,8 @@ class NewsRepository @Inject constructor(
                     buffer.readUtf8(readLen)
                 }
             }
-            val doc = Jsoup.parse(html, url)
-            doc.select(
-                "script, style, nav, header, footer, aside, form, iframe, noscript, " +
-                    ".ads, .advertisement, .ad-box, .share, .social-share, .related, " +
-                    ".related-news, .comments, .comment-section, .breadcrumb, .tags, " +
-                    ".ok-post-meta, .ok-share, .newsletter, figure figcaption"
-            ).remove()
-
-            // Site-specific selectors for top Nepali news outlets
-            val lowerUrl = url.lowercase()
-            val siteSelector = when {
-                "onlinekhabar.com" in lowerUrl -> ".ok18-single-post-content-wrap, .entry-content"
-                "setopati.com" in lowerUrl -> ".editor-box, .detail-box"
-                "ratopati.com" in lowerUrl -> ".the-content, .content-area"
-                "kathmandupost.com" in lowerUrl -> ".story-section, section.story-section"
-                "annapurnapost.com" in lowerUrl -> ".news__details, .detail-content"
-                "nagariknetwork.com" in lowerUrl -> ".ok-news-post-hour, article .content, .news-content"
-                "baahrakhari.com" in lowerUrl -> ".description, .detail-content"
-                "bbc.com/nepali" in lowerUrl -> "main article, [role='main']"
-                "ukaalo.com" in lowerUrl -> ".news-detail, .entry-content"
-                "khabarhub.com" in lowerUrl -> ".detail-entry, .entry-content"
-                "lokaantar.com" in lowerUrl -> ".details-content, .entry-content"
-                else -> null
-            }
-
-            val container = (siteSelector?.let { doc.selectFirst(it) })
-                ?: doc.selectFirst("article, .entry-content, .post-content, .article-content, .news-details, .detail-box, main")
-                ?: doc.body()
-
-            var paragraphs = container.select("p")
-                .map { it.text().trim() }
-                .filter { it.length >= 30 }
-                .distinct()
-
-            // Fallback readability heuristic if <p> tags yield too few lines
-            if (paragraphs.isEmpty()) {
-                val textNodes = container.select("div, section, article")
-                    .map { elem ->
-                        val linkLength = elem.select("a").text().length
-                        val totalText = elem.ownText().trim()
-                        val textLength = totalText.length
-                        if (textLength >= 40 && (linkLength.toDouble() / textLength.toDouble()) < 0.4) {
-                            totalText
-                        } else ""
-                    }
-                    .filter { it.isNotBlank() }
-                    .distinct()
-                paragraphs = textNodes
-            }
-
-            if (paragraphs.isEmpty()) error("Could not extract full article text.")
-            val fullText = paragraphs.joinToString("\n\n").take(15000)
+            val fullText = ArticleExtractor.extract(html, url)
+                ?: error("Could not extract full article text.")
 
             if (!articleId.isNullOrBlank()) {
                 dao.updateFullContent(articleId, fullText)

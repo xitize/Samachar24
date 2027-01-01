@@ -115,9 +115,8 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                     }
                     if (!matchesCategory) return@filter false
 
-                    if (targetPradesh != Pradesh.ALL) {
-                        val detected = Pradesh.detectPradesh(item)
-                        if (detected != targetPradesh) return@filter false
+                    if (targetPradesh != Pradesh.ALL && targetPradesh !in Pradesh.detect(item)) {
+                        return@filter false
                     }
 
                     if (trimmedQuery.isNotEmpty()) {
