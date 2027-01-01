@@ -19,7 +19,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import android.content.Intent
 import android.view.Gravity
-import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -90,15 +89,8 @@ class ProfileFrag : Fragment() {
         populateSourcesList()
         updateAboutLabel()
 
-        binding.cardSavedArticles.setOnClickListener {
-            findNavController().navigate(R.id.nav_saved)
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    mainVM.savedCount.collectLatest { updateSavedBadge(it) }
-                }
                 launch {
                     mainVM.cachedCount.collectLatest { count ->
                         binding.cacheStatusTv.text = getString(R.string.settings_cached_count, count)
@@ -119,12 +111,6 @@ class ProfileFrag : Fragment() {
                 }
             }
         }
-    }
-
-    private fun updateSavedBadge(count: Int) {
-        binding.txtSavedBadge.text = getString(R.string.number, count)
-        binding.txtSavedCount.text =
-            resources.getQuantityString(R.plurals.bookmarked_count, count, count)
     }
 
     private fun setupAboutControls() {

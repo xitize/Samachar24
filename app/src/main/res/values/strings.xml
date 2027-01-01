@@ -11,6 +11,7 @@
     <string name="action_remove">Remove</string>
     <string name="action_clear">Clear</string>
     <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
     <string name="action_search">Search</string>
     <string name="action_share">Share</string>
     <string name="send_to">Send to</string>
@@ -27,8 +28,6 @@
     <string name="nav_live_title">Live TV &amp; Radio</string>
     <string name="nav_live_subtitle">Nepali FM &amp; TV news streams</string>
     <string name="nav_settings">Settings</string>
-    <string name="nav_me">Me</string>
-    <string name="nav_me_subtitle">Saved articles and settings</string>
 
     <!-- Search -->
     <string name="search_hint">Search Nepali news, sources…</string>
@@ -88,9 +87,6 @@
     <string name="text_size">Text size</string>
 
     <!-- Settings -->
-    <string name="settings_bookmarks">Bookmarks</string>
-    <string name="settings_saved_articles">Saved Articles</string>
-    <string name="settings_open_saved">Open saved articles</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_app_language">App Language</string>
     <string name="settings_theme">Theme</string>
@@ -234,10 +230,6 @@
     <plurals name="covered_by">
         <item quantity="one">Covered by %1$d source</item>
         <item quantity="other">Covered by %1$d sources</item>
-    </plurals>
-    <plurals name="bookmarked_count">
-        <item quantity="one">%1$d bookmarked article</item>
-        <item quantity="other">%1$d bookmarked articles</item>
     </plurals>
     <plurals name="about_version">
         <item quantity="one">Samachar24 v%2$s · %1$d news source</item>

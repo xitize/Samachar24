@@ -56,7 +56,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContainer) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.updatePadding(0, insets.top, 0, 0)
+            // The bottom bar keeps clear of the system bar itself; without it the content has to
+            view.updatePadding(0, insets.top, 0, if (binding.bottomNav.isVisible) 0 else insets.bottom)
             windowInsets
         }
 
@@ -68,11 +69,30 @@ class MainActivity : AppCompatActivity() {
         setupToolbarSearch()
         setupMiniPlayer()
 
+        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_settings && navController.currentDestination?.id != R.id.nav_settings) {
+                navController.navigate(R.id.nav_settings)
+            }
+            item.itemId == R.id.action_settings
+        }
+
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val isSettings = destination.id == R.id.nav_settings
             val isLive = destination.id == R.id.nav_live
             val searchItem = binding.toolbar.menu.findItem(R.id.action_search)
             searchItem?.isVisible = !isSettings && !isLive
+            binding.toolbar.menu.findItem(R.id.action_settings)?.isVisible =
+                !isSettings && searchItem?.isActionViewExpanded != true
+            binding.bottomNav.isVisible = !isSettings
+            binding.bottomNavDivider.isVisible = !isSettings
+            ViewCompat.requestApplyInsets(binding.mainContainer)
+            if (isSettings) {
+                binding.toolbar.setNavigationIcon(R.drawable.ic_arrow_left)
+                binding.toolbar.setNavigationContentDescription(R.string.action_back)
+            } else {
+                binding.toolbar.navigationIcon = null
+            }
             when (destination.id) {
                 R.id.nav_trending -> {
                     binding.toolbar.setTitle(R.string.nav_trending)
@@ -90,8 +110,8 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 R.id.nav_settings -> {
-                    binding.toolbar.setTitle(R.string.nav_me)
-                    binding.toolbar.setSubtitle(R.string.nav_me_subtitle)
+                    binding.toolbar.setTitle(R.string.nav_settings)
+                    binding.toolbar.subtitle = null
                 }
 
                 else -> {
@@ -105,14 +125,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.bottomNav.setOnItemReselectedListener { item ->
-            if (item.itemId != R.id.nav_settings && item.itemId != R.id.nav_live) {
+            if (item.itemId != R.id.nav_live) {
                 val homeFragment =
                     navHostFragment.childFragmentManager.fragments.firstOrNull() as? HomeFrag
                 homeFragment?.scrollToTop()
             }
         }
 
-        // Back closes the keyboard, then search, then returns to News, then exits on a double press
+        // Back closes the keyboard, then search, then settings, then returns to News, then exits on a double press
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val searchItem = binding.toolbar.menu.findItem(R.id.action_search)
@@ -124,6 +144,10 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         searchItem.collapseActionView()
                     }
+                    return
+                }
+                if (navController.currentDestination?.id == R.id.nav_settings) {
+                    navController.popBackStack() // to the tab it was opened from
                     return
                 }
                 if (navController.currentDestination?.id != R.id.nav_feeds) {
@@ -260,6 +284,7 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.inflateMenu(R.menu.home_toolbar_menu)
         val searchItem = binding.toolbar.menu.findItem(R.id.action_search) ?: return
         val searchView = searchItem.actionView as? SearchView ?: return
+        val settingsItem = binding.toolbar.menu.findItem(R.id.action_settings)
 
         searchView.queryHint = getString(R.string.search_hint)
         searchView.maxWidth = Int.MAX_VALUE
@@ -280,11 +305,13 @@ class MainActivity : AppCompatActivity() {
         searchItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
             override fun onMenuItemActionExpand(item: MenuItem): Boolean {
                 binding.layoutSearchSuggestions.isVisible = mainVM.trendingTags.value.isNotEmpty()
+                settingsItem?.isVisible = false // leaves the width to the search box
                 return true
             }
 
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
                 binding.layoutSearchSuggestions.isVisible = false
+                settingsItem?.isVisible = true
                 mainVM.setSearchQuery("")
                 return true
             }

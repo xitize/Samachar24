@@ -9,6 +9,7 @@
     <string name="action_remove">हटाउनुहोस्</string>
     <string name="action_clear">हटाउनुहोस्</string>
     <string name="action_retry">फेरि प्रयास गर्नुहोस्</string>
+    <string name="action_back">पछाडि</string>
     <string name="action_search">खोज्नुहोस्</string>
     <string name="action_share">सेयर गर्नुहोस्</string>
     <string name="send_to">पठाउनुहोस्</string>
@@ -25,8 +26,6 @@
     <string name="nav_live_title">लाइभ टिभी र रेडियो</string>
     <string name="nav_live_subtitle">नेपाली एफएम र टिभी प्रसारण</string>
     <string name="nav_settings">सेटिङ</string>
-    <string name="nav_me">मेरो</string>
-    <string name="nav_me_subtitle">सुरक्षित समाचार र सेटिङ</string>
 
     <!-- Search -->
     <string name="search_hint">समाचार वा स्रोत खोज्नुहोस्…</string>
@@ -86,9 +85,6 @@
     <string name="text_size">अक्षरको आकार</string>
 
     <!-- Settings -->
-    <string name="settings_bookmarks">बुकमार्क</string>
-    <string name="settings_saved_articles">सुरक्षित समाचार</string>
-    <string name="settings_open_saved">सुरक्षित समाचार खोल्नुहोस्</string>
     <string name="settings_appearance">रूपरङ</string>
     <string name="settings_app_language">एपको भाषा</string>
     <string name="settings_theme">थिम</string>
@@ -232,10 +228,6 @@
     <plurals name="covered_by">
         <item quantity="one">%1$d स्रोतले समेटेका</item>
         <item quantity="other">%1$d स्रोतले समेटेका</item>
-    </plurals>
-    <plurals name="bookmarked_count">
-        <item quantity="one">%1$d बुकमार्क गरिएका समाचार</item>
-        <item quantity="other">%1$d बुकमार्क गरिएका समाचार</item>
     </plurals>
     <plurals name="about_version">
         <item quantity="one">समाचार२४ v%2$s · %1$d समाचार स्रोत</item>
