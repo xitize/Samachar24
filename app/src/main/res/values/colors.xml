@@ -1,22 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#C62828</color>
+    <!-- Crimson and blue of the Nepal flag, as in docs/icon.svg. Dark mode values are in values-night. -->
+    <color name="brand_primary">#C8102E</color>
     <color name="brand_on_primary">#FFFFFF</color>
-    <color name="brand_secondary">#1565C0</color>
+    <color name="brand_primary_container">#FFDADA</color>
+    <color name="brand_on_primary_container">#40000A</color>
+    <color name="brand_secondary">#003893</color>
+    <color name="brand_on_secondary">#FFFFFF</color>
+    <color name="brand_secondary_container">#DAE2FF</color>
+    <color name="brand_on_secondary_container">#001849</color>
 
-    <color name="colorPrimary">#C62828</color>
-    <color name="colorPrimaryDark">#8E0000</color>
-    <color name="colorAccent">#1565C0</color>
-    <color name="primary">#607D8B</color>
-    <color name="primary_dark">#455A64</color>
-    <color name="primary_light">#CFD8DC</color>
-    <color name="accent">#263238</color>
-    <color name="primary_text">#3B494C</color>
-    <color name="secondary_text">#757575</color>
-    <color name="icons">#FFFFFF</color>
-
-    <color name="msg_no_notes">#999</color>
-    <color name="hint_enter_note">#89c3c3c3</color>
-    <color name="timestamp">#858585</color>
-    <color name="note_list_text">#232323</color>
+    <!-- Behind white text, so it is the same in dark mode -->
+    <color name="badge_background">#C8102E</color>
 </resources>
