@@ -65,6 +65,8 @@ class SharedPrefManager(context: Context) {
 
         private const val MAX_READ_IDS = 500
         private const val MAX_NOTIFIED_IDS = 500
+        private const val KEY_WIDE_PICTURES = "wide_pictures"
+        private const val MAX_WIDE_PICTURES = 300
 
         /** Appends [ids] as the newest entries, then drops the oldest beyond [max]. */
         internal fun appendBounded(current: List<String>, ids: Collection<String>, max: Int): List<String> {
@@ -276,6 +278,18 @@ class SharedPrefManager(context: Context) {
     fun markArticlesNotified(articleIds: Collection<String>) {
         appendOrderedIds(KEY_NOTIFIED_ARTICLES, KEY_NOTIFIED_CLUSTERS, articleIds, MAX_NOTIFIED_IDS)
     }
+
+    // Addresses of pictures known to be large enough for the full width, oldest first
+    fun getWidePictures(): Set<String> = widePictureList().toSet()
+
+    fun addWidePictures(pictures: Collection<String>) {
+        val updated = appendBounded(widePictureList(), pictures, MAX_WIDE_PICTURES)
+        sharedPreferences.edit { putString(KEY_WIDE_PICTURES, gson.toJson(updated)) }
+    }
+
+    private fun widePictureList(): List<String> = sharedPreferences.getString(KEY_WIDE_PICTURES, null)
+        ?.let { json -> runCatching { gson.fromJson(json, Array<String>::class.java).toList() }.getOrNull() }
+        .orEmpty()
 
     // Per-source health status
     data class SourceHealth(

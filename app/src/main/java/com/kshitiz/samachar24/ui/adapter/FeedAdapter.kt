@@ -50,13 +50,7 @@ class FeedAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        val lead = getItem(0).lead
-        val hasImage = !lead.rssItem?.image.isNullOrBlank() || lead.imageUrl.isNotBlank()
-        return if (position == 0 && hasImage) {
-            VIEW_TYPE_HERO
-        } else {
-            VIEW_TYPE_COMPACT
-        }
+        return if (getItem(position).isWide) VIEW_TYPE_HERO else VIEW_TYPE_COMPACT
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -141,8 +135,7 @@ class FeedAdapter(
 
                 bindMoreSources(tvMoreSources, cluster)
 
-                val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
-                    ?: item.imageUrl.takeIf { it.isNotBlank() }
+                val imageUrl = item.picture
                 imageView.isVisible = imageUrl != null
                 if (imageUrl != null) {
                     Glide.with(root.context)
@@ -169,8 +162,7 @@ class FeedAdapter(
 
                 bindMoreSources(tvMoreSources, cluster)
 
-                val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
-                    ?: item.imageUrl.takeIf { it.isNotBlank() }
+                val imageUrl = item.picture
                 imageView.isVisible = imageUrl != null
                 summary.isVisible = imageUrl == null && extractSummary(item).isNotBlank()
                 if (imageUrl == null) {

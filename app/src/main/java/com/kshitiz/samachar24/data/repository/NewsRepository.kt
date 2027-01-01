@@ -46,6 +46,7 @@ import kotlin.time.Duration.Companion.minutes
 class NewsRepository @Inject constructor(
     private val dao: NewsDao,
     private val okHttpClient: OkHttpClient,
+    private val pictures: PictureRepository,
     @param:ApplicationContext private val applicationContext: Context
 ) {
     companion object {
@@ -295,6 +296,7 @@ class NewsRepository @Inject constructor(
                 val cutoffMs = System.currentTimeMillis() - 7.days.inWholeMilliseconds
                 dao.deleteUnsavedOlderThan(cutoffMs)
                 dao.insertAll(allItems.filter { it.publishedAt >= cutoffMs })
+                pictures.updateReplaced(allItems)
                 sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
 
                 Log.i("NewsRepository", "Refreshed ${allItems.size} items ($failedCount feeds failed).")
@@ -360,6 +362,7 @@ class NewsRepository @Inject constructor(
                     buffer.readUtf8(readLen)
                 }
             }
+            if (!articleId.isNullOrBlank()) pictures.saveFromPage(articleId, html, url)
             val fullText = ArticleExtractor.extract(html, url)
                 ?: error("Could not extract full article text.")
 

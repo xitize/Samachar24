@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.kshitiz.samachar24.data.local.entity.Bookmark
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +31,18 @@ interface NewsDao {
 
     @Query("UPDATE news_items SET fullContent = :fullContent WHERE id = :id")
     suspend fun updateFullContent(id: String, fullContent: String)
+
+    @Query("UPDATE news_items SET imageUrl = :imageUrl WHERE id = :id AND imageUrl != :imageUrl")
+    suspend fun updateImageUrl(id: String, imageUrl: String)
+
+    /** One transaction, so that the lists reload once. */
+    @Transaction
+    suspend fun updateImageUrls(imageUrlsById: Map<String, String>) {
+        imageUrlsById.forEach { (id, imageUrl) -> updateImageUrl(id, imageUrl) }
+    }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM news_items WHERE imageUrl = :imageUrl AND source = :source AND id != :id)")
+    suspend fun isPictureUsedByAnother(imageUrl: String, source: String, id: String): Boolean
 
     // Cleanup never touches bookmarked articles. The subqueries keep this free of bind-variable limits.
     @Query(

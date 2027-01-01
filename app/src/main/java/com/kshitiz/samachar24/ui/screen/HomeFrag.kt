@@ -16,6 +16,8 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
@@ -43,6 +45,11 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class HomeFrag : Fragment() {
+    private companion object {
+        /** About two screens, so that most pictures are there before the story is. */
+        const val STORIES_TO_PREPARE = 14
+    }
+
     private var _binding: HomeFragBinding? = null
     private val binding get() = _binding!!
 
@@ -52,6 +59,7 @@ class HomeFrag : Fragment() {
     private var hasRenderedSuccess = false
     private var lastRenderedListEmpty = true
     private var renderedFilters: Any? = null
+    private var lastPreparedPosition = RecyclerView.NO_POSITION
     private val screenMode: String
         get() = arguments?.getString("mode") ?: "feed"
 
@@ -65,6 +73,9 @@ class HomeFrag : Fragment() {
         )
         binding.recyclerView.adapter = adapter
         binding.recyclerView.setHasFixedSize(true)
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = preparePictures()
+        })
         binding.recyclerView.addItemDecoration(
             MaterialDividerItemDecoration(requireContext(), MaterialDividerItemDecoration.VERTICAL).apply {
                 val inset = (20 * resources.displayMetrics.density).toInt()
@@ -217,6 +228,8 @@ class HomeFrag : Fragment() {
                 if (filtersChanged) _binding?.recyclerView?.scrollToPosition(0)
                 setShimmerVisible(false)
                 _binding?.emptyState?.isVisible = false
+                lastPreparedPosition = RecyclerView.NO_POSITION
+                _binding?.recyclerView?.post { preparePictures() }
             }
             return
         }
@@ -228,6 +241,14 @@ class HomeFrag : Fragment() {
         binding.emptySubtitle.setText(
             if (isSearching) R.string.empty_search_subtitle else emptySubtitle
         )
+    }
+
+    private fun preparePictures() {
+        val layout = _binding?.recyclerView?.layoutManager as? LinearLayoutManager ?: return
+        val first = layout.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION || first == lastPreparedPosition) return
+        lastPreparedPosition = first
+        mainVM.preparePictures(adapter.currentList, first..first + STORIES_TO_PREPARE)
     }
 
     private fun setupCategoryTabs() {
@@ -283,7 +304,7 @@ class HomeFrag : Fragment() {
     private fun openArticle(newsItem: NewsItem) {
         val intent = Intent(requireContext(), DetailFeed::class.java).apply {
             putExtra(DetailFeed.EXTRA_NEWS_ID, newsItem.id)
-            putExtra(DetailFeed.EXTRA_IMAGE_URL, newsItem.imageUrl)
+            putExtra(DetailFeed.EXTRA_IMAGE_URL, newsItem.picture)
         }
         startActivity(intent)
     }

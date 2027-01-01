@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
+import com.kshitiz.samachar24.data.repository.PictureRepository
 import com.kshitiz.samachar24.ui.model.StoryCluster
 import com.kshitiz.samachar24.ui.model.StoryClusterer
+import com.kshitiz.samachar24.ui.model.WideStories
 import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.util.Pradesh
@@ -31,7 +33,10 @@ data class TopicTag(
 )
 
 @HiltViewModel
-class MainVM @Inject constructor(private val repository: NewsRepository) : ViewModel() {
+class MainVM @Inject constructor(
+    private val repository: NewsRepository,
+    private val pictures: PictureRepository
+) : ViewModel() {
 
     companion object {
         const val CATEGORY_ALL = "All"
@@ -148,6 +153,8 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                 UiState.Success(StoryClusterer.cluster(filtered))
             }
         }
+    }.combine(pictures.widePictures) { state, widePictures ->
+        if (state is UiState.Success) UiState.Success(WideStories.mark(state.data, widePictures)) else state
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
 
     init {
@@ -183,7 +190,20 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                 item.title.lowercase().contains(trimmedQuery) ||
                 item.source.orEmpty().lowercase().contains(trimmedQuery)
         }?.map { StoryCluster(lead = it) }
+    }.combine(pictures.widePictures) { clusters, widePictures ->
+        clusters?.let { WideStories.mark(it, widePictures) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Gets pictures ready for the stories at [positions], which are on screen or about to be. */
+    fun preparePictures(clusters: List<StoryCluster>, positions: IntRange) {
+        val near = positions.filter { it in clusters.indices }
+        viewModelScope.launch { pictures.findMissing(near.map(clusters::get)) }
+        viewModelScope.launch {
+            pictures.measure(
+                near.filter { WideStories.isCandidate(it, clusters[it]) }.mapNotNull { clusters[it].lead.picture }
+            )
+        }
+    }
 
     fun selectCategory(category: String) {
         _selectedCategory.value = category
@@ -261,7 +281,7 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                         .thenByDescending { it.lead.publishedAt }
                 )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.combine(pictures.widePictures, WideStories::mark).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val trendingTags: StateFlow<List<TopicTag>> = combine(_allArticles, _filterVersion) { articles, _ ->
         withContext(Dispatchers.Default) {

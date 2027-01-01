@@ -23,7 +23,11 @@ data class NewsItem(
     val link: String = "",
     val imageUrl: String = "",
     val fullContent: String? = null
-)
+) {
+    /** The best known picture; a larger one from the article page replaces the feed's own in [imageUrl]. */
+    val picture: String?
+        get() = imageUrl.ifBlank { rssItem?.image.orEmpty() }.ifBlank { null }
+}
 
 object RssItemConverter {
     private val gson = Gson()

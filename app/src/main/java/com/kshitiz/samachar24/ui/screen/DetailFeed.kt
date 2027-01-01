@@ -224,7 +224,7 @@ class DetailFeed : AppCompatActivity() {
                 .distinct()
                 .joinToString(" · ")
             listenSubtitle.text = readTime
-            val imageUrl = listOf(newsItem.rssItem?.image, newsItem.imageUrl, intent.getStringExtra(EXTRA_IMAGE_URL))
+            val imageUrl = listOf(newsItem.picture, intent.getStringExtra(EXTRA_IMAGE_URL))
                 .firstOrNull { !it.isNullOrBlank() }
             detailImageView.isVisible = imageUrl != null
             if (imageUrl != null) {

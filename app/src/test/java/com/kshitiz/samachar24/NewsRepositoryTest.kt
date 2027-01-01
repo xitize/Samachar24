@@ -26,7 +26,7 @@ class NewsRepositoryTest {
         mockDao = mock()
         mockOkHttp = mock()
         mockContext = mock()
-        repository = NewsRepository(mockDao, mockOkHttp, mockContext)
+        repository = NewsRepository(mockDao, mockOkHttp, mock(), mockContext)
     }
 
     @Test
@@ -39,7 +39,7 @@ class NewsRepositoryTest {
         mockDao = mock {
             onBlocking { getNewsItemById("article123") } doReturn cachedItem
         }
-        repository = NewsRepository(mockDao, mockOkHttp, mockContext)
+        repository = NewsRepository(mockDao, mockOkHttp, mock(), mockContext)
 
         val result = repository.fetchFullArticleText("https://example.com/article", "article123")
         assertEquals(true, result.isSuccess)
@@ -52,7 +52,7 @@ class NewsRepositoryTest {
         mockDao = mock {
             onBlocking { getNewsItemById("99") } doReturn expected
         }
-        repository = NewsRepository(mockDao, mockOkHttp, mockContext)
+        repository = NewsRepository(mockDao, mockOkHttp, mock(), mockContext)
 
         val item = repository.getNewsItemById("99")
         assertEquals("Headline", item?.title)

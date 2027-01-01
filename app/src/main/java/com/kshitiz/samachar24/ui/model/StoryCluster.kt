@@ -8,7 +8,9 @@ import kotlin.math.min
 
 data class StoryCluster(
     val lead: NewsItem,
-    val related: List<NewsItem> = emptyList()
+    val related: List<NewsItem> = emptyList(),
+    /** Shown with its picture across the full width. */
+    val isWide: Boolean = false
 ) {
     val allItems: List<NewsItem>
         get() = listOf(lead) + related
@@ -194,7 +196,7 @@ object StoryClusterer {
         score += (textLen / 15).coerceAtMost(50)
 
         // Valid image bonus
-        val hasImage = item.imageUrl.isNotBlank() || !item.rssItem?.image.isNullOrBlank()
+        val hasImage = item.picture != null
         if (hasImage) score += 6
 
         // Top priority source bonus
@@ -259,12 +261,9 @@ object StoryClusterer {
             val bestLead = members.maxByOrNull { scoreLead(it) } ?: members.first()
 
             // If the best detailed lead lacks an image, borrow a valid image from another story cluster member
-            val leadHasImage = !bestLead.imageUrl.isNullOrBlank() || !bestLead.rssItem?.image.isNullOrBlank()
+            val leadHasImage = bestLead.picture != null
             val finalLead = if (!leadHasImage) {
-                val donorImage = members.mapNotNull { m ->
-                    m.rssItem?.image?.takeIf { it.isNotBlank() }
-                        ?: m.imageUrl.takeIf { it.isNotBlank() }
-                }.firstOrNull()
+                val donorImage = members.firstNotNullOfOrNull { it.picture }
 
                 if (donorImage != null) {
                     bestLead.copy(
