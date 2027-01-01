@@ -48,6 +48,8 @@ import java.net.URI
 class ProfileFrag : Fragment() {
     private companion object {
         const val PRIVACY_POLICY_URL = "https://xitize.github.io/Samachar24/privacy-policy"
+        const val CONTACT_URL = "https://xitize.github.io/Samachar24/contact"
+        const val CONTACT_EMAIL = "apptric.support@gmail.com"
     }
 
     private var _binding: ProfileFragBinding? = null
@@ -138,6 +140,7 @@ class ProfileFrag : Fragment() {
                 )
             }
         }
+        binding.rowContact.setOnClickListener { showContact() }
         binding.rowDisclaimer.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.settings_disclaimer_title)
@@ -149,6 +152,28 @@ class ProfileFrag : Fragment() {
                     }
                 }
                 .show()
+        }
+    }
+
+    private fun showContact() {
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_contact)
+            .setMessage(getString(R.string.contact_message, CONTACT_EMAIL))
+            .setPositiveButton(R.string.contact_send_email) { _, _ ->
+                openContact(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:$CONTACT_EMAIL")))
+            }
+            .setNeutralButton(R.string.contact_website) { _, _ ->
+                openContact(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(CONTACT_URL)))
+            }
+            .setNegativeButton(R.string.action_close, null)
+            .show()
+        // Lets people copy the address when they have no email app.
+        dialog.findViewById<android.widget.TextView>(android.R.id.message)?.setTextIsSelectable(true)
+    }
+
+    private fun openContact(intent: Intent) {
+        runCatching { startActivity(intent) }.onFailure {
+            _binding?.let { Snackbar.make(it.root, R.string.contact_no_app, Snackbar.LENGTH_SHORT).show() }
         }
     }
 

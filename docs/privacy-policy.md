@@ -36,4 +36,4 @@ Clear the app's storage in your phone's settings, or uninstall it. The developer
 The app shows general news and isn't directed at children.
 
 ## Changes and contact
-Changes are published on this page, and its history is public on GitHub. For questions, [open an issue](https://github.com/xitize/Samachar24/issues) or use the contact address on the app's Google Play page.
+Changes are published on this page, and its history is public on GitHub. For questions, email [apptric.support@gmail.com](mailto:apptric.support@gmail.com) or see the [contact page](contact).
