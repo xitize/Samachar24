@@ -204,6 +204,15 @@ object StoryClusterer {
         return score
     }
 
+    /** Whether any of [items] reports the same story. A cluster keeps one article per outlet, so IDs can't tell. */
+    fun coversAny(cluster: StoryCluster, items: List<NewsItem>): Boolean {
+        val members = cluster.allItems.map(::extractFeatures)
+        return items.any { item ->
+            val features = extractFeatures(item)
+            members.any { areSimilar(features, it) }
+        }
+    }
+
     fun cluster(items: List<NewsItem>): List<StoryCluster> {
         if (items.isEmpty()) return emptyList()
 
