@@ -47,6 +47,7 @@ class NewsRepository @Inject constructor(
     private val dao: NewsDao,
     private val okHttpClient: OkHttpClient,
     private val pictures: PictureRepository,
+    private val dates: DateRepository,
     @param:ApplicationContext private val applicationContext: Context
 ) {
     companion object {
@@ -237,9 +238,14 @@ class NewsRepository @Inject constructor(
                                         val id = rssItem.guid?.takeIf { it.isNotBlank() }
                                             ?: rssItem.link?.takeIf { it.isNotBlank() }
                                             ?: return@mapIndexedNotNull null
-                                        val pubMs = publishedAtOrEstimate(rssItem.pubDate, index, now)
+                                        val link = ArticleDates.repairLink(feedItem.url, rssItem.link.orEmpty())
+                                        val pubDate = rssItem.pubDate?.takeIf { it.isNotBlank() }
+                                            ?: ArticleDates.fromLink(link)
+                                        val pubMs = publishedAtOrEstimate(pubDate, index, now)
                                         // Keep each cached row compact to avoid Android CursorWindow (2MB) overflows
                                         val compactRssItem = rssItem.copy(
+                                            link = link,
+                                            pubDate = pubDate,
                                             description = rssItem.description?.take(600),
                                             content = rssItem.content?.take(2500),
                                             rawEnclosure = null
@@ -251,7 +257,7 @@ class NewsRepository @Inject constructor(
                                             sourceImg = feedItem.image,
                                             publishedAt = pubMs,
                                             title = rssItem.title.orEmpty().take(300),
-                                            link = rssItem.link.orEmpty(),
+                                            link = link,
                                             imageUrl = rssItem.image.orEmpty()
                                         )
                                     }
@@ -295,7 +301,13 @@ class NewsRepository @Inject constructor(
                 importLegacyBookmarks()
                 val cutoffMs = System.currentTimeMillis() - 7.days.inWholeMilliseconds
                 dao.deleteUnsavedOlderThan(cutoffMs)
-                dao.insertAll(allItems.filter { it.publishedAt >= cutoffMs })
+                // Articles whose date is on their page are stored once it is known, without holding up the rest
+                val (undated, dated) = allItems.partition {
+                    it.rssItem?.pubDate.isNullOrBlank() && ArticleDates.isOnPage(it.link)
+                }
+                dao.insertAll(dated.filter { it.publishedAt >= cutoffMs })
+                val needingDates = undated + dated.filter { ArticleDates.fromLink(it.link) != null }
+                if (needingDates.isNotEmpty()) backgroundScope.launch { dates.addMissing(needingDates, cutoffMs) }
                 pictures.updateReplaced(allItems)
                 sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
 

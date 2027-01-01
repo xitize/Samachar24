@@ -1,6 +1,8 @@
 package com.kshitiz.samachar24.util
 
 import java.util.Calendar
+import java.util.GregorianCalendar
+import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -36,6 +38,33 @@ object NepaliDateConverter {
     private const val REF_AD_MONTH = Calendar.APRIL
     private const val REF_AD_DAY = 13
     private const val REF_BS_YEAR = 2077
+
+    private val monthNumbers = listOf(
+        listOf("वैशाख", "बैशाख"), listOf("जेठ", "जेष्ठ"), listOf("असार", "आषाढ"), listOf("साउन", "श्रावण"),
+        listOf("भदौ", "भाद्र"), listOf("असोज", "आश्विन"), listOf("कात्तिक", "कार्तिक"), listOf("मंसिर", "मङ्सिर"),
+        listOf("पुस", "पुष", "पौष"), listOf("माघ"), listOf("फागुन", "फाल्गुन"), listOf("चैत", "चैत्र")
+    ).flatMapIndexed { index, names -> names.map { it to index } }.toMap()
+
+    fun toLatinDigits(text: String): String =
+        text.map { ch -> if (ch in nepaliDigits) '0' + nepaliDigits.indexOf(ch) else ch }.joinToString("")
+
+    /** Converts a BS date as outlets write it, such as २०८३ पुष १७, to `yyyy-MM-dd`. Null if it isn't a date. */
+    fun toAdDate(year: String, month: String, day: String): String? {
+        val bsYear = toLatinDigits(year).toIntOrNull()?.takeIf { it >= REF_BS_YEAR } ?: return null
+        val bsMonth = monthNumbers[month] ?: return null
+        val bsDay = toLatinDigits(day).toIntOrNull() ?: return null
+        val monthLengths = bsMonthDays[bsYear] ?: return null
+        if (bsDay !in 1..monthLengths[bsMonth]) return null
+
+        val daysFromReference = (REF_BS_YEAR until bsYear).sumOf { bsMonthDays.getValue(it).sum() } +
+            monthLengths.take(bsMonth).sum() + bsDay - 1
+        val date = GregorianCalendar(REF_AD_YEAR, REF_AD_MONTH, REF_AD_DAY)
+        date.add(Calendar.DAY_OF_MONTH, daysFromReference)
+        return String.format(
+            Locale.ROOT, "%04d-%02d-%02d",
+            date[Calendar.YEAR], date[Calendar.MONTH] + 1, date[Calendar.DAY_OF_MONTH]
+        )
+    }
 
     fun toNepaliDigits(number: Int): String {
         return number.toString().map { ch ->

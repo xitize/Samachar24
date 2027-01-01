@@ -29,6 +29,15 @@ data class NewsItem(
         get() = imageUrl.ifBlank { rssItem?.image.orEmpty() }.ifBlank { null }
 }
 
+/** The columns that change when an article's date is found after it was stored. */
+@TypeConverters(RssItemConverter::class)
+data class NewsItemDate(
+    val id: String,
+    val rssItem: RssItem?,
+    val publishedAt: Long,
+    val link: String
+)
+
 object RssItemConverter {
     private val gson = Gson()
 
