@@ -66,6 +66,7 @@ All dependencies are defined in `gradle/libs.versions.toml`.
 4. **SQLite Safety:** Always chunk large list parameters passed to Room SQL `IN` queries (e.g. `ids.chunked(800)`) to avoid SQLite bind variable limits (999).
 5. **Text:** Put all interface text in `res/values/strings.xml` and `res/values-ne/strings.xml`. Outside activities and fragments, use `context.localized(...)` so it follows the in-app language.
 6. **JSON Models:** Classes that Gson reads by field name need a keep rule in `proguard-rules.pro` and an entry in `scripts/check-release-models.sh`.
+7. **Fonts:** To keep the app small, `newspaper_masthead.ttf` only has Latin letters, digits and the letters of the `app_name` and `nav_*` texts, and `noto_serif_devanagari.ttf` only weights 400 to 700, without the width axis. Keep the bold weight: newer Android versions use it for headlines. If a screen title needs other Nepali letters, subset the original Rozha One font again.
 
 ---
 

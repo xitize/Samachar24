@@ -52,6 +52,16 @@ android {
         }
     }
 
+    androidResources {
+        // Libraries bring text in over 80 languages; the app has these two
+        localeFilters += ['en', 'ne']
+    }
+
+    packaging {
+        // Only used by kotlin-reflect, the coroutine debugger and build tools
+        resources.excludes += ['kotlin/**', 'DebugProbesKt.bin', 'META-INF/*.version']
+    }
+
     buildFeatures {
         viewBinding true
         buildConfig true
