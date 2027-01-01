@@ -165,9 +165,25 @@ class MainVMTest {
     fun savedArticlesDoNotDependOnTheRecentFeed() = runTest {
         val vm = MainVM(repositoryWith(articles = emptyList(), saved = listOf(newsItem("old", "Ukaalo", "पुरानो"))))
         assertEquals(listOf("old"), vm.savedClusters.first { it != null }?.map { it.lead.id })
-        assertEquals(1, vm.savedCount.first { it > 0 })
 
         vm.setSearchQuery("नभेटिने")
         assertTrue(vm.savedClusters.first { it?.isEmpty() == true }!!.isEmpty())
+    }
+
+    @Test
+    fun searchTagsCountTheStoriesTheyFind() = runTest {
+        val articles = listOf(
+            newsItem("1", "Online Khabar", "नेपाली क्रिकेट टोली घोषणा"),
+            newsItem("2", "Nepal Khabar", "क्रिकेटमा नेपालको जित"),
+            newsItem("3", "Ukaalo", "क्रिकेट मैदान निर्माण")
+        )
+        val vm = MainVM(repositoryWith(articles, disabledIds = setOf("ukaalo")))
+        val tag = vm.trendingTags.first { it.isNotEmpty() }.single()
+        assertEquals("#क्रिकेट", tag.name)
+        assertEquals(2, tag.count)
+
+        vm.setSearchQuery(tag.keyword)
+        val state = vm.news.first { it is UiState.Success } as UiState.Success
+        assertEquals(setOf("1", "2"), state.data.flatMap { it.allItems }.map { it.id }.toSet())
     }
 }

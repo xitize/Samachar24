@@ -29,15 +29,12 @@ internal object PradeshDetector {
         // "झापा : ...", "काठमाडौं – ..." and "१७ पुस, काठमाडौं । ..."
         Regex("^.{2,45}?(?=\\s*(?:[:।–—]|\\s-|/))")
     )
-    private val word = Regex("[\\p{L}\\p{M}\\p{N}]+")
-    private val htmlTag = Regex("<[^>]*>")
-    private val joiners = Regex("[\\u200B-\\u200D\\uFEFF]")
 
     // Case endings and similar suffixes that attach directly to Nepali place names
     private val placeSuffixes = listOf(
         "स्थित", "सम्म", "देखि", "बाट", "लाई", "सँग", "सँगै", "सित", "तर्फ", "तिर", "भित्र", "बाहिर",
         "भन्दा", "द्वारा", "हरू", "वासी", "ली", "को", "का", "की", "कै", "मा", "मै", "ले", "नै", "लगायत", "लगायतका"
-    ).map(::normalize).distinct().sortedByDescending { it.length }
+    ).map(NepaliWords::normalize).distinct().sortedByDescending { it.length }
 
     /** A place name before one of these is a company, newspaper or cricket team. */
     private val organisationWords = listOf(
@@ -46,18 +43,18 @@ internal object PradeshDetector {
         "बैंक", "बैङ्क", "इन्स्योरेन्स", "इन्सोरेन्स", "फाइनान्स", "सिमेन्ट", "पोस्ट", "क्यापिटल",
         "लघुवित्त", "हाइड्रोपावर", "किङ्स", "बोल्ट्स", "गोर्खाज", "गुर्खाज", "एभेन्जर्स", "राइनोज",
         "लायन्स", "याक्स", "रोयल्स"
-    ).map(::normalize).toSet()
+    ).map(NepaliWords::normalize).toSet()
 
     /** Comes before "bank" in company names, as in "मुक्तिनाथ विकास बैंक". */
-    private val developmentWords = setOf("bikas", normalize("विकास"))
+    private val developmentWords = setOf("bikas", NepaliWords.normalize("विकास"))
 
     /** Words that make the name after them something else, like a Ford Mustang. */
-    private val wordsBefore = setOf("ford", normalize("फोर्ड"))
+    private val wordsBefore = setOf("ford", NepaliWords.normalize("फोर्ड"))
 
     private val places: Map<String, Pradesh> by lazy {
         buildMap {
             Pradesh.entries.forEach { pradesh ->
-                pradesh.keywords.forEach { name -> put(words(name).joinToString(" "), pradesh) }
+                pradesh.keywords.forEach { name -> put(NepaliWords.split(name).joinToString(" "), pradesh) }
             }
         }
     }
@@ -83,13 +80,13 @@ internal object PradeshDetector {
         if (inTitle.isNotEmpty() && inTitle.toSet().size > 1) return inTitle.toSet()
 
         val rss = item.rssItem
-        val story = plain(rss?.description?.takeIf { it.isNotBlank() } ?: rss?.content ?: item.fullContent)
+        val story = NepaliWords.plain(rss?.description?.takeIf { it.isNotBlank() } ?: rss?.content ?: item.fullContent)
         val town = datelines.firstNotNullOfOrNull { it.find(story)?.value }.orEmpty()
         val datelinePlaces = findPlaces(town) + if (isParbat(town)) listOf(Pradesh.GANDAKI) else emptyList()
         // Newsrooms file national news from Kathmandu, so that dateline says nothing about the story
         val localDateline = datelinePlaces.filter { it != Pradesh.BAGMATI || !isKathmandu(town) }
         val lead = story.drop(town.length).take(LEAD_LENGTH)
-        val body = plain(item.fullContent ?: rss?.content).drop(town.length + LEAD_LENGTH).take(BODY_LENGTH)
+        val body = NepaliWords.plain(item.fullContent ?: rss?.content).drop(town.length + LEAD_LENGTH).take(BODY_LENGTH)
 
         val scores = mutableMapOf<Pradesh, Int>()
         fun add(found: List<Pradesh>, weight: Int) = found.forEach { scores[it] = (scores[it] ?: 0) + weight }
@@ -106,17 +103,14 @@ internal object PradeshDetector {
     }
 
     private fun isKathmandu(town: String): Boolean =
-        words(town).any { it == "kathmandu" || it.startsWith(normalize("काठमा")) }
+        NepaliWords.split(town).any { it == "kathmandu" || it.startsWith(NepaliWords.normalize("काठमा")) }
 
     /** Elsewhere पर्वत usually means a mountain, but as a dateline it is the district. */
     private fun isParbat(town: String): Boolean =
-        words(town).any { it == "parbat" || it == normalize("पर्वत") }
-
-    private fun plain(html: String?): String =
-        html.orEmpty().replace(htmlTag, " ").replace("&nbsp;", " ").trim()
+        NepaliWords.split(town).any { it == "parbat" || it == NepaliWords.normalize("पर्वत") }
 
     private fun findPlaces(text: String): List<Pradesh> {
-        val words = words(text)
+        val words = NepaliWords.split(text)
         val found = mutableListOf<Pradesh>()
         var index = 0
         while (index < words.size) {
@@ -149,19 +143,5 @@ internal object PradeshDetector {
         return withoutSuffixes(name.last()).firstNotNullOfOrNull { places[start + it] }
     }
 
-    /** Each form of the word with one more suffix removed: "जनकपुरवासीलाई" gives "जनकपुरवासी", "जनकपुर". */
-    private fun withoutSuffixes(word: String): Sequence<String> = generateSequence(word) { current ->
-        placeSuffixes.firstOrNull { current.length > it.length + 1 && current.endsWith(it) }
-            ?.let { current.dropLast(it.length) }
-    }.drop(1)
-
-    private fun words(text: String): List<String> = word.findAll(normalize(text)).map { it.value }.toList()
-
-    /** Folds spellings that outlets use interchangeably, such as ङ्ग/ंग, ञ्ज/न्ज/ंज, ी/ि and व/ब. */
-    private fun normalize(text: String): String = text.lowercase()
-        .replace(joiners, "")
-        .replace("ाै", "ौ")
-        .replace("ङ्", "ं").replace("ञ्", "ं").replace("ण्", "ं").replace("न्", "ं")
-        .replace('ँ', 'ं').replace('ी', 'ि').replace('ू', 'ु').replace('व', 'ब')
-        .replace('श', 'स').replace('ष', 'स')
+    private fun withoutSuffixes(word: String) = NepaliWords.withoutSuffixes(word, placeSuffixes)
 }
