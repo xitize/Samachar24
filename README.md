@@ -44,7 +44,7 @@ Live FM radio and TV stream URLs are listed in [`live_media_catalog.json`](live_
 A weekly GitHub Actions workflow (`.github/workflows/stream-health-check.yml`) automatically verifies all streams in `live_media_catalog.json`.
 
 ## Contributing & Privacy
-See [CONTRIBUTING.md](CONTRIBUTING.md) to report problems or help out, and the [privacy policy](docs/privacy-policy.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report problems or help out, the [privacy policy](docs/privacy-policy.md) and the [contact page](docs/contact.md).
 
 ## License & Branding Notice
 The source code of Samachar24 is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE).
@@ -52,4 +52,4 @@ The source code of Samachar24 is licensed under the **GNU General Public License
 The app name **Samachar24**, logo, and branding assets remain the property of the author and may not be used to represent unofficial forks or Play Store re-uploads.
 
 ## Disclaimer
-Samachar24 is an aggregator of publicly available RSS feeds and publicly accessible live FM radio and TV streams. It does not host, store, or re-broadcast copyrighted media streams itself. All trademarks, news content, and broadcasts belong to their respective owners. For source removal or takedown requests, please open a GitHub issue.
+Samachar24 is an aggregator of publicly available RSS feeds and publicly accessible live FM radio and TV streams. It does not host, store, or re-broadcast copyrighted media streams itself. All trademarks, news content, and broadcasts belong to their respective owners. For source removal or takedown requests, email apptric.support@gmail.com or open a GitHub issue.

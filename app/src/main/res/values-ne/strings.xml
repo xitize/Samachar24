@@ -132,10 +132,15 @@
     <string name="settings_about">एपबारे र खुला स्रोत</string>
     <string name="settings_source_code">स्रोत कोड (GitHub · GPL-3.0)</string>
     <string name="settings_report">नचल्ने फिड वा स्ट्रिम रिपोर्ट गर्नुहोस्</string>
+    <string name="settings_contact">सम्पर्क</string>
+    <string name="contact_message">समाचार२४ क्षितिज मिश्रले बनाएको र Apptric Technologies ले प्रकाशन गरेको एप हो।\n\nइमेल: %1$s\n\nसमस्या, सच्याउनुपर्ने कुरा, स्रोत हटाउने अनुरोध वा गोपनीयताबारे हामीलाई लेख्नुहोस्। समाचार नै सच्याउन भने प्रकाशन गर्ने सञ्चारमाध्यमलाई सम्पर्क गर्नुहोस्।</string>
+    <string name="contact_send_email">इमेल पठाउनुहोस्</string>
+    <string name="contact_website">वेबसाइट</string>
+    <string name="contact_no_app">यो खोल्ने एप भेटिएन</string>
     <string name="settings_disclaimer">गोपनीयता र प्रसारक अस्वीकरण</string>
     <string name="settings_privacy_policy">गोपनीयता नीति</string>
     <string name="settings_disclaimer_title">गोपनीयता र अस्वीकरण</string>
-    <string name="settings_disclaimer_message">समाचार२४ ले बुकमार्क, सेटिङ र समाचार तपाईंकै उपकरणमा राख्छ। कुनै खाता, ट्र्याकिङ वा विज्ञापन छैन।\n\nसबै शीर्षक, समाचार, एफएम रेडियो र लाइभ टिभी प्रसारण सम्बन्धित प्रसारक तथा प्रकाशककै सम्पत्ति हुन्। समाचार२४ ले सार्वजनिक RSS फिड र स्ट्रिम मात्र सङ्कलन गर्छ। कुनै स्रोत हटाउन अनुरोध गर्न GitHub मा इस्यु खोल्नुहोस्।</string>
+    <string name="settings_disclaimer_message">समाचार२४ ले बुकमार्क, सेटिङ र समाचार तपाईंकै उपकरणमा राख्छ। कुनै खाता, ट्र्याकिङ वा विज्ञापन छैन।\n\nसबै शीर्षक, समाचार, एफएम रेडियो र लाइभ टिभी प्रसारण सम्बन्धित प्रसारक तथा प्रकाशककै सम्पत्ति हुन्। समाचार२४ ले सार्वजनिक RSS फिड र स्ट्रिम मात्र सङ्कलन गर्छ। कुनै स्रोत हटाउन apptric.support@gmail.com मा इमेल गर्नुहोस्।</string>
 
     <!-- Sources -->
     <string name="source_add_title">आफ्नै RSS स्रोत थप्नुहोस्</string>
