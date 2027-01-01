@@ -1,0 +1,21 @@
+Follow the news from across Nepal in one clean, fast, ad-free app.
+
+Samachar24 brings together 27 Nepali and English news sources, including Online Khabar, BBC Nepali, Gorkhapatra, Naya Patrika, Annapurna Post, Nagarik News, Ukaalo, Nepal Khabar, Desh Sanchar, The Rising Nepal, Clickmandu, HamroKhelkud and Techmandu.
+
+KEY FEATURES
+
+• One story, every outlet: reports of the same story are grouped together. Tap "more sources" to compare them.
+• Clean reader: read articles without clutter, or open the original page.
+• Trending: see the stories that most outlets are covering.
+• Your province: show news from any of Nepal's seven provinces.
+• Topics: News, English, Business, Sports, Tech and Health.
+• Saved articles: keep stories to read later.
+• Listen: have articles read aloud.
+• Live FM radio and TV.
+• Nepali date and a home screen widget with the top headlines.
+• Use the app in English or नेपाली, in light or dark.
+• Choose your sources, add your own RSS feeds, set the text size, and turn on breaking news alerts.
+
+No account is needed. Your saved articles stay on your phone.
+
+Samachar24 collects publicly available feeds and streams, and always names the source. It is independent and is not affiliated with the outlets it shows. All articles, pictures and broadcasts belong to their owners. To have a source removed, open an issue at https://github.com/xitize/Samachar24

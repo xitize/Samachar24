@@ -1,0 +1,2 @@
+# No secrets here: the Google Play key lives outside the repo, see docs/play-store.md
+package_name("com.kshitiz.samachar24")

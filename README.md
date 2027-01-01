@@ -29,6 +29,9 @@ A modern, fast, ad-free **Nepali News Aggregator** for Android built with Materi
 ./gradlew bundleRelease
 ```
 
+## Play Store Releases
+Releases are uploaded with fastlane. See [`docs/play-store.md`](docs/play-store.md).
+
 ## Remote Live Media Catalog
 Live FM radio and TV stream URLs are listed in [`live_media_catalog.json`](live_media_catalog.json). The app fetches updates from this catalog in the background with the bundled Kotlin list as an offline fallback, so broken stream URLs can be fixed via pull request without shipping an app update.
 

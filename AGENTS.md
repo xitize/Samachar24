@@ -48,6 +48,12 @@ All dependencies are defined in `gradle/libs.versions.toml`.
 
 ---
 
+## Play Store Releases
+
+`fastlane/` uploads releases and the store listing; `docs/play-store.md` explains how. Raise `versionCode` and add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` for every upload. Never commit the Google Play key.
+
+---
+
 ## Coding Style & Guidelines
 
 1. **Language & Target:** Kotlin targeting `compileSdk 37`, `targetSdk 36`, `minSdk 24`, Java 21 compatibility.

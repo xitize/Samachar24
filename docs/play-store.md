@@ -1,28 +1,37 @@
-# Samachar24 — Play Store Listing Draft
+# Google Play releases
 
-## App Title (max 30 chars)
-`Samachar24: Nepali News`
+Google Play has this app as an update to "Nepali News" 0.7.8 (build 2), so builds start at 3.
 
-## Short Description (max 80 chars)
-`Top Nepali news from 27 trusted outlets, grouped cleanly with Reader View.`
+## Setup (once per computer)
+1. Install fastlane: `brew install fastlane`
+2. Put a Google Play service account key at `~/.samachar24/play-service-account.json` and run `chmod 600` on it. To keep it elsewhere, set `SAMACHAR_PLAY_KEY` to its path. In Play Console, its account needs release and store listing access to this app.
+3. Put the upload signing details in `keystore.properties`.
 
-## Full Description
-Stay updated with breaking news from across Nepal in one clean, fast, distraction-free app.
+Neither file may be committed.
 
-**Samachar24** brings together **27 verified, prominent Nepali & English news sources** including Online Khabar, BBC Nepali, Gorkhapatra, Naya Patrika, Annapurna Post, Nagarik News, Ukaalo, Nepal Khabar, Desh Sanchar, The Rising Nepal, Clickmandu, HamroKhelkud, Techmandu, and more.
+## Commands
+| Command | What it does |
+|---|---|
+| `fastlane status` | Shows which builds are on Google Play |
+| `fastlane check` | Checks the listing text against Google's limits |
+| `fastlane build` | Runs the tests and lint, and builds the signed bundle |
+| `fastlane beta` | Builds and uploads to internal testing |
+| `fastlane release` | Builds and uploads to production as a draft, which you release in Play Console |
+| `fastlane listing` | Uploads the listing text and images, after asking |
 
-**Key Features:**
-• **Smart Story Grouping:** Stops duplicate spam by clustering identical stories covered by multiple outlets — tap `+N more sources` to compare headlines from different newsrooms.
-• **Instant Reader View:** Automatically loads clean, clutter-free full articles right inside the app, with Chrome Custom Tabs for original pages.
-• **Trending & Saved Tabs:** Jump straight to the biggest multi-source stories in Nepal or revisit your bookmarked articles offline.
-• **Nepali & English Filtering:** Filter by `All`, `नेपाली`, or `English`, plus categories (`News`, `English`, `Business`, `Sports`, `Tech`, `Health`).
-• **Listen to News:** Built-in Text-to-Speech reads headlines and full articles aloud.
-• **Nepali BS Date & Home Widget:** Today's Bikram Sambat date in the header and a compact launcher widget for top headlines.
-• **English & Nepali Interface:** Use the app itself in English or नेपाली.
-• **Full Customization:** Material You Dynamic Color, Dark/Light/System themes, article text size, custom RSS sources, per-source health indicators, and configurable background sync with optional Breaking News alerts.
+Add `dry_run:true` to `beta`, `release` or `listing` to have Google Play check everything without keeping it.
 
-## Release Checklist
-- [ ] Generate upload keystore (`keytool -genkey -v ...`) and configure `signingConfigs.release` via local env vars / `keystore.properties` (never commit secrets).
-- [ ] Capture 4–6 phone screenshots (News feed, Trending, Article Reader View, `+N sources` sheet, Settings).
-- [ ] Create 1024×500 feature graphic.
-- [ ] Confirm privacy policy URL (app stores cache/bookmarks locally on device with no user accounts or tracking).
+## For each release
+1. Raise `versionCode`, and `versionName` if needed, in `app/build.gradle`.
+2. Write the notes in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (at most 500 characters).
+3. Commit, then run `fastlane beta`, and try that build on a phone.
+4. Raise `versionCode` again with its own notes, commit, and run `fastlane release`. Or promote the tested build in Play Console.
+
+After an upload, open Play Console, then Publishing overview, and send the changes for review. Google Play requires this step for this app.
+
+## Listing
+The text, icon, feature graphic and screenshots are in `fastlane/metadata/android/en-US/`.
+
+## Only in Play Console
+- Privacy policy address, and the data safety and news app declarations.
+- The foreground service declaration for media playback.
