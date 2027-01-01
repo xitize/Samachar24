@@ -8,4 +8,22 @@
     <color name="brand_on_secondary">#002C71</color>
     <color name="brand_secondary_container">#1F3F7F</color>
     <color name="brand_on_secondary_container">#DAE2FF</color>
+
+    <!-- Warm paper and ink -->
+    <color name="paper_surface">#1C1B19</color>
+    <color name="paper_on_surface">#F2EEE6</color>
+    <color name="paper_on_surface_variant">#B0A99E</color>
+    <color name="paper_outline">#8F887D</color>
+    <color name="paper_outline_variant">#37342F</color>
+    <color name="paper_lowest">#161513</color>
+    <color name="paper_low">#22201E</color>
+    <color name="paper_container">#272522</color>
+    <color name="paper_high">#2F2C29</color>
+    <color name="paper_highest">#3A3733</color>
+    <color name="paper_inverse">#F2EEE6</color>
+    <color name="paper_inverse_on">#33302C</color>
+    <color name="paper_tertiary">#DCC59C</color>
+    <color name="paper_on_tertiary">#3D2F12</color>
+    <color name="paper_tertiary_container">#554526</color>
+    <color name="paper_on_tertiary_container">#F0E4CC</color>
 </resources>

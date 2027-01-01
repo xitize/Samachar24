@@ -25,6 +25,8 @@
     <string name="nav_live_title">लाइभ टिभी र रेडियो</string>
     <string name="nav_live_subtitle">नेपाली एफएम र टिभी प्रसारण</string>
     <string name="nav_settings">सेटिङ</string>
+    <string name="nav_me">मेरो</string>
+    <string name="nav_me_subtitle">सुरक्षित समाचार र सेटिङ</string>
 
     <!-- Search -->
     <string name="search_hint">समाचार वा स्रोत खोज्नुहोस्…</string>
@@ -42,8 +44,6 @@
 
     <!-- Feed -->
     <string name="article_image">समाचारको तस्बिर</string>
-    <string name="top_story">मुख्य समाचार</string>
-    <string name="trending_prefix">चर्चित · %1$s</string>
     <string name="empty_feed_title">कुनै समाचार उपलब्ध छैन</string>
     <string name="empty_feed_subtitle">ताजा गर्न तल तान्नुहोस् वा सेटिङमा स्रोतहरू खोल्नुहोस्।</string>
     <string name="empty_search_title">मिल्दो समाचार भेटिएन</string>
@@ -59,6 +59,9 @@
 
     <!-- Article -->
     <string name="article_listen">सुन्नुहोस्</string>
+    <string name="article_listen_title">समाचार सुन्नुहोस्</string>
+    <string name="article_listening">सुन्दै हुनुहुन्छ</string>
+    <string name="text_size_short">अ</string>
     <string name="article_stop_listening">रोक्नुहोस्</string>
     <string name="article_bookmark">बुकमार्क</string>
     <string name="article_open_in_browser">ब्राउजरमा खोल्नुहोस्</string>
@@ -223,8 +226,8 @@
     <string name="widget_empty">ताजा समाचार हेर्न थिच्नुहोस्</string>
 
     <plurals name="more_sources">
-        <item quantity="one">+%1$d थप स्रोत</item>
-        <item quantity="other">+%1$d थप स्रोत</item>
+        <item quantity="one">%1$d अरू स्रोत</item>
+        <item quantity="other">%1$d अरू स्रोत</item>
     </plurals>
     <plurals name="covered_by">
         <item quantity="one">%1$d स्रोतले समेटेका</item>

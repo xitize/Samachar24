@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 tools:text="Source Name"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorPrimary" />
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/related_source_date"

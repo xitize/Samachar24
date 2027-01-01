@@ -482,8 +482,8 @@ class ProfileFrag : Fragment() {
 
             Glide.with(this)
                 .load(feed.image)
-                .placeholder(R.drawable.ic_news)
-                .error(R.drawable.ic_news)
+                .placeholder(TextUtils.createMonogramDrawable(feed.name))
+                .error(TextUtils.createMonogramDrawable(feed.name))
                 .into(rowBinding.sourceIcon)
 
             rowBinding.sourceSwitch.setOnCheckedChangeListener { _, isChecked ->
@@ -500,10 +500,7 @@ class ProfileFrag : Fragment() {
 
             container.addView(rowBinding.root)
             if (index < allSources.lastIndex) {
-                val divider = MaterialDivider(requireContext()).apply {
-                    dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
-                    dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
-                }
+                val divider = MaterialDivider(requireContext())
                 container.addView(divider)
             }
         }
@@ -542,7 +539,7 @@ class ProfileFrag : Fragment() {
                     text = getString(R.string.source_no_articles, feed.name)
                     setPadding(48, 48, 48, 48)
                     gravity = Gravity.CENTER
-                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                    setTextAppearance(R.style.TextAppearance_App_BodyMedium)
                 }
                 container.addView(emptyTv)
             } else {
@@ -558,8 +555,8 @@ class ProfileFrag : Fragment() {
 
                     Glide.with(this@ProfileFrag)
                         .load(item.sourceImg)
-                        .placeholder(R.drawable.ic_news)
-                        .error(R.drawable.ic_news)
+                        .placeholder(TextUtils.createMonogramDrawable(item.source))
+                        .error(TextUtils.createMonogramDrawable(item.source))
                         .into(rowBinding.relatedSourceLogo)
 
                     rowBinding.root.setOnClickListener {

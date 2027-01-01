@@ -27,6 +27,8 @@
     <string name="nav_live_title">Live TV &amp; Radio</string>
     <string name="nav_live_subtitle">Nepali FM &amp; TV news streams</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_me">Me</string>
+    <string name="nav_me_subtitle">Saved articles and settings</string>
 
     <!-- Search -->
     <string name="search_hint">Search Nepali news, sources…</string>
@@ -44,8 +46,6 @@
 
     <!-- Feed -->
     <string name="article_image">Article image</string>
-    <string name="top_story">TOP STORY</string>
-    <string name="trending_prefix">Trending · %1$s</string>
     <string name="empty_feed_title">No articles available</string>
     <string name="empty_feed_subtitle">Pull down to refresh or enable sources in Settings.</string>
     <string name="empty_search_title">No matching articles</string>
@@ -61,6 +61,9 @@
 
     <!-- Article -->
     <string name="article_listen">Listen</string>
+    <string name="article_listen_title">Listen to this story</string>
+    <string name="article_listening">Now playing</string>
+    <string name="text_size_short">Aa</string>
     <string name="article_stop_listening">Stop</string>
     <string name="article_bookmark">Bookmark</string>
     <string name="article_open_in_browser">Open in browser</string>
@@ -225,8 +228,8 @@
     <string name="widget_empty">Tap to load latest Nepali news</string>
 
     <plurals name="more_sources">
-        <item quantity="one">+%1$d more source</item>
-        <item quantity="other">+%1$d more sources</item>
+        <item quantity="one">%1$d more source</item>
+        <item quantity="other">%1$d more sources</item>
     </plurals>
     <plurals name="covered_by">
         <item quantity="one">Covered by %1$d source</item>

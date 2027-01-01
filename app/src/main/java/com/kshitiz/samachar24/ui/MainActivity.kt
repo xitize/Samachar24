@@ -30,7 +30,6 @@ import com.kshitiz.samachar24.service.PlaybackState
 import com.kshitiz.samachar24.ui.screen.HomeFrag
 import com.kshitiz.samachar24.ui.viewmodel.LiveMediaVM
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
-import com.kshitiz.samachar24.util.NepaliDateConverter
 import com.kshitiz.samachar24.widget.SamacharWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -91,13 +90,13 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 R.id.nav_settings -> {
-                    binding.toolbar.setTitle(R.string.nav_settings)
-                    binding.toolbar.subtitle = null
+                    binding.toolbar.setTitle(R.string.nav_me)
+                    binding.toolbar.setSubtitle(R.string.nav_me_subtitle)
                 }
 
                 else -> {
                     binding.toolbar.title = styledAppTitle()
-                    binding.toolbar.subtitle = NepaliDateConverter.getTodayBsString().takeIf { it.isNotBlank() }
+                    binding.toolbar.subtitle = null // the date is beside the province picker
                 }
             }
             if ((isSettings || isLive) && searchItem?.isActionViewExpanded == true) {

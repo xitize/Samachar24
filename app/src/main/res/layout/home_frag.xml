@@ -7,61 +7,73 @@
     android:background="?attr/colorSurface"
     android:orientation="vertical">
 
-    <!-- Single-Row Unified Filter Bar (Location Dropdown + Categories) -->
-    <HorizontalScrollView
-        android:id="@+id/filter_scroll_view"
+    <LinearLayout
+        android:id="@+id/filter_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:fadingEdgeLength="24dp"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="6dp"
-        android:requiresFadingEdge="horizontal"
-        android:scrollbars="none">
+        android:orientation="vertical">
 
+        <!-- Today's date and the province picker -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="12dp">
 
-            <!-- Location Dropdown Chip -->
-            <com.google.android.material.chip.Chip
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/today_date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/btn_location_dropdown"
-                style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:text="@string/pradesh_all"
-                android:textAppearance="?attr/textAppearanceLabelMedium"
-                app:chipBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:chipIcon="@drawable/ic_pradesh_map"
-                app:chipIconSize="16dp"
-                app:chipIconTint="?attr/colorPrimary"
-                app:chipIconVisible="true"
-                app:closeIcon="@drawable/ic_arrow_drop_down"
-                app:closeIconSize="18dp"
-                app:closeIconTint="?attr/colorOnSurfaceVariant"
-                app:closeIconVisible="true" />
-
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="1dp"
-                android:layout_height="22dp"
-                android:layout_marginHorizontal="6dp" />
-
-            <!-- Category Filter Chips -->
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/category_chip_group"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                app:chipSpacingHorizontal="6dp"
-                app:selectionRequired="true"
-                app:singleLine="true"
-                app:singleSelection="true" />
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorOnSurface"
+                app:drawableEndCompat="@drawable/ic_arrow_drop_down"
+                app:drawableStartCompat="@drawable/ic_location"
+                tools:text="@string/pradesh_all" />
         </LinearLayout>
-    </HorizontalScrollView>
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/category_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="@android:color/transparent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="10dp"
+            app:tabGravity="start"
+            app:tabIndicatorColor="?attr/colorPrimary"
+            app:tabIndicatorFullWidth="false"
+            app:tabIndicatorHeight="2dp"
+            app:tabMinWidth="0dp"
+            app:tabMode="scrollable"
+            app:tabPaddingEnd="10dp"
+            app:tabPaddingStart="10dp"
+            app:tabSelectedTextColor="?attr/colorOnSurface"
+            app:tabTextAppearance="@style/TextAppearance.App.Tab"
+            app:tabTextColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 
     <!-- Feed Content -->
     <FrameLayout
@@ -80,7 +92,6 @@
                 android:layout_height="match_parent"
                 android:background="?attr/colorSurface"
                 android:clipToPadding="false"
-                android:paddingTop="4dp"
                 android:paddingBottom="12dp"
                 android:scrollbars="vertical"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"

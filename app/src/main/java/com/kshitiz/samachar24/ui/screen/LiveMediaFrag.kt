@@ -218,7 +218,7 @@ class LiveMediaFrag : Fragment() {
                         val bgColor = if (isActive) {
                             com.google.android.material.color.MaterialColors.getColor(
                                 binding.btnSleepTimer,
-                                com.google.android.material.R.attr.colorPrimaryContainer
+                                com.google.android.material.R.attr.colorSecondaryContainer
                             )
                         } else {
                             android.graphics.Color.TRANSPARENT
@@ -226,12 +226,12 @@ class LiveMediaFrag : Fragment() {
                         val fgColor = if (isActive) {
                             com.google.android.material.color.MaterialColors.getColor(
                                 binding.btnSleepTimer,
-                                com.google.android.material.R.attr.colorOnPrimaryContainer
+                                com.google.android.material.R.attr.colorOnSecondaryContainer
                             )
                         } else {
                             com.google.android.material.color.MaterialColors.getColor(
                                 binding.btnSleepTimer,
-                                androidx.appcompat.R.attr.colorPrimary
+                                com.google.android.material.R.attr.colorOnSurfaceVariant
                             )
                         }
                         binding.btnSleepTimer.backgroundTintList =

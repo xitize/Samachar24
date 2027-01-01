@@ -43,18 +43,6 @@ object TextUtils {
         }
     }
 
-    fun localizedCategory(category: String, useNepali: Boolean): String {
-        if (!useNepali) return category
-        return when (category) {
-            "Business" -> "अर्थ"
-            "Sports" -> "खेलकुद"
-            "Tech" -> "प्रविधि"
-            "Health" -> "स्वास्थ्य"
-            "English" -> "English"
-            else -> ""
-        }
-    }
-
     fun createMonogramDrawable(sourceName: String?): Drawable {
         val safeName = sourceName?.trim().orEmpty().ifEmpty { "S" }
         val letter = safeName.first().uppercaseChar().toString()

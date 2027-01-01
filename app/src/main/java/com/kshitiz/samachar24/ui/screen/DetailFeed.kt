@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.method.LinkMovementMethod
 import android.util.TypedValue
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.browser.customtabs.CustomTabsIntent
@@ -13,7 +14,9 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -23,9 +26,11 @@ import com.google.android.material.divider.MaterialDivider
 import com.google.android.material.snackbar.Snackbar
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.data.repository.ArticleExtractor
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.databinding.ActivityDetailBinding
 import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
+import com.kshitiz.samachar24.ui.adapter.hideOnFailListener
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.service.ArticleTtsManager
@@ -41,6 +46,9 @@ class DetailFeed : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NEWS_ID = "NEWS_ID"
+
+        /** The photo the list showed, which may come from another outlet covering the same story */
+        const val EXTRA_IMAGE_URL = "IMAGE_URL"
     }
 
     @Inject
@@ -79,9 +87,22 @@ class DetailFeed : AppCompatActivity() {
             insets
         }
         setupToolbar()
+        setupArticleBar()
         setupReadingProgress()
         observeTtsState()
         loadNewsItem()
+    }
+
+    private fun setupArticleBar() {
+        binding.btnListen.setOnClickListener { toggleListen() }
+        binding.btnTextSize.setOnClickListener { showReaderFontDialog() }
+        binding.btnOtherSources.setOnClickListener {
+            binding.detailScrollView.smoothScrollTo(0, binding.alsoCoveredSection.top)
+        }
+    }
+
+    private fun showMessage(@StringRes message: Int, duration: Int = Snackbar.LENGTH_SHORT) {
+        Snackbar.make(binding.root, message, duration).setAnchorView(binding.articleBar).show()
     }
 
     private fun setupReadingProgress() {
@@ -138,16 +159,10 @@ class DetailFeed : AppCompatActivity() {
     private fun applyReaderTypography(sizeSp: Float, fontStyle: String) {
         binding.contentDetail.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
         val useSerif = fontStyle == SharedPrefManager.FONT_STYLE_SERIF
-        val bodyFont = ResourcesCompat.getFont(
+        ResourcesCompat.getFont(
             this,
             if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_regular
-        )
-        val titleFont = ResourcesCompat.getFont(
-            this,
-            if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_semibold
-        )
-        if (bodyFont != null) binding.contentDetail.typeface = bodyFont
-        if (titleFont != null) binding.tvTitle.typeface = titleFont
+        )?.let { binding.contentDetail.typeface = it }
     }
 
     private fun observeTtsState() {
@@ -155,7 +170,7 @@ class DetailFeed : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     articleTtsManager.failures.collect {
-                        Snackbar.make(binding.root, R.string.article_listen_unavailable, Snackbar.LENGTH_LONG).show()
+                        showMessage(R.string.article_listen_unavailable, Snackbar.LENGTH_LONG)
                     }
                 }
                 articleTtsManager.isSpeaking.collect { speaking ->
@@ -189,7 +204,7 @@ class DetailFeed : AppCompatActivity() {
                 loadRelatedSources(newsItem)
                 loadMoreFromSource(newsItem)
             } else {
-                Snackbar.make(binding.root, R.string.article_not_found, Snackbar.LENGTH_SHORT).show()
+                showMessage(R.string.article_not_found)
             }
         }
     }
@@ -204,26 +219,32 @@ class DetailFeed : AppCompatActivity() {
                 .orEmpty()
             val bodyForEstimate = newsItem.fullContent ?: newsItem.rssItem?.content ?: newsItem.rssItem?.description.orEmpty()
             val readTime = TextUtils.estimateReadingTime(bodyForEstimate, isNepali)
-            dateDetail.text = listOf(relTime, readTime).filter { it.isNotBlank() }.joinToString(" · ").let {
-                if (it.isNotBlank()) "· $it" else ""
+            articleMeta.text = listOf(newsItem.source, newsItem.rssItem?.author, relTime, readTime)
+                .filterNot { it.isNullOrBlank() }
+                .distinct()
+                .joinToString(" · ")
+            listenSubtitle.text = readTime
+            val imageUrl = listOf(newsItem.rssItem?.image, newsItem.imageUrl, intent.getStringExtra(EXTRA_IMAGE_URL))
+                .firstOrNull { !it.isNullOrBlank() }
+            detailImageView.isVisible = imageUrl != null
+            if (imageUrl != null) {
+                Glide.with(this@DetailFeed)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.ic_img_placeholder)
+                    .listener(hideOnFailListener(detailImageView))
+                    .into(detailImageView)
             }
-            Glide.with(this@DetailFeed)
-                .load(newsItem.rssItem?.image)
-                .placeholder(R.drawable.ic_img_placeholder)
-                .error(Glide.with(this@DetailFeed).load(newsItem.sourceImg))
-                .into(detailImageView)
 
             val initialFallbackText = buildRichFallbackText(newsItem)
             contentDetail.text = initialFallbackText
             applyReaderTypography(newsRepository.getArticleFontSize(), newsRepository.getReadingFont())
             contentDetail.movementMethod = LinkMovementMethod.getInstance()
-            authorTv.text = newsItem.rssItem?.author?.takeIf { it.isNotBlank() } ?: newsItem.source
 
             btnReadFull.isVisible = !newsItem.rssItem?.link.isNullOrBlank()
             btnReadFull.setOnClickListener { openCurrentArticleInReader() }
 
             // Use cached full article text if present, otherwise show shimmer and fetch in background
-            val preCachedFullText = newsItem.fullContent
+            val preCachedFullText = newsItem.fullContent?.let(ArticleExtractor::removeBoilerplate)
             if (!preCachedFullText.isNullOrBlank()) {
                 fullArticleText = preCachedFullText
                 contentDetail.text = preCachedFullText
@@ -298,16 +319,6 @@ class DetailFeed : AppCompatActivity() {
         }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.menu_detail_listen -> {
-                    toggleListen()
-                    true
-                }
-
-                R.id.menu_detail_font -> {
-                    showReaderFontDialog()
-                    true
-                }
-
                 R.id.menu_detail_bookmark -> {
                     toggleBookmark()
                     true
@@ -342,12 +353,12 @@ class DetailFeed : AppCompatActivity() {
         checkNotificationPermission()
 
         val titleText = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).toString().trim()
-        val bodyText = fullArticleText ?: TextUtils.parseHtml(
-            (item.rssItem?.content ?: item.rssItem?.description).orEmpty()
-        ).toString().trim()
+        val bodyText = fullArticleText ?: ArticleExtractor.removeFeedFooter(
+            TextUtils.parseHtml((item.rssItem?.content ?: item.rssItem?.description).orEmpty()).toString().trim()
+        )
 
         if (bodyText.isBlank() && titleText.isBlank()) {
-            Snackbar.make(binding.root, R.string.article_no_text, Snackbar.LENGTH_SHORT).show()
+            showMessage(R.string.article_no_text)
             return
         }
 
@@ -359,18 +370,23 @@ class DetailFeed : AppCompatActivity() {
             content = bodyText
         )
         if (!started) {
-            Snackbar.make(binding.root, R.string.article_listen_unavailable, Snackbar.LENGTH_LONG).show()
+            showMessage(R.string.article_listen_unavailable, Snackbar.LENGTH_LONG)
             return
         }
         updateListenIcon(true)
-        Snackbar.make(binding.root, R.string.article_playing, Snackbar.LENGTH_SHORT).show()
+        showMessage(R.string.article_playing)
     }
 
     private fun updateListenIcon(isSpeaking: Boolean = articleTtsManager.isSpeaking.value) {
-        val listenItem = binding.toolbar.menu.findItem(R.id.menu_detail_listen) ?: return
-        listenItem.setIcon(if (isSpeaking) R.drawable.ic_stop else R.drawable.ic_volume_up)
-        listenItem.title = getString(
-            if (isSpeaking) R.string.article_stop_listening else R.string.article_listen
+        binding.listenIcon.setImageResource(if (isSpeaking) R.drawable.ic_stop else R.drawable.ic_volume_up)
+        binding.listenTitle.setText(
+            if (isSpeaking) R.string.article_listening else R.string.article_listen_title
+        )
+        ViewCompat.replaceAccessibilityAction(
+            binding.btnListen,
+            AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+            getString(if (isSpeaking) R.string.article_stop_listening else R.string.article_listen),
+            null
         )
     }
 
@@ -380,7 +396,7 @@ class DetailFeed : AppCompatActivity() {
             val saved = newsRepository.toggleBookmark(newsId)
             updateBookmarkIcon(saved)
             val message = if (saved) R.string.article_saved else R.string.article_unsaved
-            Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+            showMessage(message)
         }
     }
 
@@ -415,7 +431,7 @@ class DetailFeed : AppCompatActivity() {
             runCatching {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
             }.onFailure {
-                Snackbar.make(binding.root, R.string.no_browser, Snackbar.LENGTH_SHORT).show()
+                showMessage(R.string.no_browser)
             }
         }
     }
@@ -428,10 +444,14 @@ class DetailFeed : AppCompatActivity() {
                 return@launch
             }
             binding.alsoCoveredSection.isVisible = true
+            binding.btnOtherSources.isVisible = true
+            binding.btnOtherSources.text =
+                resources.getQuantityString(R.plurals.more_sources, related.size, related.size)
             val container = binding.alsoCoveredContainer
             container.removeAllViews()
             related.forEachIndexed { index, item ->
                 val rowBinding = ItemRelatedSourceBinding.inflate(layoutInflater, container, false)
+                rowBinding.root.updatePadding(left = 0, right = 0)
                 rowBinding.relatedSourceName.text = item.source.orEmpty()
                 val relTime = item.rssItem?.pubDate
                     ?.takeIf { it.isNotBlank() }
@@ -443,8 +463,8 @@ class DetailFeed : AppCompatActivity() {
 
                 Glide.with(this@DetailFeed)
                     .load(item.sourceImg)
-                    .placeholder(R.drawable.ic_news)
-                    .error(R.drawable.ic_news)
+                    .placeholder(TextUtils.createMonogramDrawable(item.source))
+                    .error(TextUtils.createMonogramDrawable(item.source))
                     .into(rowBinding.relatedSourceLogo)
 
                 rowBinding.root.setOnClickListener {
@@ -456,10 +476,7 @@ class DetailFeed : AppCompatActivity() {
 
                 container.addView(rowBinding.root)
                 if (index < related.lastIndex) {
-                    container.addView(MaterialDivider(this@DetailFeed).apply {
-                        dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
-                        dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
-                    })
+                    container.addView(MaterialDivider(this@DetailFeed))
                 }
             }
         }
@@ -482,6 +499,7 @@ class DetailFeed : AppCompatActivity() {
             val isNepali = FeedsUrl.languageForSource(sourceName) == com.kshitiz.samachar24.usecase.FeedItem.LANG_NP
             items.forEachIndexed { index, item ->
                 val rowBinding = ItemRelatedSourceBinding.inflate(layoutInflater, container, false)
+                rowBinding.root.updatePadding(left = 0, right = 0)
                 rowBinding.relatedSourceName.text = sourceName
                 val relTime = item.rssItem?.pubDate
                     ?.takeIf { it.isNotBlank() }
@@ -507,10 +525,7 @@ class DetailFeed : AppCompatActivity() {
 
                 container.addView(rowBinding.root)
                 if (index < items.lastIndex) {
-                    container.addView(MaterialDivider(this@DetailFeed).apply {
-                        dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
-                        dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
-                    })
+                    container.addView(MaterialDivider(this@DetailFeed))
                 }
             }
         }
@@ -520,7 +535,7 @@ class DetailFeed : AppCompatActivity() {
         val rawContent = newsItem.rssItem?.content?.takeIf { it.isNotBlank() }
             ?: newsItem.rssItem?.description?.takeIf { it.isNotBlank() }
             .orEmpty()
-        val parsed = TextUtils.parseHtml(rawContent).toString().trim()
+        val parsed = ArticleExtractor.removeFeedFooter(TextUtils.parseHtml(rawContent).toString().trim())
         if (parsed.isBlank()) return getString(R.string.article_no_preview)
         if (parsed.contains("\n\n")) return parsed
 

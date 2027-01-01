@@ -12,7 +12,6 @@ import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.databinding.BottomSheetPradeshPickerBinding
 import com.kshitiz.samachar24.databinding.ItemPradeshOptionBinding
 import com.kshitiz.samachar24.util.Pradesh
-import androidx.appcompat.R as AppCompatR
 import com.google.android.material.R as MaterialR
 
 @get:StringRes
@@ -78,16 +77,16 @@ object PradeshPickerSheet {
             MaterialColors.getColor(row.cardPradesh, if (isSelected) selected else normal)
 
         val badgeBg = ColorStateList.valueOf(
-            color(AppCompatR.attr.colorPrimary, MaterialR.attr.colorSurfaceContainerHighest)
+            color(MaterialR.attr.colorSecondary, MaterialR.attr.colorSurfaceContainerHighest)
         )
-        val badgeFg = color(MaterialR.attr.colorOnPrimary, MaterialR.attr.colorOnSurfaceVariant)
+        val badgeFg = color(MaterialR.attr.colorOnSecondary, MaterialR.attr.colorOnSurfaceVariant)
         val density = context.resources.displayMetrics.density
 
         row.cardPradesh.setCardBackgroundColor(
-            color(MaterialR.attr.colorPrimaryContainer, MaterialR.attr.colorSurfaceContainerLow)
+            color(MaterialR.attr.colorSecondaryContainer, MaterialR.attr.colorSurfaceContainerLow)
         )
         row.cardPradesh.strokeColor =
-            color(AppCompatR.attr.colorPrimary, MaterialR.attr.colorOutlineVariant)
+            color(MaterialR.attr.colorSecondary, MaterialR.attr.colorOutlineVariant)
         row.cardPradesh.strokeWidth = ((if (isSelected) 1.6f else 0.8f) * density).toInt()
         row.txtPradeshBadge.backgroundTintList = badgeBg
         row.txtPradeshBadge.setTextColor(badgeFg)

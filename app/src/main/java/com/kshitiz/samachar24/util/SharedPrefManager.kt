@@ -248,7 +248,7 @@ class SharedPrefManager(context: Context) {
 
     // Dynamic Color (Material You)
     fun isDynamicColorEnabled(): Boolean =
-        sharedPreferences.getBoolean(KEY_DYNAMIC_COLOR, true)
+        sharedPreferences.getBoolean(KEY_DYNAMIC_COLOR, false)
 
     fun setDynamicColorEnabled(enabled: Boolean) {
         sharedPreferences.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }

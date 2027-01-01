@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
                 android:textColor="#FFFFFF"
                 tools:text="Capital TV HD" />
 
@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="#CCFFFFFF"
                 tools:text="Live News &amp; Current Affairs" />
 
@@ -116,7 +116,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/stream_unavailable"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
             android:textColor="#FFFFFF" />
 
         <com.google.android.material.button.MaterialButton

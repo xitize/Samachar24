@@ -12,4 +12,22 @@
 
     <!-- Behind white text, so it is the same in dark mode -->
     <color name="badge_background">#C8102E</color>
+
+    <!-- Warm paper and ink -->
+    <color name="paper_surface">#FAF8F3</color>
+    <color name="paper_on_surface">#1F1D1A</color>
+    <color name="paper_on_surface_variant">#6B655D</color>
+    <color name="paper_outline">#8C857B</color>
+    <color name="paper_outline_variant">#E6E1D6</color>
+    <color name="paper_lowest">#FFFFFF</color>
+    <color name="paper_low">#F7F4ED</color>
+    <color name="paper_container">#F3EFE7</color>
+    <color name="paper_high">#F0ECE3</color>
+    <color name="paper_highest">#E9E4D9</color>
+    <color name="paper_inverse">#33302C</color>
+    <color name="paper_inverse_on">#F5F1E9</color>
+    <color name="paper_tertiary">#705D3B</color>
+    <color name="paper_on_tertiary">#FFFFFF</color>
+    <color name="paper_tertiary_container">#F0E4CC</color>
+    <color name="paper_on_tertiary_container">#271A02</color>
 </resources>

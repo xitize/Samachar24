@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="20dp"
         android:paddingVertical="8dp"
         android:scrollbars="none">
 
@@ -23,7 +23,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_all"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.App.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -31,7 +31,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_radio"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.App.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/live_fm_radio"
@@ -39,7 +39,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_tv"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.App.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/live_tv"
@@ -67,7 +67,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="20dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="4dp">
 
@@ -76,7 +76,7 @@
                     android:layout_height="20dp"
                     android:contentDescription="@string/live_fm_radio"
                     android:src="@drawable/ic_radio"
-                    app:tint="?attr/colorPrimary" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
 
                 <TextView
                     android:layout_width="0dp"
@@ -84,7 +84,7 @@
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:text="@string/live_fm_stations"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textColor="?attr/colorOnSurface" />
 
                 <com.google.android.material.button.MaterialButton
@@ -96,9 +96,11 @@
                     android:insetBottom="0dp"
                     android:paddingHorizontal="6dp"
                     android:text="@string/action_add"
-                    android:textSize="12sp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp"
                     app:icon="@drawable/ic_add"
-                    app:iconSize="16dp" />
+                    app:iconSize="16dp"
+                    app:iconTint="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_sleep_timer"
@@ -109,9 +111,11 @@
                     android:insetBottom="0dp"
                     android:paddingHorizontal="6dp"
                     android:text="@string/sleep_short"
-                    android:textSize="12sp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp"
                     app:icon="@drawable/ic_timer"
-                    app:iconSize="16dp" />
+                    app:iconSize="16dp"
+                    app:iconTint="?attr/colorOnSurfaceVariant" />
 
             </LinearLayout>
 
@@ -129,7 +133,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="20dp"
                 android:paddingTop="16dp"
                 android:paddingBottom="4dp">
 
@@ -138,14 +142,14 @@
                     android:layout_height="20dp"
                     android:contentDescription="@string/live_tv"
                     android:src="@drawable/ic_tv"
-                    app:tint="?attr/colorPrimary" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="@string/live_tv_channels"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textColor="?attr/colorOnSurface" />
 
             </LinearLayout>
