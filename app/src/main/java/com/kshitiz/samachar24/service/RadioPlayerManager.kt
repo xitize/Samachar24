@@ -75,6 +75,9 @@ class RadioPlayerManager @Inject constructor(
     /** Called when play or pause is pressed during an article, e.g. from the lock screen. */
     var onArticlePlayWhenReadyChanged: ((Boolean) -> Unit)? = null
 
+    /** Called when a station or channel starts, or all audio stops. Speech bypasses ExoPlayer, so it must end itself. */
+    var onArticleReplaced: (() -> Unit)? = null
+
     private val timerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var sleepTimerJob: Job? = null
 
@@ -151,6 +154,7 @@ class RadioPlayerManager @Inject constructor(
     }
 
     fun play(source: LiveMediaSource) {
+        onArticleReplaced?.invoke()
         ensureServiceStarted()
         _currentSource.value = source
         _playbackState.value = PlaybackState.Buffering(source)
@@ -288,6 +292,7 @@ class RadioPlayerManager @Inject constructor(
     }
 
     fun stop() {
+        onArticleReplaced?.invoke()
         cancelSleepTimer()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()

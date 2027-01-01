@@ -57,6 +57,7 @@ class ArticleTtsManager @Inject constructor(
         radioPlayerManager.onArticlePlayWhenReadyChanged = { play ->
             if (play != _isSpeaking.value) togglePlayPause()
         }
+        radioPlayerManager.onArticleReplaced = ::endSpeech
     }
 
     private fun onEngineStarted(status: Int) {
@@ -159,12 +160,16 @@ class ArticleTtsManager @Inject constructor(
     }
 
     fun stop() {
+        endSpeech()
+        radioPlayerManager.clearArticleAudioState()
+    }
+
+    private fun endSpeech() {
         session++
         tts.stop()
         chunks = emptyList()
         currentChunk = 0
         _isSpeaking.value = false
         _currentArticleSource.value = null
-        radioPlayerManager.clearArticleAudioState()
     }
 }
