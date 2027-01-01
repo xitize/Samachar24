@@ -114,3 +114,18 @@ Accepted & Implemented.
 
 ### Status
 Accepted & Implemented.
+
+---
+
+## ADR 009: Bookmarks in Room
+
+### Context
+Bookmark IDs lived in SharedPreferences while the articles lived in Room. Clearing the cache, a destructive schema change, or the 250-item feed limit could each make a saved article disappear.
+
+### Decision
+1. Added a `bookmarks` table (schema v4). Cleanup queries exclude bookmarked articles, and the Saved screen has its own query.
+2. Bookmark IDs from older versions are imported once by `NewsRepository`, before any cleanup runs.
+3. Destructive migration is now limited to schemas 1 and 2. Later versions need a real migration.
+
+### Status
+Accepted & Implemented.

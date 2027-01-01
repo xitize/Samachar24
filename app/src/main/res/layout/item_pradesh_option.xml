@@ -83,9 +83,9 @@
             android:id="@+id/img_selected_check"
             android:layout_width="22dp"
             android:layout_height="22dp"
-            android:contentDescription="Selected"
+            android:contentDescription="@string/selected"
             android:src="@drawable/ic_check_circle"
             android:visibility="invisible"
-            app:tint="?attr/colorPrimary" />
+            app:tint="?attr/colorSecondary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

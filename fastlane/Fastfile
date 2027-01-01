@@ -1,0 +1,124 @@
+# Google Play automation. How to use it: docs/play-store.md
+#
+# Rules these lanes keep:
+# - Nothing is released to the public. Production builds are left as drafts to release in Play Console.
+# - The Google Play key lives outside the repo.
+# - Builds are only uploaded from a clean git checkout.
+# - dry_run:true has Google Play check everything, then discards it.
+
+opt_out_usage
+skip_docs
+
+ROOT = File.expand_path("..", __dir__)
+PLAY_KEY = File.expand_path(ENV["SAMACHAR_PLAY_KEY"] || "~/.samachar24/play-service-account.json")
+LISTING = File.join(ROOT, "fastlane/metadata/android")
+BUNDLE = File.join(ROOT, "app/build/outputs/bundle/release/app-release.aab")
+PACKAGE = "com.kshitiz.samachar24"
+TRACKS = %w[internal alpha beta production].freeze
+TEXT_LIMITS = { "title" => 30, "short_description" => 80, "full_description" => 4000 }.freeze
+NOTES_LIMIT = 500
+REVIEW_BY_HAND = "Changes cannot be sent for review automatically"
+
+def play_key
+  UI.user_error!("Missing Google Play key: #{PLAY_KEY}. See docs/play-store.md") unless File.file?(PLAY_KEY)
+  if File.stat(PLAY_KEY).mode & 0o077 != 0
+    UI.user_error!("Other users can read the Google Play key. Run: chmod 600 #{PLAY_KEY}")
+  end
+  PLAY_KEY
+end
+
+def app_version
+  text = File.read(File.join(ROOT, "app/build.gradle"))
+  { code: Integer(text[/^\s*versionCode (\d+)/, 1]), name: text[/^\s*versionName "([^"]+)"/, 1] }
+end
+
+def uploaded_codes
+  TRACKS.to_h { |track| [track, google_play_track_version_codes(package_name: PACKAGE, json_key: play_key, track: track)] }
+end
+
+def check_text(path, limit)
+  return "#{path} is missing" unless File.file?(path)
+  length = File.read(path, encoding: "UTF-8").strip.length
+  return "#{path} is empty" if length.zero?
+  "#{path} has #{length} characters; the limit is #{limit}" if length > limit
+end
+
+def check_listing!
+  problems = Dir.glob("#{LISTING}/*/").flat_map do |language|
+    TEXT_LIMITS.map { |name, limit| check_text(File.join(language, "#{name}.txt"), limit) } +
+      Dir.glob("#{language}changelogs/*.txt").map { |notes| check_text(notes, NOTES_LIMIT) }
+  end.compact
+  UI.user_error!("Listing problems:\n- #{problems.join("\n- ")}") unless problems.empty?
+  UI.success("Listing text is within Google Play's limits")
+end
+
+def confirm!(question)
+  UI.user_error!("Run this yourself in a terminal; it needs a yes") unless UI.interactive?
+  UI.user_error!("Stopped") unless UI.confirm(question)
+end
+
+# A real upload handles REVIEW_BY_HAND itself, but a dry run stops with it as an error.
+def upload(dry_run, **options)
+  upload_to_play_store(package_name: PACKAGE, json_key: play_key, metadata_path: LISTING, validate_only: dry_run, **options)
+rescue StandardError => e
+  raise unless dry_run && e.message.include?(REVIEW_BY_HAND)
+  UI.success("Google Play took the upload. After a real one, send it for review in Play Console")
+end
+
+def ship(track, status, dry_run)
+  ensure_git_status_clean unless dry_run
+  check_listing!
+  version = app_version
+  notes = File.join(LISTING, "en-US/changelogs/#{version[:code]}.txt")
+  UI.user_error!("Write the release notes first: #{notes}") unless File.file?(notes)
+  highest = uploaded_codes.values.flatten.max
+  if highest && highest >= version[:code]
+    UI.user_error!("Build #{version[:code]} is not above #{highest}, already on Google Play. Raise versionCode")
+  end
+  build
+  upload(
+    dry_run, track: track, release_status: status, aab: BUNDLE,
+    version_name: "#{version[:name]} (#{version[:code]})",
+    skip_upload_apk: true, skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true
+  )
+end
+
+default_platform(:android)
+
+platform :android do
+  desc "Check the listing text; no key needed"
+  lane(:check) { check_listing! }
+
+  desc "Show which builds are on Google Play; changes nothing"
+  lane :status do
+    uploaded_codes.each { |track, codes| UI.message("#{track}: #{codes.empty? ? 'no builds' : codes.join(', ')}") }
+  end
+
+  desc "Run the tests and build the signed release bundle; no key needed"
+  lane :build do
+    unless File.file?(File.join(ROOT, "keystore.properties"))
+      UI.user_error!("keystore.properties is missing, so the bundle would be unsigned")
+    end
+    gradle(project_dir: ROOT, tasks: ["testDebugUnitTest", "lintDebug", "bundleRelease"])
+    sh(File.join(ROOT, "scripts/check-release-models.sh"))
+  end
+
+  desc "Upload the listing text and images. Option: dry_run:true"
+  lane :listing do |options|
+    check_listing!
+    dry_run = options[:dry_run] ? true : false
+    unless dry_run
+      confirm!("This replaces the listing in Play Console, where you then send it for review. Upload?")
+    end
+    upload(
+      dry_run,
+      skip_upload_apk: true, skip_upload_aab: true, skip_upload_changelogs: true, sync_image_upload: true
+    )
+  end
+
+  desc "Build and upload to internal testing. Option: dry_run:true"
+  lane(:beta) { |options| ship("internal", "completed", options[:dry_run] ? true : false) }
+
+  desc "Build and upload to production as a DRAFT. You release it in Play Console. Option: dry_run:true"
+  lane(:release) { |options| ship("production", "draft", options[:dry_run] ? true : false) }
+end

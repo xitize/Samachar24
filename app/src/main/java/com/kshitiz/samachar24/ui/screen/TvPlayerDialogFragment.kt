@@ -94,7 +94,7 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
                     } else if (state is PlaybackState.Error && state.source.id == source.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = true
-                        binding.txtTvError.text = "Unable to play ${source.title}.\n${state.message}"
+                        binding.txtTvError.text = getString(R.string.stream_play_error, source.title, state.message)
                     } else if (state is PlaybackState.Playing && state.source.id == source.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = false

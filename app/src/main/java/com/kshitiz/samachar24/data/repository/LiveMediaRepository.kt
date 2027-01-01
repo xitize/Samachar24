@@ -6,8 +6,11 @@ import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.util.SharedPrefManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
+import java.net.ProtocolException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,7 +21,9 @@ class LiveMediaRepository @Inject constructor(
 ) {
     companion object {
         const val REMOTE_CATALOG_URL =
-            "https://raw.githubusercontent.com/xitize/Samachar24New/master/live_media_catalog.json"
+            "https://raw.githubusercontent.com/xitize/Samachar24/master/live_media_catalog.json"
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val HTTP_UNAVAILABLE = 503
     }
 
     private data class CatalogPayload(
@@ -118,17 +123,32 @@ class LiveMediaRepository @Inject constructor(
         return customTv + builtin
     }
 
-    suspend fun verifyStreamHealth(url: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val req = Request.Builder()
+    /**
+     * Opens the stream as a player would, since many radio servers refuse HEAD requests.
+     *
+     * @return whether the stream is available, or null if the server's answer doesn't say.
+     */
+    suspend fun verifyStreamHealth(url: String): Boolean? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
                 .url(url)
-                .head()
                 .header("User-Agent", "Mozilla/5.0")
+                .cacheControl(CacheControl.Builder().noStore().build())
                 .build()
-            okHttpClient.newCall(req).execute().use { res ->
-                res.isSuccessful || res.code in 200..399
+            okHttpClient.newCall(request).execute().use { response ->
+                when {
+                    response.isSuccessful -> true
+                    response.code == HTTP_TOO_MANY_REQUESTS || response.code == HTTP_UNAVAILABLE -> null // busy
+                    else -> false
+                }
             }
-        }.getOrDefault(false)
+        } catch (_: ProtocolException) {
+            null // old Shoutcast servers answer "ICY 200 OK", which the player understands but OkHttp doesn't
+        } catch (_: IOException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false // not a valid address
+        }
     }
 
     private val builtinRadioStations = listOf(

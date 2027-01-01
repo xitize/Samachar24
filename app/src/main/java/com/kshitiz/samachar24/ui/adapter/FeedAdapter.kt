@@ -3,6 +3,7 @@ package com.kshitiz.samachar24.ui.adapter
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -15,6 +16,7 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.data.repository.ArticleExtractor
 import com.kshitiz.samachar24.databinding.ItemFeedBinding
 import com.kshitiz.samachar24.databinding.ItemFeedHeroBinding
 import com.kshitiz.samachar24.ui.model.StoryCluster
@@ -48,13 +50,7 @@ class FeedAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        val lead = getItem(0).lead
-        val hasImage = !lead.rssItem?.image.isNullOrBlank() || lead.imageUrl.isNotBlank()
-        return if (position == 0 && hasImage) {
-            VIEW_TYPE_HERO
-        } else {
-            VIEW_TYPE_COMPACT
-        }
+        return if (getItem(position).isWide) VIEW_TYPE_HERO else VIEW_TYPE_COMPACT
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -88,12 +84,18 @@ class FeedAdapter(
         }
     }
 
-    private fun formatMoreLabel(extraCount: Int): String {
-        val base = if (extraCount == 1) "+1 more source" else "+$extraCount more sources"
-        return if (extraCount >= 3) "Trending · $base" else base
+    private fun bindMoreSources(view: TextView, cluster: StoryCluster) {
+        val count = cluster.extraSourceCount
+        view.isVisible = count > 0
+        if (count > 0) {
+            view.text = view.resources.getQuantityString(R.plurals.more_sources, count, count)
+            view.setOnClickListener { onMoreSourcesClicked(cluster) }
+        } else {
+            view.setOnClickListener(null)
+        }
     }
 
-    private fun buildMetaSuffix(
+    private fun buildMeta(
         source: String?,
         pubDate: String?,
         hasOfflineCopy: Boolean
@@ -103,20 +105,18 @@ class FeedAdapter(
             ?.takeIf { it.isNotBlank() }
             ?.let { DateTimeUtils.getRelativeTime(it, useNepali = isNepali) }
             .orEmpty()
-        val categoryLabel = TextUtils.localizedCategory(FeedsUrl.categoryForSource(source), isNepali)
-        val parts = buildList {
-            if (categoryLabel.isNotBlank() && categoryLabel != "General") add(categoryLabel)
+        return buildList {
+            if (!source.isNullOrBlank()) add(source)
             if (relTime.isNotBlank()) add(relTime)
             if (hasOfflineCopy) add(if (isNepali) "अफलाइन" else "Offline")
-        }
-        return if (parts.isNotEmpty()) "· ${parts.joinToString(" · ")}" else ""
+        }.joinToString(" · ")
     }
 
     private fun extractSummary(item: NewsItem): String {
         val raw = item.rssItem?.description?.takeIf { it.isNotBlank() }
             ?: item.rssItem?.content?.takeIf { it.isNotBlank() }
             ?: return ""
-        return TextUtils.parseHtml(raw).toString().replace(Regex("\\s+"), " ").trim()
+        return ArticleExtractor.removeFeedFooter(TextUtils.parseHtml(raw).toString().replace(Regex("\\s+"), " ").trim())
     }
 
     inner class HeroViewHolder(private val binding: ItemFeedHeroBinding) :
@@ -127,65 +127,26 @@ class FeedAdapter(
                 val rssItem = item.rssItem
                 title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
                 title.alpha = if (isRead) 0.6f else 1f
-                source.text = item.source.orEmpty()
-                date.text = buildMetaSuffix(item.source, rssItem?.pubDate, !item.fullContent.isNullOrBlank())
+                date.text = buildMeta(item.source, rssItem?.pubDate, !item.fullContent.isNullOrBlank())
 
                 val excerpt = extractSummary(item)
                 summary.isVisible = excerpt.isNotBlank()
                 summary.text = excerpt
 
-                val extraCount = cluster.extraSourceCount
-                tvMoreSources.isVisible = extraCount > 0
-                if (extraCount > 0) {
-                    tvMoreSources.text = "${formatMoreLabel(extraCount)} ›"
-                    tvMoreSources.setOnClickListener { onMoreSourcesClicked(cluster) }
-                } else {
-                    tvMoreSources.setOnClickListener(null)
-                }
+                bindMoreSources(tvMoreSources, cluster)
 
-                val monogram = TextUtils.createMonogramDrawable(item.source)
-                Glide.with(root.context)
-                    .load(item.sourceImg)
-                    .placeholder(monogram)
-                    .error(monogram)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .into(sourceLogo)
-
-                val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
-                    ?: item.imageUrl.takeIf { it.isNotBlank() }
-                heroImageContainer.isVisible = imageUrl != null
+                val imageUrl = item.picture
+                imageView.isVisible = imageUrl != null
                 if (imageUrl != null) {
                     Glide.with(root.context)
                         .load(imageUrl)
                         .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .listener(hideOnFailListener(heroImageContainer))
+                        .listener(hideOnFailListener(imageView))
                         .into(imageView)
                 } else {
                     Glide.with(root.context).clear(imageView)
                 }
             }
-        }
-    }
-
-    private fun hideOnFailListener(view: android.view.View): RequestListener<Drawable> {
-        return object : RequestListener<Drawable> {
-            override fun onLoadFailed(
-                e: GlideException?,
-                model: Any?,
-                target: Target<Drawable>,
-                isFirstResource: Boolean
-            ): Boolean {
-                view.isVisible = false
-                return true
-            }
-
-            override fun onResourceReady(
-                resource: Drawable,
-                model: Any,
-                target: Target<Drawable>?,
-                dataSource: DataSource,
-                isFirstResource: Boolean
-            ): Boolean = false
         }
     }
 
@@ -197,28 +158,11 @@ class FeedAdapter(
                 val rssItem = item.rssItem
                 title.text = TextUtils.parseHtml(rssItem?.title.orEmpty()).trim()
                 title.alpha = if (isRead) 0.58f else 1f
-                source.text = item.source.orEmpty()
-                date.text = buildMetaSuffix(item.source, rssItem?.pubDate, !item.fullContent.isNullOrBlank())
+                date.text = buildMeta(item.source, rssItem?.pubDate, !item.fullContent.isNullOrBlank())
 
-                val extraCount = cluster.extraSourceCount
-                tvMoreSources.isVisible = extraCount > 0
-                if (extraCount > 0) {
-                    tvMoreSources.text = "${formatMoreLabel(extraCount)} ›"
-                    tvMoreSources.setOnClickListener { onMoreSourcesClicked(cluster) }
-                } else {
-                    tvMoreSources.setOnClickListener(null)
-                }
+                bindMoreSources(tvMoreSources, cluster)
 
-                val monogram = TextUtils.createMonogramDrawable(item.source)
-                Glide.with(root.context)
-                    .load(item.sourceImg)
-                    .placeholder(monogram)
-                    .error(monogram)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .into(sourceLogo)
-
-                val imageUrl = rssItem?.image?.takeIf { it.isNotBlank() }
-                    ?: item.imageUrl.takeIf { it.isNotBlank() }
+                val imageUrl = item.picture
                 imageView.isVisible = imageUrl != null
                 summary.isVisible = imageUrl == null && extractSummary(item).isNotBlank()
                 if (imageUrl == null) {
@@ -235,5 +179,28 @@ class FeedAdapter(
                 }
             }
         }
+    }
+}
+
+/** Hides the image view when its picture cannot be loaded. */
+internal fun hideOnFailListener(view: android.view.View): RequestListener<Drawable> {
+    return object : RequestListener<Drawable> {
+        override fun onLoadFailed(
+            e: GlideException?,
+            model: Any?,
+            target: Target<Drawable>,
+            isFirstResource: Boolean
+        ): Boolean {
+            view.isVisible = false
+            return true
+        }
+
+        override fun onResourceReady(
+            resource: Drawable,
+            model: Any,
+            target: Target<Drawable>?,
+            dataSource: DataSource,
+            isFirstResource: Boolean
+        ): Boolean = false
     }
 }

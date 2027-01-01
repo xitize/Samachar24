@@ -23,7 +23,9 @@ class SharedPrefManager(context: Context) {
         private const val KEY_FONT_SIZE = "article_font_size"
         private const val KEY_READING_FONT = "reading_font_style"
         private const val KEY_REFRESH_INTERVAL_MINUTES = "refresh_interval_minutes"
+        private const val KEY_SCHEDULED_SYNC_MINUTES = "scheduled_sync_minutes"
         private const val KEY_READ_ARTICLES = "read_article_ids"
+        private const val KEY_READ_ARTICLES_ORDERED = "read_article_ids_ordered"
         private const val KEY_LANGUAGE_FILTER = "language_filter"
         private const val KEY_PRADESH_FILTER = "pradesh_location_filter"
         private const val KEY_CUSTOM_SOURCES = "custom_rss_sources"
@@ -32,10 +34,12 @@ class SharedPrefManager(context: Context) {
         private const val KEY_BREAKING_NOTIFS = "breaking_notifications_enabled"
         private const val KEY_WIFI_PREFETCH = "wifi_prefetch_enabled"
         private const val KEY_NOTIFIED_CLUSTERS = "notified_cluster_keys"
+        private const val KEY_NOTIFIED_ARTICLES = "notified_article_ids_ordered"
         private const val KEY_SOURCE_HEALTH = "source_health_map"
         private const val KEY_FAVORITE_LIVE_MEDIA = "favorite_live_media_ids"
         private const val KEY_LIVE_MEDIA_CATALOG_JSON = "live_media_catalog_json"
         private const val KEY_RSS_CATALOG_JSON = "rss_sources_catalog_json"
+        private const val KEY_RSS_CATALOG_FETCHED_AT = "rss_sources_catalog_fetched_at"
         private const val KEY_CUSTOM_LIVE_MEDIA = "custom_live_media_sources"
         private const val KEY_REMOVED_LIVE_MEDIA = "removed_builtin_live_media_ids"
 
@@ -60,6 +64,15 @@ class SharedPrefManager(context: Context) {
         const val LANG_EN = "EN"
 
         private const val MAX_READ_IDS = 500
+        private const val MAX_NOTIFIED_IDS = 500
+        private const val KEY_WIDE_PICTURES = "wide_pictures"
+        private const val MAX_WIDE_PICTURES = 300
+
+        /** Appends [ids] as the newest entries, then drops the oldest beyond [max]. */
+        internal fun appendBounded(current: List<String>, ids: Collection<String>, max: Int): List<String> {
+            val added = ids.toSet()
+            return (current.filterNot { it in added } + added).takeLast(max)
+        }
     }
 
     private val gson = Gson()
@@ -109,27 +122,12 @@ class SharedPrefManager(context: Context) {
         sharedPreferences.edit { putStringSet(KEY_DISABLED_SOURCES, next) }
     }
 
-    // Bookmarks
-    fun getBookmarkedIds(): Set<String> {
+    // Bookmarks live in Room. These only hand over IDs saved by older versions.
+    fun getLegacyBookmarkIds(): Set<String> {
         return sharedPreferences.getStringSet(KEY_BOOKMARKS, emptySet())?.toSet() ?: emptySet()
     }
 
-    fun isBookmarked(articleId: String): Boolean {
-        return getBookmarkedIds().contains(articleId)
-    }
-
-    fun toggleBookmark(articleId: String): Boolean {
-        val current = getBookmarkedIds().toMutableSet()
-        val added = if (current.contains(articleId)) {
-            current.remove(articleId)
-            false
-        } else {
-            current.add(articleId)
-            true
-        }
-        sharedPreferences.edit { putStringSet(KEY_BOOKMARKS, current) }
-        return added
-    }
+    fun clearLegacyBookmarkIds() = sharedPreferences.edit { remove(KEY_BOOKMARKS) }
 
     // Appearance
     fun getThemeMode(): Int = sharedPreferences.getInt(KEY_THEME_MODE, THEME_SYSTEM)
@@ -153,27 +151,47 @@ class SharedPrefManager(context: Context) {
 
     // Sync
     fun getRefreshIntervalMinutes(): Int =
-        sharedPreferences.getInt(KEY_REFRESH_INTERVAL_MINUTES, REFRESH_15_MIN)
+        sharedPreferences.getInt(KEY_REFRESH_INTERVAL_MINUTES, REFRESH_30_MIN)
 
     fun setRefreshIntervalMinutes(minutes: Int) {
         sharedPreferences.edit { putInt(KEY_REFRESH_INTERVAL_MINUTES, minutes) }
     }
 
-    // Read / Unread state
-    fun getReadArticleIds(): Set<String> {
-        return sharedPreferences.getStringSet(KEY_READ_ARTICLES, emptySet())?.toSet() ?: emptySet()
+    /** The interval WorkManager was last given, or null if sync was never scheduled. */
+    fun getScheduledSyncMinutes(): Int? =
+        if (sharedPreferences.contains(KEY_SCHEDULED_SYNC_MINUTES)) {
+            sharedPreferences.getInt(KEY_SCHEDULED_SYNC_MINUTES, REFRESH_30_MIN)
+        } else {
+            null
+        }
+
+    fun setScheduledSyncMinutes(minutes: Int) {
+        sharedPreferences.edit { putInt(KEY_SCHEDULED_SYNC_MINUTES, minutes) }
     }
 
+    // Read / Unread state
+    fun getReadArticleIds(): Set<String> =
+        getOrderedIds(KEY_READ_ARTICLES_ORDERED, KEY_READ_ARTICLES).toSet()
+
     fun markArticleRead(articleId: String) {
-        val current = getReadArticleIds().toMutableList()
-        current.remove(articleId)
-        current.add(articleId)
-        val trimmed = if (current.size > MAX_READ_IDS) {
-            current.takeLast(MAX_READ_IDS)
-        } else {
-            current
+        appendOrderedIds(KEY_READ_ARTICLES_ORDERED, KEY_READ_ARTICLES, listOf(articleId), MAX_READ_IDS)
+    }
+
+    // A StringSet has no order, so trimming one drops arbitrary entries. These lists run oldest
+    // to newest. legacyKey is the StringSet that older versions wrote.
+    private fun getOrderedIds(key: String, legacyKey: String): List<String> {
+        val json = sharedPreferences.getString(key, null)
+            ?: return sharedPreferences.getStringSet(legacyKey, emptySet())?.toList().orEmpty()
+        return runCatching { gson.fromJson(json, Array<String>::class.java).toList() }
+            .getOrDefault(emptyList())
+    }
+
+    private fun appendOrderedIds(key: String, legacyKey: String, ids: Collection<String>, max: Int) {
+        val updated = appendBounded(getOrderedIds(key, legacyKey), ids, max)
+        sharedPreferences.edit {
+            putString(key, gson.toJson(updated))
+            remove(legacyKey)
         }
-        sharedPreferences.edit { putStringSet(KEY_READ_ARTICLES, trimmed.toSet()) }
     }
 
     // Language filter (Default to Nepali for a clean, pure Devanagari main feed)
@@ -232,7 +250,7 @@ class SharedPrefManager(context: Context) {
 
     // Dynamic Color (Material You)
     fun isDynamicColorEnabled(): Boolean =
-        sharedPreferences.getBoolean(KEY_DYNAMIC_COLOR, true)
+        sharedPreferences.getBoolean(KEY_DYNAMIC_COLOR, false)
 
     fun setDynamicColorEnabled(enabled: Boolean) {
         sharedPreferences.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
@@ -254,17 +272,24 @@ class SharedPrefManager(context: Context) {
         sharedPreferences.edit { putBoolean(KEY_WIFI_PREFETCH, enabled) }
     }
 
-    fun getNotifiedClusterKeys(): Set<String> =
-        sharedPreferences.getStringSet(KEY_NOTIFIED_CLUSTERS, emptySet())?.toSet() ?: emptySet()
+    fun getNotifiedArticleIds(): Set<String> =
+        getOrderedIds(KEY_NOTIFIED_ARTICLES, KEY_NOTIFIED_CLUSTERS).toSet()
 
-    fun markClusterNotified(key: String) {
-        val current = getNotifiedClusterKeys().toMutableList()
-        if (key !in current) {
-            current.add(key)
-        }
-        val trimmed = if (current.size > 100) current.takeLast(100) else current
-        sharedPreferences.edit { putStringSet(KEY_NOTIFIED_CLUSTERS, trimmed.toSet()) }
+    fun markArticlesNotified(articleIds: Collection<String>) {
+        appendOrderedIds(KEY_NOTIFIED_ARTICLES, KEY_NOTIFIED_CLUSTERS, articleIds, MAX_NOTIFIED_IDS)
     }
+
+    // Addresses of pictures known to be large enough for the full width, oldest first
+    fun getWidePictures(): Set<String> = widePictureList().toSet()
+
+    fun addWidePictures(pictures: Collection<String>) {
+        val updated = appendBounded(widePictureList(), pictures, MAX_WIDE_PICTURES)
+        sharedPreferences.edit { putString(KEY_WIDE_PICTURES, gson.toJson(updated)) }
+    }
+
+    private fun widePictureList(): List<String> = sharedPreferences.getString(KEY_WIDE_PICTURES, null)
+        ?.let { json -> runCatching { gson.fromJson(json, Array<String>::class.java).toList() }.getOrNull() }
+        .orEmpty()
 
     // Per-source health status
     data class SourceHealth(
@@ -348,6 +373,10 @@ class SharedPrefManager(context: Context) {
     fun saveCachedRssCatalogJson(json: String) {
         sharedPreferences.edit { putString(KEY_RSS_CATALOG_JSON, json) }
     }
+
+    fun getRssCatalogFetchedAt(): Long = getLong(KEY_RSS_CATALOG_FETCHED_AT, 0L)
+
+    fun setRssCatalogFetchedAt(timestamp: Long) = saveLong(KEY_RSS_CATALOG_FETCHED_AT, timestamp)
 
     fun clear() = sharedPreferences.edit { clear() }
 }

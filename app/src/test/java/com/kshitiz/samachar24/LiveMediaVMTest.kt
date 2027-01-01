@@ -2,13 +2,17 @@ import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.data.repository.LiveMediaRepository
 import com.kshitiz.samachar24.service.ArticleTtsManager
+import com.kshitiz.samachar24.service.PlaybackState
 import com.kshitiz.samachar24.service.RadioPlayerManager
 import com.kshitiz.samachar24.ui.viewmodel.LiveMediaVM
 import com.kshitiz.samachar24.util.SharedPrefManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,6 +32,7 @@ class LiveMediaVMTest {
     private lateinit var mockArticleTtsManager: ArticleTtsManager
     private lateinit var mockPrefs: SharedPrefManager
     private lateinit var viewModel: LiveMediaVM
+    private val playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
 
     private val sampleRadio = LiveMediaSource(
         id = "test_radio",
@@ -57,6 +62,7 @@ class LiveMediaVMTest {
         mockPrefs = mock()
 
         whenever(mockPlayerManager.currentSource).thenReturn(kotlinx.coroutines.flow.MutableStateFlow(null))
+        whenever(mockPlayerManager.playbackState).thenReturn(playbackState)
         whenever(mockRepository.getRadioStations()).thenReturn(listOf(sampleRadio))
         whenever(mockRepository.getTvChannels()).thenReturn(listOf(sampleTv))
         kotlinx.coroutines.runBlocking {
@@ -129,5 +135,27 @@ class LiveMediaVMTest {
 
         viewModel.cancelSleepTimer()
         verify(mockPlayerManager).cancelSleepTimer()
+    }
+
+    @Test
+    fun streamHealth_showsOnlyKnownResults() = runTest(testDispatcher) {
+        whenever(mockRepository.verifyStreamHealth(sampleRadio.streamUrl)).thenReturn(false)
+        whenever(mockRepository.verifyStreamHealth(sampleTv.streamUrl)).thenReturn(null)
+
+        viewModel.checkHealthForAllStreams()
+        advanceUntilIdle()
+
+        assertEquals(mapOf("test_radio" to false), viewModel.streamHealthMap.value)
+    }
+
+    @Test
+    fun streamHealth_neverMarksAPlayingStationOffline() = runTest(testDispatcher) {
+        whenever(mockRepository.verifyStreamHealth(sampleRadio.streamUrl)).thenReturn(false)
+        viewModel.checkHealthForAllStreams()
+        advanceUntilIdle()
+
+        playbackState.value = PlaybackState.Playing(sampleRadio)
+
+        assertEquals(true, viewModel.streamHealthMap.value["test_radio"])
     }
 }

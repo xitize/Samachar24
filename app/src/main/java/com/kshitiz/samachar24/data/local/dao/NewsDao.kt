@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
+import com.kshitiz.samachar24.data.local.entity.Bookmark
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import kotlinx.coroutines.flow.Flow
 
@@ -30,15 +32,48 @@ interface NewsDao {
     @Query("UPDATE news_items SET fullContent = :fullContent WHERE id = :id")
     suspend fun updateFullContent(id: String, fullContent: String)
 
-    @Query("SELECT id FROM news_items WHERE publishedAt > 0 AND publishedAt < :cutoffMs")
-    suspend fun getIdsOlderThan(cutoffMs: Long): List<String>
+    @Query("UPDATE news_items SET imageUrl = :imageUrl WHERE id = :id AND imageUrl != :imageUrl")
+    suspend fun updateImageUrl(id: String, imageUrl: String)
 
-    @Query("DELETE FROM news_items WHERE publishedAt > 0 AND publishedAt < :cutoffMs AND id NOT IN (:keepIds)")
-    suspend fun pruneOlderThan(cutoffMs: Long, keepIds: List<String>)
+    /** One transaction, so that the lists reload once. */
+    @Transaction
+    suspend fun updateImageUrls(imageUrlsById: Map<String, String>) {
+        imageUrlsById.forEach { (id, imageUrl) -> updateImageUrl(id, imageUrl) }
+    }
 
-    @Query("DELETE FROM news_items WHERE id IN (:ids)")
-    suspend fun deleteByIds(ids: List<String>)
+    @Query("SELECT EXISTS(SELECT 1 FROM news_items WHERE imageUrl = :imageUrl AND source = :source AND id != :id)")
+    suspend fun isPictureUsedByAnother(imageUrl: String, source: String, id: String): Boolean
 
-    @Query("DELETE FROM news_items")
-    suspend fun deleteAll()
+    // Cleanup never touches bookmarked articles. The subqueries keep this free of bind-variable limits.
+    @Query(
+        "DELETE FROM news_items WHERE publishedAt < :cutoffMs " +
+            "AND id NOT IN (SELECT articleId FROM bookmarks)"
+    )
+    suspend fun deleteUnsavedOlderThan(cutoffMs: Long)
+
+    @Query("DELETE FROM news_items WHERE id NOT IN (SELECT articleId FROM bookmarks)")
+    suspend fun deleteUnsaved()
+
+    // Bookmarks
+    @Query(
+        "SELECT news_items.* FROM news_items INNER JOIN bookmarks ON bookmarks.articleId = news_items.id " +
+            "ORDER BY bookmarks.savedAt DESC"
+    )
+    fun getSavedItems(): Flow<List<NewsItem>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE articleId = :articleId)")
+    suspend fun isBookmarked(articleId: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBookmark(bookmark: Bookmark)
+
+    @Query("DELETE FROM bookmarks WHERE articleId = :articleId")
+    suspend fun deleteBookmark(articleId: String): Int
+
+    /** Imports bookmark IDs from older app versions, skipping articles that no longer exist. */
+    @Query(
+        "INSERT OR IGNORE INTO bookmarks (articleId, savedAt) " +
+            "SELECT id, publishedAt FROM news_items WHERE id IN (:articleIds)"
+    )
+    suspend fun importBookmarks(articleIds: List<String>)
 }

@@ -3,28 +3,32 @@ package com.kshitiz.samachar24.ui.screen
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.view.ContextThemeWrapper
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.chip.Chip
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.divider.MaterialDivider
+import com.google.android.material.divider.MaterialDividerItemDecoration
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.tabs.TabLayout
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.entity.NewsItem
-import com.kshitiz.samachar24.databinding.BottomSheetPradeshPickerBinding
 import com.kshitiz.samachar24.databinding.BottomSheetRelatedSourcesBinding
 import com.kshitiz.samachar24.databinding.HomeFragBinding
-import com.kshitiz.samachar24.databinding.ItemPradeshOptionBinding
 import com.kshitiz.samachar24.databinding.ItemRelatedSourceBinding
 import com.kshitiz.samachar24.ui.adapter.FeedAdapter
 import com.kshitiz.samachar24.ui.model.StoryCluster
@@ -32,6 +36,8 @@ import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
+import com.kshitiz.samachar24.util.NepaliDateConverter
+import com.kshitiz.samachar24.util.Pradesh
 import com.kshitiz.samachar24.util.TextUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -39,6 +45,11 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class HomeFrag : Fragment() {
+    private companion object {
+        /** About two screens, so that most pictures are there before the story is. */
+        const val STORIES_TO_PREPARE = 14
+    }
+
     private var _binding: HomeFragBinding? = null
     private val binding get() = _binding!!
 
@@ -47,6 +58,8 @@ class HomeFrag : Fragment() {
     private var shimmerAnimator: ObjectAnimator? = null
     private var hasRenderedSuccess = false
     private var lastRenderedListEmpty = true
+    private var renderedFilters: Any? = null
+    private var lastPreparedPosition = RecyclerView.NO_POSITION
     private val screenMode: String
         get() = arguments?.getString("mode") ?: "feed"
 
@@ -60,6 +73,17 @@ class HomeFrag : Fragment() {
         )
         binding.recyclerView.adapter = adapter
         binding.recyclerView.setHasFixedSize(true)
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = preparePictures()
+        })
+        binding.recyclerView.addItemDecoration(
+            MaterialDividerItemDecoration(requireContext(), MaterialDividerItemDecoration.VERTICAL).apply {
+                val inset = (20 * resources.displayMetrics.density).toInt()
+                dividerInsetStart = inset
+                dividerInsetEnd = inset
+                isLastItemDecorated = false
+            }
+        )
         return binding.root
     }
 
@@ -67,10 +91,10 @@ class HomeFrag : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val isFeedMode = screenMode == "feed"
-        binding.filterScrollView.isVisible = isFeedMode
+        binding.filterBar.isVisible = isFeedMode
         if (isFeedMode) {
-            setupCategoryChips()
-            setupLocationDropdown()
+            setupCategoryTabs()
+            setupLocationPicker()
             if (adapter.itemCount == 0) {
                 setShimmerVisible(true)
                 binding.emptyState.isVisible = false
@@ -86,21 +110,24 @@ class HomeFrag : Fragment() {
                 launch {
                     if (screenMode == "trending") {
                         mainVM.trendingClusters.collectLatest { list ->
-                            val isEmpty = list.isEmpty()
-                            hasRenderedSuccess = true
-                            lastRenderedListEmpty = isEmpty
-                            if (isEmpty) {
-                                adapter.submitList(emptyList())
-                                setShimmerVisible(false)
-                                binding.emptyState.isVisible = true
-                                binding.emptyTitle.text = "No trending clusters yet"
-                                binding.emptySubtitle.text =
-                                    "Stories covered by multiple outlets will appear here."
+                            renderClusters(
+                                list,
+                                R.string.empty_trending_title,
+                                R.string.empty_trending_subtitle
+                            )
+                        }
+                        return@launch
+                    }
+                    if (screenMode == "saved") {
+                        mainVM.savedClusters.collectLatest { list ->
+                            if (list == null) {
+                                setShimmerVisible(true)
                             } else {
-                                adapter.submitList(list) {
-                                    setShimmerVisible(false)
-                                    binding.emptyState.isVisible = false
-                                }
+                                renderClusters(
+                                    list,
+                                    R.string.empty_saved_title,
+                                    R.string.empty_saved_subtitle
+                                )
                             }
                         }
                         return@launch
@@ -113,10 +140,11 @@ class HomeFrag : Fragment() {
                                 binding.srlHome.isRefreshing = false
                                 setShimmerVisible(false)
                                 binding.emptyState.isVisible = true
-                                binding.emptyTitle.text = "Unable to load news"
-                                binding.emptySubtitle.text = state.message
-                                Snackbar.make(binding.root, state.message, Snackbar.LENGTH_LONG)
-                                    .setAction("Retry") { mainVM.refresh(forceRefresh = true) }
+                                binding.emptyTitle.text = getString(R.string.error_load_title)
+                                val message = state.message.ifBlank { getString(R.string.error_load_title) }
+                                binding.emptySubtitle.text = message
+                                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+                                    .setAction(R.string.action_retry) { mainVM.refresh(forceRefresh = true) }
                                     .show()
                             }
 
@@ -127,47 +155,12 @@ class HomeFrag : Fragment() {
                             }
 
                             is UiState.Success -> {
-                                val list = mainVM.getClustersForMode(screenMode, state)
-                                val isEmpty = list.isEmpty()
-                                hasRenderedSuccess = true
-                                lastRenderedListEmpty = isEmpty
-                                val showShimmer = isEmpty && mainVM.isRefreshing.value && screenMode == "feed"
-
-                                if (isEmpty) {
-                                    adapter.submitList(emptyList())
-                                    setShimmerVisible(showShimmer)
-                                    binding.emptyState.isVisible = !showShimmer
-                                    when {
-                                        screenMode == "saved" -> {
-                                            binding.emptyTitle.text = "No saved articles yet"
-                                            binding.emptySubtitle.text =
-                                                "Tap the bookmark icon on any article to save it here."
-                                        }
-
-                                        screenMode == "trending" -> {
-                                            binding.emptyTitle.text = "No trending clusters yet"
-                                            binding.emptySubtitle.text =
-                                                "Stories covered by multiple outlets will appear here."
-                                        }
-
-                                        mainVM.searchQuery.value.isNotBlank() -> {
-                                            binding.emptyTitle.text = "No matching articles"
-                                            binding.emptySubtitle.text =
-                                                "Try a different search keyword."
-                                        }
-
-                                        else -> {
-                                            binding.emptyTitle.text = "No articles available"
-                                            binding.emptySubtitle.text =
-                                                "Pull down to refresh or enable sources in Settings."
-                                        }
-                                    }
-                                } else {
-                                    adapter.submitList(list) {
-                                        setShimmerVisible(false)
-                                        binding.emptyState.isVisible = false
-                                    }
-                                }
+                                renderClusters(
+                                    state.data,
+                                    R.string.empty_feed_title,
+                                    R.string.empty_feed_subtitle,
+                                    showShimmerIfEmpty = mainVM.isRefreshing.value
+                                )
                             }
                         }
                     }
@@ -194,9 +187,10 @@ class HomeFrag : Fragment() {
 
                 launch {
                     mainVM.errorMessage.collectLatest { message ->
-                        if (!message.isNullOrBlank()) {
-                            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
-                                .setAction("Retry") { mainVM.refresh(forceRefresh = true) }
+                        if (message != null) {
+                            val text = message.ifBlank { getString(R.string.error_load_title) }
+                            Snackbar.make(binding.root, text, Snackbar.LENGTH_LONG)
+                                .setAction(R.string.action_retry) { mainVM.refresh(forceRefresh = true) }
                                 .show()
                             mainVM.clearError()
                         }
@@ -208,242 +202,109 @@ class HomeFrag : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        binding.todayDate.text = NepaliDateConverter.getTodayBsString()
         // Reflect any source or bookmark changes made in Settings / DetailFeed
         mainVM.notifyFiltersChanged()
     }
 
-    private fun getCategoryLabel(category: String): String {
-        return when (category) {
-            MainVM.CATEGORY_ALL -> "सबै"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_GENERAL -> "समाचार"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_ENGLISH -> "English"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_BUSINESS -> "अर्थ-वाणिज्य"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_SPORTS -> "खेलकुद"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_TECH -> "प्रविधि"
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_HEALTH -> "स्वास्थ्य"
-            else -> category
+    private fun renderClusters(
+        list: List<StoryCluster>,
+        @StringRes emptyTitle: Int,
+        @StringRes emptySubtitle: Int,
+        showShimmerIfEmpty: Boolean = false
+    ) {
+        hasRenderedSuccess = true
+        lastRenderedListEmpty = list.isEmpty()
+        val filters = Triple(
+            mainVM.selectedCategory.value,
+            mainVM.selectedPradesh.value,
+            mainVM.searchQuery.value
+        )
+        val filtersChanged = renderedFilters != null && renderedFilters != filters
+        renderedFilters = filters
+        if (list.isNotEmpty()) {
+            adapter.submitList(list) {
+                // Only now is the new list in place; earlier, the old scroll position would win
+                if (filtersChanged) _binding?.recyclerView?.scrollToPosition(0)
+                setShimmerVisible(false)
+                _binding?.emptyState?.isVisible = false
+                lastPreparedPosition = RecyclerView.NO_POSITION
+                _binding?.recyclerView?.post { preparePictures() }
+            }
+            return
         }
+        val isSearching = mainVM.searchQuery.value.isNotBlank()
+        adapter.submitList(emptyList())
+        setShimmerVisible(showShimmerIfEmpty)
+        binding.emptyState.isVisible = !showShimmerIfEmpty
+        binding.emptyTitle.setText(if (isSearching) R.string.empty_search_title else emptyTitle)
+        binding.emptySubtitle.setText(
+            if (isSearching) R.string.empty_search_subtitle else emptySubtitle
+        )
     }
 
-    private fun getCategoryIconRes(category: String): Int {
-        return when (category) {
-            MainVM.CATEGORY_ALL -> R.drawable.ic_filter_all
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_GENERAL -> R.drawable.ic_news
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_ENGLISH -> R.drawable.ic_filter_language
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_BUSINESS -> R.drawable.ic_filter_business
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_SPORTS -> R.drawable.ic_filter_sports
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_TECH -> R.drawable.ic_filter_tech
-            com.kshitiz.samachar24.usecase.FeedItem.CATEGORY_HEALTH -> R.drawable.ic_filter_health
-            else -> R.drawable.ic_news
-        }
+    private fun preparePictures() {
+        val layout = _binding?.recyclerView?.layoutManager as? LinearLayoutManager ?: return
+        val first = layout.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION || first == lastPreparedPosition) return
+        lastPreparedPosition = first
+        mainVM.preparePictures(adapter.currentList, first..first + STORIES_TO_PREPARE)
     }
 
-    private fun setupCategoryChips() {
-        val chipGroup = binding.categoryChipGroup
-        chipGroup.removeAllViews()
-
-        val categories = buildList {
-            add(MainVM.CATEGORY_ALL)
-            addAll(FeedsUrl.allCategories)
-        }
+    private fun setupCategoryTabs() {
+        val tabs = binding.categoryTabs
         val current = mainVM.selectedCategory.value
-        val density = resources.displayMetrics.density
-        val iconTintList = android.content.res.ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf()
-            ),
-            intArrayOf(
-                com.google.android.material.color.MaterialColors.getColor(
-                    chipGroup,
-                    com.google.android.material.R.attr.colorOnPrimaryContainer
-                ),
-                com.google.android.material.color.MaterialColors.getColor(
-                    chipGroup,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant
-                )
-            )
-        )
-
+        val categories = listOf(MainVM.CATEGORY_ALL) + FeedsUrl.allCategories
         categories.forEach { category ->
-            val chip = Chip(
-                ContextThemeWrapper(requireContext(), R.style.Widget_App_FilterChip),
-                null,
-                0
-            ).apply {
-                id = View.generateViewId()
-                text = getCategoryLabel(category)
-                chipIcon = androidx.core.content.ContextCompat.getDrawable(
-                    requireContext(),
-                    getCategoryIconRes(category)
-                )
-                isChipIconVisible = true
-                chipIconSize = 16f * density
-                chipIconTint = iconTintList
-                isCheckable = true
-                isCheckedIconVisible = false
-                isChecked = category == current
-                setOnClickListener {
-                    mainVM.selectCategory(category)
-                    binding.recyclerView.scrollToPosition(0)
-                }
-            }
-            chipGroup.addView(chip)
+            tabs.addTab(
+                tabs.newTab().setText(categoryLabel(category)).setTag(category),
+                category == current
+            )
         }
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                mainVM.selectCategory(tab.tag as String)
+                scrollToTop()
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+
+            override fun onTabReselected(tab: TabLayout.Tab) = scrollToTop()
+        })
     }
 
-    private fun setupLocationDropdown() {
-        val dropdownBtn = binding.btnLocationDropdown
-        val pradeshNumbers = arrayOf("", "१", "२", "३", "४", "५", "६", "७")
-        val pradeshCities = mapOf(
-            com.kshitiz.samachar24.util.Pradesh.ALL to "All Nepal · देशभरका प्रमुख समाचार",
-            com.kshitiz.samachar24.util.Pradesh.KOSHI to "Koshi · विराटनगर, धरान, इटहरी, झापा",
-            com.kshitiz.samachar24.util.Pradesh.MADHESH to "Madhesh · जनकपुर, वीरगञ्ज, बारा, सिरहा",
-            com.kshitiz.samachar24.util.Pradesh.BAGMATI to "Bagmati · काठमाडौँ, ललितपुर, भक्तपुर, चितवन",
-            com.kshitiz.samachar24.util.Pradesh.GANDAKI to "Gandaki · पोखरा, कास्की, गोरखा, तनहुँ",
-            com.kshitiz.samachar24.util.Pradesh.LUMBINI to "Lumbini · बुटवल, भैरहवा, दाङ, नेपालगञ्ज",
-            com.kshitiz.samachar24.util.Pradesh.KARNALI to "Karnali · सुर्खेत, जुम्ला, हुम्ला, डोल्पा",
-            com.kshitiz.samachar24.util.Pradesh.SUDURPASHCHIM to "Sudurpashchim · धनगढी, कैलाली, कञ्चनपुर"
-        )
-
-        fun updateButtonStyle(pradeshId: String) {
-            val pradesh = com.kshitiz.samachar24.util.Pradesh.fromId(pradeshId)
-            val isFiltered = pradesh != com.kshitiz.samachar24.util.Pradesh.ALL
-            dropdownBtn.text = pradesh.nepaliName
-            dropdownBtn.isChecked = isFiltered
-
-            val bgColor = com.google.android.material.color.MaterialColors.getColor(
-                dropdownBtn,
-                if (isFiltered) {
-                    com.google.android.material.R.attr.colorPrimaryContainer
-                } else {
-                    com.google.android.material.R.attr.colorSurfaceContainerHigh
-                }
-            )
-            val fgColor = com.google.android.material.color.MaterialColors.getColor(
-                dropdownBtn,
-                if (isFiltered) {
-                    com.google.android.material.R.attr.colorOnPrimaryContainer
-                } else {
+    private fun setupLocationPicker() {
+        val picker = binding.btnLocationDropdown
+        fun showSelection(pradeshId: String) {
+            val pradesh = Pradesh.fromId(pradeshId)
+            picker.setText(pradesh.nameRes)
+            // Blue marks an active filter; the crimson is kept for the selected tab
+            val color = MaterialColors.getColor(
+                picker,
+                if (pradesh == Pradesh.ALL) {
                     com.google.android.material.R.attr.colorOnSurface
-                }
-            )
-            val iconColor = com.google.android.material.color.MaterialColors.getColor(
-                dropdownBtn,
-                if (isFiltered) {
-                    com.google.android.material.R.attr.colorOnPrimaryContainer
                 } else {
-                    androidx.appcompat.R.attr.colorPrimary
+                    com.google.android.material.R.attr.colorSecondary
                 }
             )
-            val strokeColor = com.google.android.material.color.MaterialColors.getColor(
-                dropdownBtn,
-                if (isFiltered) {
-                    androidx.appcompat.R.attr.colorPrimary
-                } else {
-                    com.google.android.material.R.attr.colorOutlineVariant
-                }
-            )
-
-            dropdownBtn.chipBackgroundColor = android.content.res.ColorStateList.valueOf(bgColor)
-            dropdownBtn.setTextColor(fgColor)
-            dropdownBtn.chipIconTint = android.content.res.ColorStateList.valueOf(iconColor)
-            dropdownBtn.closeIconTint = android.content.res.ColorStateList.valueOf(fgColor)
-            dropdownBtn.chipStrokeColor = android.content.res.ColorStateList.valueOf(strokeColor)
-            dropdownBtn.chipStrokeWidth = (if (isFiltered) 1.4f else 1f) * resources.displayMetrics.density
+            picker.setTextColor(color)
+            TextViewCompat.setCompoundDrawableTintList(picker, ColorStateList.valueOf(color))
         }
 
-        updateButtonStyle(mainVM.selectedPradesh.value)
-
-        val openSheet = {
-            val dialog = BottomSheetDialog(requireContext())
-            val sheetBinding = BottomSheetPradeshPickerBinding.inflate(layoutInflater)
-            val currentId = mainVM.selectedPradesh.value
-            val density = resources.displayMetrics.density
-
-            com.kshitiz.samachar24.util.Pradesh.entries.forEachIndexed { index, pradesh ->
-                val rowBinding = ItemPradeshOptionBinding.inflate(
-                    layoutInflater,
-                    sheetBinding.pradeshListContainer,
-                    false
-                )
-                val isSelected = pradesh.id == currentId
-                val isAll = pradesh == com.kshitiz.samachar24.util.Pradesh.ALL
-
-                rowBinding.txtPradeshName.text = pradesh.nepaliName
-                rowBinding.txtPradeshSubtitle.text = pradeshCities[pradesh] ?: pradesh.englishName
-                rowBinding.txtPradeshBadge.isVisible = !isAll
-                rowBinding.imgPradeshAll.isVisible = isAll
-                if (!isAll) {
-                    rowBinding.txtPradeshBadge.text = pradeshNumbers.getOrElse(index) { "" }
-                }
-                rowBinding.imgSelectedCheck.visibility =
-                    if (isSelected) View.VISIBLE else View.INVISIBLE
-
-                val cardBg = com.google.android.material.color.MaterialColors.getColor(
-                    rowBinding.cardPradesh,
-                    if (isSelected) {
-                        com.google.android.material.R.attr.colorPrimaryContainer
-                    } else {
-                        com.google.android.material.R.attr.colorSurfaceContainerLow
-                    }
-                )
-                val cardStroke = com.google.android.material.color.MaterialColors.getColor(
-                    rowBinding.cardPradesh,
-                    if (isSelected) {
-                        androidx.appcompat.R.attr.colorPrimary
-                    } else {
-                        com.google.android.material.R.attr.colorOutlineVariant
-                    }
-                )
-                val badgeBg = com.google.android.material.color.MaterialColors.getColor(
-                    rowBinding.cardPradesh,
-                    if (isSelected) {
-                        androidx.appcompat.R.attr.colorPrimary
-                    } else {
-                        com.google.android.material.R.attr.colorSurfaceContainerHighest
-                    }
-                )
-                val badgeFg = com.google.android.material.color.MaterialColors.getColor(
-                    rowBinding.cardPradesh,
-                    if (isSelected) {
-                        com.google.android.material.R.attr.colorOnPrimary
-                    } else {
-                        com.google.android.material.R.attr.colorOnSurfaceVariant
-                    }
-                )
-
-                rowBinding.cardPradesh.setCardBackgroundColor(cardBg)
-                rowBinding.cardPradesh.strokeColor = cardStroke
-                rowBinding.cardPradesh.strokeWidth = ((if (isSelected) 1.6f else 0.8f) * density).toInt()
-                rowBinding.txtPradeshBadge.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(badgeBg)
-                rowBinding.txtPradeshBadge.setTextColor(badgeFg)
-                rowBinding.imgPradeshAll.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(badgeBg)
-                rowBinding.imgPradeshAll.imageTintList =
-                    android.content.res.ColorStateList.valueOf(badgeFg)
-
-                rowBinding.cardPradesh.setOnClickListener {
-                    mainVM.selectPradesh(pradesh.id)
-                    updateButtonStyle(pradesh.id)
-                    binding.recyclerView.scrollToPosition(0)
-                    dialog.dismiss()
-                }
-                sheetBinding.pradeshListContainer.addView(rowBinding.root)
+        showSelection(mainVM.selectedPradesh.value)
+        picker.setOnClickListener {
+            PradeshPickerSheet.show(requireContext(), mainVM.selectedPradesh.value) { pradesh ->
+                mainVM.selectPradesh(pradesh.id)
+                showSelection(pradesh.id)
+                binding.recyclerView.post { scrollToTop() }
             }
-
-            dialog.setContentView(sheetBinding.root)
-            dialog.show()
         }
-
-        dropdownBtn.setOnClickListener { openSheet() }
-        dropdownBtn.setOnCloseIconClickListener { openSheet() }
     }
 
     private fun openArticle(newsItem: NewsItem) {
         val intent = Intent(requireContext(), DetailFeed::class.java).apply {
             putExtra(DetailFeed.EXTRA_NEWS_ID, newsItem.id)
+            putExtra(DetailFeed.EXTRA_IMAGE_URL, newsItem.picture)
         }
         startActivity(intent)
     }
@@ -451,7 +312,9 @@ class HomeFrag : Fragment() {
     private fun showRelatedSourcesSheet(cluster: StoryCluster) {
         val dialog = BottomSheetDialog(requireContext())
         val sheetBinding = BottomSheetRelatedSourcesBinding.inflate(layoutInflater)
-        sheetBinding.sheetTitle.text = "Covered by ${cluster.totalSourceCount} sources"
+        sheetBinding.sheetTitle.text = resources.getQuantityString(
+            R.plurals.covered_by, cluster.totalSourceCount, cluster.totalSourceCount
+        )
 
         val container = sheetBinding.relatedSourcesContainer
         val items = cluster.allItems
@@ -467,8 +330,8 @@ class HomeFrag : Fragment() {
 
             Glide.with(this)
                 .load(item.sourceImg)
-                .placeholder(R.drawable.ic_news)
-                .error(R.drawable.ic_news)
+                .placeholder(TextUtils.createMonogramDrawable(item.source))
+                .error(TextUtils.createMonogramDrawable(item.source))
                 .into(rowBinding.relatedSourceLogo)
 
             rowBinding.root.setOnClickListener {

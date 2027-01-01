@@ -1,13 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Source artwork: docs/icon.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Page -->
     <path
-        android:fillColor="#C62828"
+        android:fillColor="#FFFFFF"
         android:pathData="M0,0h108v108h-108z" />
+    <!-- Title band -->
+    <path android:pathData="M0,0h108v54h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#B80F2E"
+                android:endX="90"
+                android:endY="90"
+                android:startColor="#E0213F"
+                android:startX="18"
+                android:startY="18"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
     <path
-        android:fillColor="#A71D1D"
-        android:pathData="M0,70 L108,38 L108,108 L0,108 Z" />
+        android:fillColor="#003893"
+        android:pathData="M0,54h108v2.6h-108z" />
 </vector>

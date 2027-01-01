@@ -8,9 +8,10 @@
     android:layout_marginHorizontal="8dp"
     android:layout_marginVertical="4dp"
     android:visibility="gone"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="4dp"
-    app:strokeWidth="1dp"
+    app:cardBackgroundColor="?attr/colorSurfaceBright"
+    app:cardCornerRadius="28dp"
+    app:cardElevation="2dp"
+    app:strokeWidth="0.8dp"
     app:strokeColor="?attr/colorOutlineVariant"
     tools:visibility="visible">
 
@@ -44,7 +45,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorOnSurface"
                 tools:text="Radio Kantipur 96.1" />
 
@@ -54,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="Live Playing • Kathmandu" />
 
@@ -73,7 +74,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Sleep timer"
+            android:contentDescription="@string/sleep_timer"
             android:src="@drawable/ic_timer"
             app:tint="?attr/colorOnSurfaceVariant" />
 
@@ -82,7 +83,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Play or Pause"
+            android:contentDescription="@string/player_play_pause"
             android:src="@drawable/ic_pause"
             app:tint="?attr/colorPrimary" />
 
@@ -92,7 +93,7 @@
             android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Stop player"
+            android:contentDescription="@string/player_stop"
             android:src="@drawable/ic_close"
             app:tint="?attr/colorOnSurfaceVariant" />
 

@@ -29,6 +29,16 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
+      - name: Run lint
+        run: ./gradlew lintDebug --no-daemon
+
+      # Shrinking only happens in release builds, and can break JSON parsing without a build error
+      - name: Shrink release code
+        run: ./gradlew minifyReleaseWithR8 --no-daemon
+
+      - name: Check that JSON models survived shrinking
+        run: ./scripts/check-release-models.sh
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
 

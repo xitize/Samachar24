@@ -17,7 +17,7 @@ android {
         applicationId "com.kshitiz.samachar24"
         minSdk 24
         targetSdk 36
-        versionCode 1
+        versionCode 3
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -67,12 +67,17 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 
     implementation libs.androidx.swiperefreshlayout
     implementation libs.jsoup
     implementation libs.glide
+    implementation libs.glide.okhttp
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
     implementation libs.gson

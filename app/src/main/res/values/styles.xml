@@ -3,7 +3,43 @@
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand_primary</item>
         <item name="colorOnPrimary">@color/brand_on_primary</item>
+        <item name="colorPrimaryContainer">@color/brand_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
         <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorOnSecondary">@color/brand_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/brand_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/brand_on_secondary_container</item>
+        <item name="android:colorBackground">@color/paper_surface</item>
+        <item name="colorOnBackground">@color/paper_on_surface</item>
+        <item name="colorSurface">@color/paper_surface</item>
+        <item name="colorOnSurface">@color/paper_on_surface</item>
+        <item name="colorSurfaceVariant">@color/paper_high</item>
+        <item name="colorOnSurfaceVariant">@color/paper_on_surface_variant</item>
+        <item name="colorSurfaceDim">@color/paper_highest</item>
+        <item name="colorSurfaceBright">@color/paper_lowest</item>
+        <item name="colorSurfaceContainerLowest">@color/paper_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/paper_low</item>
+        <item name="colorSurfaceContainer">@color/paper_container</item>
+        <item name="colorSurfaceContainerHigh">@color/paper_high</item>
+        <item name="colorSurfaceContainerHighest">@color/paper_highest</item>
+        <item name="colorSurfaceInverse">@color/paper_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/paper_inverse_on</item>
+        <item name="colorOutline">@color/paper_outline</item>
+        <item name="colorOutlineVariant">@color/paper_outline_variant</item>
+        <item name="colorTertiary">@color/paper_tertiary</item>
+        <item name="colorOnTertiary">@color/paper_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/paper_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/paper_on_tertiary_container</item>
+        <item name="materialSwitchStyle">@style/Widget.App.Switch</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.App.HeadlineSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.App.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.App.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.App.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.App.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.App.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.App.LabelSmall</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.App.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.App.TitleSmall</item>
     </style>
 
     <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.Material3.Dark.ActionBar" />
@@ -28,6 +64,90 @@
         <item name="android:fontFamily">@font/mukta_semibold</item>
     </style>
 
+    <style name="TextAppearance.App.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/mukta_regular</item>
+        <item name="android:fontFamily">@font/mukta_regular</item>
+    </style>
+
+    <style name="TextAppearance.App.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/mukta_regular</item>
+        <item name="android:fontFamily">@font/mukta_regular</item>
+    </style>
+
+    <style name="TextAppearance.App.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/mukta_regular</item>
+        <item name="android:fontFamily">@font/mukta_regular</item>
+    </style>
+
+    <style name="TextAppearance.App.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/mukta_semibold</item>
+        <item name="android:fontFamily">@font/mukta_semibold</item>
+    </style>
+
+    <style name="TextAppearance.App.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/mukta_semibold</item>
+        <item name="android:fontFamily">@font/mukta_semibold</item>
+    </style>
+
+    <style name="TextAppearance.App.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/mukta_semibold</item>
+        <item name="android:fontFamily">@font/mukta_semibold</item>
+    </style>
+
+    <style name="TextAppearance.App.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/mukta_semibold</item>
+        <item name="android:fontFamily">@font/mukta_semibold</item>
+    </style>
+
+    <style name="TextAppearance.App.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/mukta_semibold</item>
+        <item name="android:fontFamily">@font/mukta_semibold</item>
+    </style>
+
+    <style name="TextAppearance.App.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/mukta_semibold</item>
+        <item name="android:fontFamily">@font/mukta_semibold</item>
+        <item name="android:textSize">21sp</item>
+    </style>
+
+    <style name="TextAppearance.App.Meta" parent="TextAppearance.App.BodySmall">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.App.Tab" parent="TextAppearance.App.LabelLarge">
+        <item name="android:textSize">15.5sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <!-- Quiet rounded button, as in the article bar -->
+    <style name="Widget.App.Button.Pill" parent="Widget.Material3.Button.UnelevatedButton">
+        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="iconTint">?attr/colorOnSurface</item>
+        <item name="rippleColor">?attr/colorControlHighlight</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+    </style>
+
+    <!-- Blue when on, so a long list of sources is not a column of crimson -->
+    <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.App.Switch</item>
+    </style>
+
+    <style name="ThemeOverlay.App.Switch" parent="">
+        <item name="colorPrimary">?attr/colorSecondary</item>
+        <item name="colorOnPrimary">?attr/colorOnSecondary</item>
+        <item name="colorPrimaryContainer">?attr/colorSecondaryContainer</item>
+        <item name="colorOnPrimaryContainer">?attr/colorOnSecondaryContainer</item>
+    </style>
+
+    <!-- Settings groups sit on the page, without a box -->
+    <style name="Widget.App.Group" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@android:color/transparent</item>
+        <item name="cardCornerRadius">0dp</item>
+    </style>
+
     <style name="ShapeAppearance.App.RoundedImage12" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>
@@ -43,6 +163,32 @@
         <item name="cornerSize">50%</item>
     </style>
 
+    <!-- One icon color across every header -->
+    <style name="ThemeOverlay.App.Header" parent="">
+        <item name="colorControlNormal">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="ThemeOverlay.App.Header.Main">
+        <item name="actionButtonStyle">@style/Widget.App.HeaderButton</item>
+        <item name="searchViewStyle">@style/Widget.App.HeaderSearch</item>
+    </style>
+
+    <style name="Widget.App.HeaderButton" parent="Widget.AppCompat.ActionButton">
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">?attr/actionBarItemBackground</item>
+    </style>
+
+    <style name="Widget.App.HeaderSearch" parent="Widget.AppCompat.SearchView">
+        <item name="android:background">@drawable/bg_header_search</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="queryBackground">@android:color/transparent</item>
+        <item name="submitBackground">@android:color/transparent</item>
+        <item name="searchHintIcon">@null</item>
+        <item name="closeIcon">@drawable/ic_close</item>
+    </style>
+
     <style name="TextAppearance.App.Masthead" parent="TextAppearance.Material3.TitleLarge">
         <item name="fontFamily">@font/newspaper_masthead</item>
         <item name="android:fontFamily">@font/newspaper_masthead</item>
@@ -51,8 +197,8 @@
     </style>
 
     <style name="TextAppearance.App.MastheadSubtitle" parent="TextAppearance.Material3.LabelMedium">
-        <item name="fontFamily">@font/noto_serif_devanagari</item>
-        <item name="android:fontFamily">@font/noto_serif_devanagari</item>
+        <item name="fontFamily">@font/mukta_regular</item>
+        <item name="android:fontFamily">@font/mukta_regular</item>
         <item name="android:textSize">12sp</item>
     </style>
 </resources>

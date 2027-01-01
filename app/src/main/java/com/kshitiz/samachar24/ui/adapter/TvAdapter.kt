@@ -23,8 +23,11 @@ class TvAdapter(
     private var healthMap: Map<String, Boolean> = emptyMap()
 
     fun setHealthMap(map: Map<String, Boolean>) {
+        val oldMap = healthMap
         healthMap = map
-        notifyDataSetChanged()
+        currentList.forEachIndexed { index, item ->
+            if (oldMap[item.id] != map[item.id]) notifyItemChanged(index)
+        }
     }
 
     fun setFavoriteIds(ids: Set<String>) {
@@ -58,7 +61,7 @@ class TvAdapter(
             binding.txtTitle.text = source.title
             val isHealthy = healthMap[source.id]
             if (isHealthy == false) {
-                binding.txtSubtitle.text = "${source.subtitle} · ⚠ Offline"
+                binding.txtSubtitle.text = binding.root.context.getString(R.string.live_offline, source.subtitle)
             } else {
                 binding.txtSubtitle.text = source.subtitle
             }

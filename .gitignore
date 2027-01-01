@@ -20,3 +20,7 @@ app/release
 *.keystore
 upload_certificate.pem
 keystore.properties
+
+# Google Play key and fastlane output
+play-service-account*.json
+fastlane/report.xml

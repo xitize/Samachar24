@@ -31,7 +31,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Exit fullscreen"
+            android:contentDescription="@string/player_exit_fullscreen"
             android:src="@drawable/ic_arrow_left"
             app:tint="#FFFFFF" />
 
@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
                 android:textColor="#FFFFFF"
                 tools:text="Capital TV HD" />
 
@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="#CCFFFFFF"
                 tools:text="Live News &amp; Current Affairs" />
 
@@ -69,7 +69,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Previous channel"
+            android:contentDescription="@string/player_previous"
             android:src="@drawable/ic_skip_previous"
             app:tint="#FFFFFF" />
 
@@ -78,7 +78,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Next channel"
+            android:contentDescription="@string/player_next"
             android:src="@drawable/ic_skip_next"
             app:tint="#FFFFFF" />
 
@@ -87,7 +87,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Exit fullscreen"
+            android:contentDescription="@string/player_exit_fullscreen"
             android:src="@drawable/ic_fullscreen_exit"
             app:tint="#FFFFFF" />
 
@@ -115,10 +115,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Stream unavailable"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-            android:textColor="#FFFFFF"
-            tools:ignore="HardcodedText" />
+            android:text="@string/stream_unavailable"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_tv_retry"
@@ -126,8 +125,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Retry"
-            tools:ignore="HardcodedText" />
+            android:text="@string/action_retry" />
     </LinearLayout>
 
 </FrameLayout>

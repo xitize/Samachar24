@@ -4,13 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
+import com.kshitiz.samachar24.data.repository.PictureRepository
 import com.kshitiz.samachar24.ui.model.StoryCluster
 import com.kshitiz.samachar24.ui.model.StoryClusterer
+import com.kshitiz.samachar24.ui.model.WideStories
 import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.usecase.FeedItem
-import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.Pradesh
 import com.kshitiz.samachar24.util.SharedPrefManager
+import com.kshitiz.samachar24.util.TopicDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,11 +33,29 @@ data class TopicTag(
 )
 
 @HiltViewModel
-class MainVM @Inject constructor(private val repository: NewsRepository) : ViewModel() {
+class MainVM @Inject constructor(
+    private val repository: NewsRepository,
+    private val pictures: PictureRepository
+) : ViewModel() {
 
     companion object {
         const val CATEGORY_ALL = "All"
-        const val CATEGORY_SAVED = "Saved"
+
+        /** Popular searches: the word searched for and the tag shown. */
+        private val topicTags = mapOf(
+            "नेप्से" to "#नेप्से",
+            "सेयर" to "#सेयर बजार",
+            "बजेट" to "#बजेट",
+            "क्रिकेट" to "#क्रिकेट",
+            "फुटबल" to "#फुटबल",
+            "चुनाव" to "#चुनाव",
+            "मौसम" to "#मौसम",
+            "पर्यटन" to "#पर्यटन",
+            "स्वास्थ्य" to "#स्वास्थ्य",
+            "अदालत" to "#अदालत",
+            "खेलकुद" to "#खेलकुद",
+            "प्रविधि" to "#प्रविधि"
+        )
     }
 
     private val _allArticles = MutableStateFlow<List<NewsItem>>(emptyList())
@@ -89,46 +109,37 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
             UiState.Loading
         } else {
             withContext(Dispatchers.Default) {
-                val allSourcesByName = repository.getAllSources().associateBy { it.name }
-                val disabledIds = repository.getDisabledSourceIds()
-                val bookmarkedIds = repository.getBookmarkedIds()
-                val langFilter = repository.getLanguageFilter()
+                val sources = repository.getSourceFilter()
                 val targetPradesh = Pradesh.fromId(pradeshId)
                 val trimmedQuery = query.trim().lowercase()
 
                 val filtered = articles.filter { item ->
-                    val feedDef = allSourcesByName[item.source]
-                    val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
-                    val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
-                    val sourceCategory = feedDef?.category ?: FeedsUrl.categoryForSource(item.source)
+                    if (!sources.isEnabled(item.source)) return@filter false
+                    val sourceCategory = sources.category(item.source)
 
                     val matchesCategory = when (category) {
-                        CATEGORY_SAVED -> item.id in bookmarkedIds
-                        FeedItem.CATEGORY_ENGLISH -> {
-                            val enabled = sourceId == null || sourceId !in disabledIds
-                            enabled && (sourceLang == SharedPrefManager.LANG_EN || sourceCategory == FeedItem.CATEGORY_ENGLISH)
-                        }
+                        FeedItem.CATEGORY_ENGLISH ->
+                            sources.language(item.source) == SharedPrefManager.LANG_EN ||
+                                sourceCategory == FeedItem.CATEGORY_ENGLISH
 
-                        CATEGORY_ALL -> {
-                            val enabled = sourceId == null || sourceId !in disabledIds
-                            val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
-                            enabled && matchesLang
-                        }
+                        CATEGORY_ALL -> sources.matchesLanguage(item.source)
 
-                        else -> {
-                            val enabled = sourceId == null || sourceId !in disabledIds
-                            val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
-                            enabled && matchesLang && matchesCategorySmart(item, category, sourceCategory)
-                        }
+                        else ->
+                            // Nepal's tech outlets publish in English, so the Nepali-only setting
+                            // would otherwise hide every dedicated source in this tab.
+                            (sources.matchesLanguage(item.source) ||
+                                category == FeedItem.CATEGORY_TECH && sourceCategory == category) &&
+                                category in TopicDetector.detect(item, sourceCategory)
                     }
                     if (!matchesCategory) return@filter false
 
-                    if (targetPradesh != Pradesh.ALL) {
-                        val detected = Pradesh.detectPradesh(item)
-                        if (detected != targetPradesh) return@filter false
+                    if (targetPradesh != Pradesh.ALL && targetPradesh !in Pradesh.detect(item)) {
+                        return@filter false
                     }
 
                     if (trimmedQuery.isNotEmpty()) {
+                        // A tag shows the stories it counted, not every article that mentions the word in passing
+                        if (trimmedQuery in topicTags) return@filter mentions(item, trimmedQuery)
                         val title = item.rssItem?.title.orEmpty().lowercase()
                         val source = item.source.orEmpty().lowercase()
                         val desc = item.rssItem?.description.orEmpty().lowercase()
@@ -142,6 +153,8 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                 UiState.Success(StoryClusterer.cluster(filtered))
             }
         }
+    }.combine(pictures.widePictures) { state, widePictures ->
+        if (state is UiState.Success) UiState.Success(WideStories.mark(state.data, widePictures)) else state
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
 
     init {
@@ -152,7 +165,7 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
     private fun getNews() = viewModelScope.launch {
         repository.getAllNewsFromDb()
             .catch { throwable ->
-                _loadError.value = throwable.message ?: "Failed to load cached news."
+                _loadError.value = throwable.message.orEmpty()
             }
             .collect { items ->
                 _hasLoadedOnce.value = true
@@ -160,6 +173,36 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                 _cachedCount.value = items.size
                 _allArticles.value = items
             }
+    }
+
+    private val savedArticles: StateFlow<List<NewsItem>?> = repository.getSavedArticles()
+        .catch { throwable ->
+            _errorMessage.value = throwable.message
+            emit(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Saved articles matching the search, newest save first. Null until they have loaded. */
+    val savedClusters: StateFlow<List<StoryCluster>?> = combine(savedArticles, _searchQuery) { saved, query ->
+        val trimmedQuery = query.trim().lowercase()
+        saved?.filter { item ->
+            trimmedQuery.isEmpty() ||
+                item.title.lowercase().contains(trimmedQuery) ||
+                item.source.orEmpty().lowercase().contains(trimmedQuery)
+        }?.map { StoryCluster(lead = it) }
+    }.combine(pictures.widePictures) { clusters, widePictures ->
+        clusters?.let { WideStories.mark(it, widePictures) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Gets pictures ready for the stories at [positions], which are on screen or about to be. */
+    fun preparePictures(clusters: List<StoryCluster>, positions: IntRange) {
+        val near = positions.filter { it in clusters.indices }
+        viewModelScope.launch { pictures.findMissing(near.map(clusters::get)) }
+        viewModelScope.launch {
+            pictures.measure(
+                near.filter { WideStories.isCandidate(it, clusters[it]) }.mapNotNull { clusters[it].lead.picture }
+            )
+        }
     }
 
     fun selectCategory(category: String) {
@@ -193,7 +236,7 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                 }
             }
             result.onFailure { throwable ->
-                _errorMessage.value = throwable.message ?: "Failed to refresh feeds."
+                _errorMessage.value = throwable.message.orEmpty()
             }
             _isRefreshing.value = false
         }
@@ -210,6 +253,9 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
         _errorMessage.value = null
     }
 
+    /** Every source in use: custom ones plus the remote or built-in catalog. */
+    fun getAllSources(): List<FeedItem> = repository.getAllSources()
+
     suspend fun getArticlesBySource(sourceName: String): List<NewsItem> {
         return repository.getArticlesBySource(sourceName)
     }
@@ -220,20 +266,13 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
         _filterVersion
     ) { articles, query, _ ->
         withContext(Dispatchers.Default) {
-            val allSourcesByName = repository.getAllSources().associateBy { it.name }
-            val disabledIds = repository.getDisabledSourceIds()
-            val langFilter = repository.getLanguageFilter()
+            val sources = repository.getSourceFilter()
             val trimmedQuery = query.trim().lowercase()
             val eligible = articles.filter { item ->
-                val feedDef = allSourcesByName[item.source]
-                val sourceId = feedDef?.id ?: FeedsUrl.idForSource(item.source)
-                val sourceLang = feedDef?.language ?: FeedsUrl.languageForSource(item.source)
-                val enabled = sourceId == null || sourceId !in disabledIds
-                val matchesLang = langFilter == SharedPrefManager.LANG_ALL || sourceLang == langFilter
                 val matchesQuery = trimmedQuery.isEmpty() ||
                     item.title.lowercase().contains(trimmedQuery) ||
                     item.source.orEmpty().lowercase().contains(trimmedQuery)
-                enabled && matchesLang && matchesQuery
+                sources.isVisible(item.source) && matchesQuery
             }
             StoryClusterer.cluster(eligible)
                 .filter { it.totalSourceCount >= 2 }
@@ -242,103 +281,20 @@ class MainVM @Inject constructor(private val repository: NewsRepository) : ViewM
                         .thenByDescending { it.lead.publishedAt }
                 )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.combine(pictures.widePictures, WideStories::mark).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val trendingTags: StateFlow<List<TopicTag>> = combine(_allArticles, _filterVersion) { articles, _ ->
         withContext(Dispatchers.Default) {
-            val predefined = mapOf(
-                "नेप्से" to "#नेप्से",
-                "सेयर" to "#सेयर बजार",
-                "बजेट" to "#बजेट",
-                "क्रिकेट" to "#क्रिकेट",
-                "फुटबल" to "#फुटबल",
-                "चुनाव" to "#चुनाव",
-                "मौसम" to "#मौसम",
-                "पर्यटन" to "#पर्यटन",
-                "स्वास्थ्य" to "#स्वास्थ्य",
-                "अदालत" to "#अदालत",
-                "खेल" to "#खेलकुद",
-                "प्रविधि" to "#प्रविधि"
-            )
-            val counts = mutableMapOf<String, Int>()
-            val keyToDisplay = mutableMapOf<String, String>()
-            articles.forEach { item ->
-                val text = (item.title + " " + item.rssItem?.description.orEmpty()).lowercase()
-                predefined.forEach { (keyword, display) ->
-                    if (keyword in text) {
-                        counts[keyword] = (counts[keyword] ?: 0) + 1
-                        keyToDisplay[keyword] = display
-                    }
-                }
-            }
-            counts.entries
-                .filter { it.value >= 1 }
-                .sortedByDescending { it.value }
+            val sources = repository.getSourceFilter()
+            val visible = articles.filter { sources.isVisible(it.source) }
+            topicTags
+                .map { (keyword, name) -> TopicTag(keyword = keyword, name = name, count = visible.count { mentions(it, keyword) }) }
+                .filter { it.count > 0 }
+                .sortedByDescending { it.count }
                 .take(8)
-                .map { TopicTag(keyword = it.key, name = keyToDisplay[it.key] ?: it.key, count = it.value) }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private fun matchesCategorySmart(item: NewsItem, targetCategory: String, sourceCategory: String): Boolean {
-        if (sourceCategory == targetCategory) return true
-
-        val text = (item.title + " " + item.rssItem?.description.orEmpty() + " " + item.rssItem?.categories?.joinToString(" ").orEmpty()).lowercase()
-
-        return when (targetCategory) {
-            FeedItem.CATEGORY_BUSINESS -> {
-                text.contains("अर्थ") || text.contains("वाणिज्य") ||
-                text.contains("बजार") || text.contains("सेयर") ||
-                text.contains("शेयर") || text.contains("नेप्से") ||
-                text.contains("बैंक") || text.contains("करोड") ||
-                text.contains("अर्ब") || text.contains("business") ||
-                text.contains("economy") || text.contains("market")
-            }
-            FeedItem.CATEGORY_SPORTS -> {
-                text.contains("खेल") || text.contains("खेलकुद") ||
-                text.contains("क्रिकेट") || text.contains("फुटबल") ||
-                text.contains("म्याच") || text.contains("कप्तान") ||
-                text.contains("कप") || text.contains("प्रतियोगिता") ||
-                text.contains("sports") || text.contains("cricket") ||
-                text.contains("football")
-            }
-            FeedItem.CATEGORY_TECH -> {
-                text.contains("प्रविधि") || text.contains("स्मार्टफोन") ||
-                text.contains("एन्ड्रोइड") || text.contains("एआई") ||
-                text.contains("सफ्टवेयर") || text.contains("आइटी") ||
-                text.contains("सूचना प्रविधि") || text.contains("tech") ||
-                text.contains("gadgets")
-            }
-            FeedItem.CATEGORY_HEALTH -> {
-                text.contains("स्वास्थ्य") || text.contains("अस्पताल") ||
-                text.contains("चिकित्सा") || text.contains("डाक्टर") ||
-                text.contains("औषधि") || text.contains("रोग") ||
-                text.contains("खोप") || text.contains("health") ||
-                text.contains("medical") || text.contains("hospital")
-            }
-            FeedItem.CATEGORY_GENERAL -> true
-            else -> false
-        }
-    }
-
-    fun getClustersForMode(mode: String, state: UiState): List<StoryCluster> {
-        val current = (state as? UiState.Success)?.data ?: return emptyList()
-        return when (mode) {
-            "trending" -> trendingClusters.value
-
-            "saved" -> {
-                val bookmarkedIds = repository.getBookmarkedIds()
-                val query = _searchQuery.value.trim().lowercase()
-                _allArticles.value
-                    .filter { it.id in bookmarkedIds }
-                    .filter {
-                        query.isEmpty() ||
-                            it.title.lowercase().contains(query) ||
-                            it.source.orEmpty().lowercase().contains(query)
-                    }
-                    .map { StoryCluster(lead = it) }
-            }
-
-            else -> current
-        }
-    }
+    private fun mentions(item: NewsItem, tagKeyword: String): Boolean =
+        item.title.contains(tagKeyword) || item.rssItem?.description.orEmpty().contains(tagKeyword)
 }

@@ -1,13 +1,16 @@
 package com.kshitiz.samachar24.ui.adapter
 
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.appcompat.R as AppCompatR
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.google.android.material.R as MaterialR
 import com.google.android.material.color.MaterialColors
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.model.LiveMediaSource
@@ -25,8 +28,11 @@ class RadioAdapter(
     private var healthMap: Map<String, Boolean> = emptyMap()
 
     fun setHealthMap(map: Map<String, Boolean>) {
+        val oldMap = healthMap
         healthMap = map
-        notifyDataSetChanged()
+        currentList.forEachIndexed { index, item ->
+            if (oldMap[item.id] != map[item.id]) notifyItemChanged(index)
+        }
     }
 
     fun setFavoriteIds(ids: Set<String>) {
@@ -69,11 +75,13 @@ class RadioAdapter(
     inner class RadioViewHolder(private val binding: ItemFmStationBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
+        private fun color(attr: Int) = MaterialColors.getColor(binding.root, attr)
+
         fun bind(source: LiveMediaSource) {
             binding.txtTitle.text = source.title
             val isHealthy = healthMap[source.id]
             if (isHealthy == false) {
-                binding.txtSubtitle.text = "${source.subtitle} · ⚠ Offline"
+                binding.txtSubtitle.text = binding.root.context.getString(R.string.live_offline, source.subtitle)
             } else {
                 binding.txtSubtitle.text = source.subtitle
             }
@@ -102,20 +110,18 @@ class RadioAdapter(
             }
 
             val isCurrentItemPlaying = (source.id == currentPlayingId) && isPlaying
-            val density = binding.root.resources.displayMetrics.density
-            if (isCurrentItemPlaying) {
-                binding.cardStation.strokeColor =
-                    ContextCompat.getColor(binding.root.context, R.color.brand_primary)
-                binding.cardStation.strokeWidth = (1.8f * density).toInt()
-                binding.btnPlay.setIconResource(R.drawable.ic_pause)
-            } else {
-                binding.cardStation.strokeColor = MaterialColors.getColor(
-                    binding.cardStation,
-                    com.google.android.material.R.attr.colorOutlineVariant
-                )
-                binding.cardStation.strokeWidth = (1f * density).toInt()
-                binding.btnPlay.setIconResource(R.drawable.ic_play_arrow)
-            }
+            binding.cardStation.setCardBackgroundColor(
+                if (isCurrentItemPlaying) color(MaterialR.attr.colorSurfaceContainerHigh) else Color.TRANSPARENT
+            )
+            binding.btnPlay.setIconResource(
+                if (isCurrentItemPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow
+            )
+            binding.btnPlay.backgroundTintList = ColorStateList.valueOf(
+                color(if (isCurrentItemPlaying) AppCompatR.attr.colorPrimary else MaterialR.attr.colorSurfaceContainerHigh)
+            )
+            binding.btnPlay.iconTint = ColorStateList.valueOf(
+                color(if (isCurrentItemPlaying) MaterialR.attr.colorOnPrimary else MaterialR.attr.colorOnSurface)
+            )
 
             binding.btnPlay.setOnClickListener {
                 onPlayClicked(source)

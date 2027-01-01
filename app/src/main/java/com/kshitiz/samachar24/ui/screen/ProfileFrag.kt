@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -18,7 +19,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import android.content.Intent
 import android.view.Gravity
-import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,8 +34,8 @@ import com.kshitiz.samachar24.databinding.ItemSourceToggleBinding
 import com.kshitiz.samachar24.databinding.ProfileFragBinding
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.usecase.FeedItem
-import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
+import com.kshitiz.samachar24.util.Pradesh
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
 import com.kshitiz.samachar24.worker.FeedSyncWorker
@@ -46,6 +46,10 @@ import java.net.URI
 
 @AndroidEntryPoint
 class ProfileFrag : Fragment() {
+    private companion object {
+        const val PRIVACY_POLICY_URL = "https://xitize.github.io/Samachar24/privacy-policy"
+    }
+
     private var _binding: ProfileFragBinding? = null
     private val binding get() = _binding!!
 
@@ -60,7 +64,7 @@ class ProfileFrag : Fragment() {
             _binding?.switchBreakingAlerts?.isChecked = false
             Snackbar.make(
                 binding.root,
-                "Notification permission denied.",
+                R.string.settings_notifications_denied,
                 Snackbar.LENGTH_SHORT
             ).show()
         }
@@ -79,30 +83,30 @@ class ProfileFrag : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        setupAppLanguageControls()
         setupThemeControls()
         setupFontSizeControls()
         setupLanguageControls()
         setupPradeshControls()
         setupSyncControls()
+        setupAboutControls()
         populateSourcesList()
         updateAboutLabel()
-
-        binding.cardSavedArticles.setOnClickListener {
-            findNavController().navigate(R.id.nav_saved)
-        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     mainVM.cachedCount.collectLatest { count ->
-                        binding.cacheStatusTv.text = "Cached articles: $count"
+                        binding.cacheStatusTv.text = getString(R.string.settings_cached_count, count)
                     }
                 }
                 launch {
                     var wasRefreshing = false
                     mainVM.isRefreshing.collectLatest { refreshing ->
                         binding.btnRefreshNow.isEnabled = !refreshing
-                        binding.btnRefreshNow.text = if (refreshing) "Refreshing..." else "Refresh Now"
+                        binding.btnRefreshNow.text = getString(
+                            if (refreshing) R.string.settings_refreshing else R.string.settings_refresh_now
+                        )
                         if (wasRefreshing && !refreshing) {
                             populateSourcesList()
                         }
@@ -113,13 +117,77 @@ class ProfileFrag : Fragment() {
         }
     }
 
+    private fun setupAboutControls() {
+        binding.rowAboutGithub.setOnClickListener {
+            runCatching {
+                startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/xitize/Samachar24")
+                    )
+                )
+            }
+        }
+        binding.rowReportIssue.setOnClickListener {
+            runCatching {
+                startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/xitize/Samachar24/issues")
+                    )
+                )
+            }
+        }
+        binding.rowDisclaimer.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_disclaimer_title)
+                .setMessage(R.string.settings_disclaimer_message)
+                .setPositiveButton(R.string.action_close, null)
+                .setNeutralButton(R.string.settings_privacy_policy) { _, _ ->
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_POLICY_URL)))
+                    }
+                }
+                .show()
+        }
+    }
+
+    private fun updateFontPreview() {
+        val sizeSp = prefs.getArticleFontSize()
+        val useSerif = prefs.getReadingFont() == SharedPrefManager.FONT_STYLE_SERIF
+        binding.txtFontPreview.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        val typeface = androidx.core.content.res.ResourcesCompat.getFont(
+            requireContext(),
+            if (useSerif) R.font.noto_serif_devanagari else R.font.mukta_regular
+        )
+        if (typeface != null) binding.txtFontPreview.typeface = typeface
+    }
+
     private fun updateAboutLabel() {
-        val removedIds = prefs.getRemovedSourceIds()
-        val customSources = prefs.getCustomSources().filterNot { it.id in removedIds }
-        val builtinFeeds = FeedsUrl.nepaliFeeds.filterNot { it.id in removedIds }
-        val totalSources = customSources.size + builtinFeeds.size
-        binding.aboutVersionTv.text =
-            "Samachar24 v${BuildConfig.VERSION_NAME} · $totalSources news sources"
+        val totalSources = mainVM.getAllSources().size
+        binding.aboutVersionTv.text = resources.getQuantityString(
+            R.plurals.about_version, totalSources, totalSources, BuildConfig.VERSION_NAME
+        )
+    }
+
+    private fun setupAppLanguageControls() {
+        val current = AppCompatDelegate.getApplicationLocales()
+        binding.appLanguageToggleGroup.check(
+            when (current[0]?.language) {
+                "ne" -> R.id.btn_app_lang_ne
+                "en" -> R.id.btn_app_lang_en
+                else -> R.id.btn_app_lang_system
+            }
+        )
+        binding.appLanguageToggleGroup.addOnButtonCheckedListener { _, id, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val tag = when (id) {
+                R.id.btn_app_lang_ne -> "ne"
+                R.id.btn_app_lang_en -> "en"
+                else -> ""
+            }
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+        }
     }
 
     private fun setupThemeControls() {
@@ -152,6 +220,8 @@ class ProfileFrag : Fragment() {
         }
         binding.fontSizeToggleGroup.check(checkedId)
 
+        updateFontPreview()
+
         binding.fontSizeToggleGroup.addOnButtonCheckedListener { _, id, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             val sizeSp = when (id) {
@@ -160,6 +230,7 @@ class ProfileFrag : Fragment() {
                 else -> SharedPrefManager.FONT_MEDIUM
             }
             prefs.setArticleFontSize(sizeSp)
+            updateFontPreview()
         }
 
         val fontStyleId = if (prefs.getReadingFont() == SharedPrefManager.FONT_STYLE_SERIF) {
@@ -176,6 +247,7 @@ class ProfileFrag : Fragment() {
                 SharedPrefManager.FONT_STYLE_SANS
             }
             prefs.setReadingFont(style)
+            updateFontPreview()
         }
     }
 
@@ -203,38 +275,24 @@ class ProfileFrag : Fragment() {
             prefs.setDynamicColorEnabled(isChecked)
             Snackbar.make(
                 binding.root,
-                "Restart the app to apply Dynamic Color changes.",
+                R.string.settings_dynamic_color_restart,
                 Snackbar.LENGTH_SHORT
             ).show()
         }
     }
 
     private fun setupPradeshControls() {
-        val chipGroup = binding.profilePradeshChipGroup
-        chipGroup.removeAllViews()
+        fun updateSelectedText(pradeshId: String) {
+            binding.selectedPradeshTv.setText(Pradesh.fromId(pradeshId).nameRes)
+        }
 
-        val current = prefs.getPradeshFilter()
-        val currentPradesh = com.kshitiz.samachar24.util.Pradesh.fromId(current)
-        binding.selectedPradeshTv.text = currentPradesh.nepaliName
+        updateSelectedText(mainVM.selectedPradesh.value)
 
-        com.kshitiz.samachar24.util.Pradesh.entries.forEach { pradesh ->
-            val chip = com.google.android.material.chip.Chip(
-                androidx.appcompat.view.ContextThemeWrapper(requireContext(), R.style.Widget_App_FilterChip),
-                null,
-                0
-            ).apply {
-                id = View.generateViewId()
-                text = if (pradesh == com.kshitiz.samachar24.util.Pradesh.ALL) "📍 सबै नेपाल" else "📍 ${pradesh.nepaliName}"
-                isCheckable = true
-                isCheckedIconVisible = false
-                isChecked = pradesh.id == current
-                setOnClickListener {
-                    prefs.setPradeshFilter(pradesh.id)
-                    mainVM.selectPradesh(pradesh.id)
-                    binding.selectedPradeshTv.text = pradesh.nepaliName
-                }
+        binding.rowMyProvince.setOnClickListener {
+            PradeshPickerSheet.show(requireContext(), mainVM.selectedPradesh.value) { pradesh ->
+                mainVM.selectPradesh(pradesh.id)
+                updateSelectedText(pradesh.id)
             }
-            chipGroup.addView(chip)
         }
     }
 
@@ -279,18 +337,18 @@ class ProfileFrag : Fragment() {
 
         binding.btnRefreshNow.setOnClickListener {
             mainVM.refresh(forceRefresh = true)
-            Snackbar.make(binding.root, "Refreshing enabled news sources...", Snackbar.LENGTH_SHORT)
+            Snackbar.make(binding.root, R.string.settings_refreshing_sources, Snackbar.LENGTH_SHORT)
                 .show()
         }
 
         binding.btnClearCache.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Clear cached news?")
-                .setMessage("All downloaded articles will be removed from local storage. Your bookmarks and settings will be kept.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Clear") { _, _ ->
+                .setTitle(R.string.settings_clear_cache_title)
+                .setMessage(R.string.settings_clear_cache_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_clear) { _, _ ->
                     mainVM.clearCache {
-                        Snackbar.make(binding.root, "Cache cleared", Snackbar.LENGTH_SHORT).show()
+                        Snackbar.make(binding.root, R.string.settings_cache_cleared, Snackbar.LENGTH_SHORT).show()
                     }
                 }
                 .show()
@@ -301,14 +359,14 @@ class ProfileFrag : Fragment() {
         }
 
         binding.btnEnableAll.setOnClickListener {
-            val allIds = (prefs.getCustomSources() + FeedsUrl.nepaliFeeds).map { it.id }
+            val allIds = mainVM.getAllSources().map { it.id }
             prefs.setAllSourcesEnabled(allIds, true)
             mainVM.notifyFiltersChanged()
             populateSourcesList()
         }
 
         binding.btnDisableAll.setOnClickListener {
-            val allIds = (prefs.getCustomSources() + FeedsUrl.nepaliFeeds).map { it.id }
+            val allIds = mainVM.getAllSources().map { it.id }
             prefs.setAllSourcesEnabled(allIds, false)
             mainVM.notifyFiltersChanged()
             populateSourcesList()
@@ -318,16 +376,16 @@ class ProfileFrag : Fragment() {
     private fun showAddCustomSourceDialog() {
         val dialogBinding = DialogAddSourceBinding.inflate(layoutInflater)
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Add custom RSS source")
+            .setTitle(R.string.source_add_title)
             .setView(dialogBinding.root)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Add") { _, _ ->
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_add) { _, _ ->
                 val name = dialogBinding.inputSourceName.text?.toString()?.trim().orEmpty()
                 val rawUrl = dialogBinding.inputSourceUrl.text?.toString()?.trim().orEmpty()
-                if (name.isBlank() || !(rawUrl.startsWith("https://") || rawUrl.startsWith("http://"))) {
+                if (name.isBlank() || !rawUrl.startsWith("https://", ignoreCase = true)) {
                     Snackbar.make(
                         binding.root,
-                        "Enter a valid source name and http(s) RSS URL.",
+                        R.string.source_invalid,
                         Snackbar.LENGTH_LONG
                     ).show()
                     return@setPositiveButton
@@ -351,7 +409,7 @@ class ProfileFrag : Fragment() {
                 mainVM.refresh(forceRefresh = true)
                 populateSourcesList()
                 updateAboutLabel()
-                Snackbar.make(binding.root, "Added $name", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, getString(R.string.added_item, name), Snackbar.LENGTH_SHORT).show()
             }
             .show()
     }
@@ -360,25 +418,27 @@ class ProfileFrag : Fragment() {
         val container = binding.sourcesContainer
         container.removeAllViews()
         val removedIds = prefs.getRemovedSourceIds()
-        val customSources = prefs.getCustomSources().filterNot { it.id in removedIds }
-        val customIds = customSources.map { it.id }.toSet()
-        val builtinFeeds = FeedsUrl.nepaliFeeds.filterNot { it.id in removedIds }
-        val allSources = customSources + builtinFeeds
+        val customIds = prefs.getCustomSources().map { it.id }.toSet()
+        val allSources = mainVM.getAllSources()
         val disabledIds = prefs.getDisabledSourceIds()
         val healthMap = prefs.getSourceHealthMap()
         val total = allSources.size
         val enabledCount = allSources.count { it.id !in disabledIds }
-        binding.sourcesHeaderTv.text = "Sources ($enabledCount/$total)"
+        binding.sourcesHeaderTv.text = getString(R.string.settings_sources_count, enabledCount, total)
 
         val inflater = LayoutInflater.from(requireContext())
         allSources.forEachIndexed { index, feed ->
             val rowBinding = ItemSourceToggleBinding.inflate(inflater, container, false)
             val isCustom = feed.id in customIds
-            val baseMeta = if (isCustom) "Custom · ${feed.language}" else "${feed.category} · ${feed.language}"
+            val baseMeta = if (isCustom) {
+                getString(R.string.source_custom, feed.language)
+            } else {
+                "${getString(categoryLabel(feed.category))} · ${feed.language}"
+            }
             val health = healthMap[feed.id]
-            val healthBadge = when {
-                health == null -> " · Not synced yet"
-                health.lastError != null -> " · ⚠ Failed"
+            rowBinding.sourceMeta.text = when {
+                health == null -> getString(R.string.source_not_synced, baseMeta)
+                health.lastError != null -> getString(R.string.source_failed, baseMeta)
                 health.lastSuccessMs > 0L -> {
                     val ago = android.text.format.DateUtils.getRelativeTimeSpanString(
                         health.lastSuccessMs,
@@ -386,12 +446,11 @@ class ProfileFrag : Fragment() {
                         android.text.format.DateUtils.MINUTE_IN_MILLIS,
                         android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE
                     )
-                    " · ✓ $ago (${health.itemCount})"
+                    getString(R.string.source_synced, baseMeta, ago, health.itemCount)
                 }
-                else -> ""
+                else -> baseMeta
             }
             rowBinding.sourceName.text = feed.name
-            rowBinding.sourceMeta.text = "$baseMeta$healthBadge"
             rowBinding.sourceSwitch.setOnCheckedChangeListener(null)
             rowBinding.sourceSwitch.isChecked = feed.id !in disabledIds
 
@@ -399,10 +458,10 @@ class ProfileFrag : Fragment() {
             rowBinding.btnRemoveSource.isVisible = true
             rowBinding.btnRemoveSource.setOnClickListener {
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Remove ${feed.name}?")
-                    .setMessage("Remove ${feed.name} from your news sources list?")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Remove") { _, _ ->
+                    .setTitle(getString(R.string.remove_item_title, feed.name))
+                    .setMessage(getString(R.string.source_remove_message, feed.name))
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .setPositiveButton(R.string.action_remove) { _, _ ->
                         if (isCustom) {
                             prefs.removeCustomSource(feed.id)
                         } else {
@@ -411,22 +470,22 @@ class ProfileFrag : Fragment() {
                         mainVM.notifyFiltersChanged()
                         populateSourcesList()
                         updateAboutLabel()
-                        Snackbar.make(binding.root, "Removed ${feed.name}", Snackbar.LENGTH_SHORT).show()
+                        Snackbar.make(binding.root, getString(R.string.removed_item, feed.name), Snackbar.LENGTH_SHORT).show()
                     }
                     .show()
             }
 
             Glide.with(this)
                 .load(feed.image)
-                .placeholder(R.drawable.ic_news)
-                .error(R.drawable.ic_news)
+                .placeholder(TextUtils.createMonogramDrawable(feed.name))
+                .error(TextUtils.createMonogramDrawable(feed.name))
                 .into(rowBinding.sourceIcon)
 
             rowBinding.sourceSwitch.setOnCheckedChangeListener { _, isChecked ->
                 prefs.setSourceEnabled(feed.id, isChecked)
                 mainVM.notifyFiltersChanged()
                 val updatedEnabled = allSources.count { it.id !in prefs.getDisabledSourceIds() }
-                binding.sourcesHeaderTv.text = "Sources ($updatedEnabled/$total)"
+                binding.sourcesHeaderTv.text = getString(R.string.settings_sources_count, updatedEnabled, total)
             }
 
             // Tapping on source row opens bottom sheet to check/view news from that source
@@ -436,10 +495,7 @@ class ProfileFrag : Fragment() {
 
             container.addView(rowBinding.root)
             if (index < allSources.lastIndex) {
-                val divider = MaterialDivider(requireContext()).apply {
-                    dividerInsetStart = (16 * resources.displayMetrics.density).toInt()
-                    dividerInsetEnd = (16 * resources.displayMetrics.density).toInt()
-                }
+                val divider = MaterialDivider(requireContext())
                 container.addView(divider)
             }
         }
@@ -450,13 +506,13 @@ class ProfileFrag : Fragment() {
                 null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
             ).apply {
-                text = "Restore default sources (${removedIds.size} removed)"
+                text = getString(R.string.source_restore, removedIds.size)
                 setOnClickListener {
                     prefs.restoreBuiltInSources()
                     mainVM.notifyFiltersChanged()
                     populateSourcesList()
                     updateAboutLabel()
-                    Snackbar.make(binding.root, "Restored default sources", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.root, R.string.source_restored, Snackbar.LENGTH_SHORT).show()
                 }
             }
             container.addView(restoreBtn)
@@ -466,7 +522,7 @@ class ProfileFrag : Fragment() {
     private fun showSourceNewsSheet(feed: FeedItem) {
         val dialog = BottomSheetDialog(requireContext())
         val sheetBinding = BottomSheetRelatedSourcesBinding.inflate(layoutInflater)
-        sheetBinding.sheetTitle.text = "News from ${feed.name}"
+        sheetBinding.sheetTitle.text = getString(R.string.source_news_title, feed.name)
 
         viewLifecycleOwner.lifecycleScope.launch {
             val articles = mainVM.getArticlesBySource(feed.name)
@@ -475,10 +531,10 @@ class ProfileFrag : Fragment() {
 
             if (articles.isEmpty()) {
                 val emptyTv = MaterialTextView(requireContext()).apply {
-                    text = "No cached articles found for ${feed.name}.\nPull down on Home screen to refresh feeds."
+                    text = getString(R.string.source_no_articles, feed.name)
                     setPadding(48, 48, 48, 48)
                     gravity = Gravity.CENTER
-                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                    setTextAppearance(R.style.TextAppearance_App_BodyMedium)
                 }
                 container.addView(emptyTv)
             } else {
@@ -494,8 +550,8 @@ class ProfileFrag : Fragment() {
 
                     Glide.with(this@ProfileFrag)
                         .load(item.sourceImg)
-                        .placeholder(R.drawable.ic_news)
-                        .error(R.drawable.ic_news)
+                        .placeholder(TextUtils.createMonogramDrawable(item.source))
+                        .error(TextUtils.createMonogramDrawable(item.source))
                         .into(rowBinding.relatedSourceLogo)
 
                     rowBinding.root.setOnClickListener {

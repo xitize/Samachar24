@@ -1,10 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Samachar24</string>
-    <string name="navigation_drawer_open">open</string>
-    <string name="navigation_drawer_close">close</string>
-    <string name="all_news">All News</string>
-    <string name="send_to">send to</string>
-    <string name="image_of_feeds">image of feeds</string>
-    <string name="image_loading">Image loading </string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_nepali" translatable="false">नेपाली</string>
+
+    <!-- General -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_add">Add</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_search">Search</string>
+    <string name="action_share">Share</string>
+    <string name="send_to">Send to</string>
+    <string name="number">%1$d</string>
+    <string name="selected">Selected</string>
+    <string name="press_back_again">Press back again to exit</string>
+
+    <!-- Navigation -->
+    <string name="nav_news">News</string>
+    <string name="nav_trending">Trending</string>
+    <string name="nav_trending_subtitle">Most covered across Nepal</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_live_title">Live TV &amp; Radio</string>
+    <string name="nav_live_subtitle">Nepali FM &amp; TV news streams</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Search -->
+    <string name="search_hint">Search Nepali news, sources…</string>
+    <string name="search_trending">🔥 Trending searches:</string>
+    <string name="trending_topics">🔥 Trending topics</string>
+
+    <!-- Categories -->
+    <string name="category_all">All</string>
+    <string name="category_general">News</string>
+    <string name="category_english">English</string>
+    <string name="category_business">Business</string>
+    <string name="category_sports">Sports</string>
+    <string name="category_tech">Tech</string>
+    <string name="category_health">Health</string>
+
+    <!-- Feed -->
+    <string name="article_image">Article image</string>
+    <string name="empty_feed_title">No articles available</string>
+    <string name="empty_feed_subtitle">Pull down to refresh or enable sources in Settings.</string>
+    <string name="empty_search_title">No matching articles</string>
+    <string name="empty_search_subtitle">Try a different search keyword.</string>
+    <string name="empty_saved_title">No saved articles yet</string>
+    <string name="empty_saved_subtitle">Tap the bookmark icon on any article to save it here.</string>
+    <string name="empty_trending_title">No trending stories yet</string>
+    <string name="empty_trending_subtitle">Stories covered by multiple outlets will appear here.</string>
+    <string name="error_load_title">Unable to load news</string>
+    <string name="error_no_sources_enabled">No news sources enabled. Enable sources in Settings.</string>
+    <string name="error_feeds_unreachable">Unable to load news feeds. Please check your connection.</string>
+    <string name="compare_sources_subtitle">Compare reporting from different Nepali news sites</string>
+
+    <!-- Article -->
+    <string name="article_listen">Listen</string>
+    <string name="article_listen_title">Listen to this story</string>
+    <string name="article_listening">Now playing</string>
+    <string name="text_size_short">Aa</string>
+    <string name="article_stop_listening">Stop</string>
+    <string name="article_bookmark">Bookmark</string>
+    <string name="article_open_in_browser">Open in browser</string>
+    <string name="article_read_full">Read full article on website</string>
+    <string name="article_also_covered">Also covered by</string>
+    <string name="article_more_from">More from %1$s</string>
+    <string name="article_not_found">Article not found.</string>
+    <string name="article_no_preview">No content preview available.</string>
+    <string name="article_no_text">No article text available to read.</string>
+    <string name="article_playing">Playing article audio in background…</string>
+    <string name="article_listen_unavailable">This device can’t read articles aloud. Check its text-to-speech settings.</string>
+    <string name="article_saved">Saved to bookmarks</string>
+    <string name="article_unsaved">Removed from bookmarks</string>
+    <string name="no_browser">No browser app found.</string>
+    <string name="reading_appearance">Reading appearance</string>
+    <string name="text_small">Small text</string>
+    <string name="text_medium">Medium text</string>
+    <string name="text_large">Large text</string>
+    <string name="option_selected">%1$s ✓</string>
+    <string name="font_switch_to_sans">Font: Serif (tap for Sans)</string>
+    <string name="font_switch_to_serif">Font: Sans (tap for Serif)</string>
+    <string name="text_size">Text size</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_app_language">App Language</string>
+    <string name="settings_theme">Theme</string>
+    <string name="option_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_article_text_size">Article Text Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="settings_reading_font">Reading Font</string>
+    <string name="font_sans">Clean Sans</string>
+    <string name="font_serif">Newspaper Serif</string>
+    <string name="font_preview">Read the latest news from Nepal in one place.</string>
+    <string name="settings_dynamic_color">Dynamic Color (Material You)</string>
+    <string name="settings_dynamic_color_summary">Match app colors to your wallpaper (restart to apply)</string>
+    <string name="settings_dynamic_color_restart">Restart the app to apply Dynamic Color changes.</string>
+    <string name="settings_feed">Feed Preferences</string>
+    <string name="settings_news_language">News Language</string>
+    <string name="option_all">All</string>
+    <string name="settings_province">My Province</string>
+    <string name="settings_sync">Sync &amp; Storage</string>
+    <string name="settings_refresh_interval">Auto-Refresh Interval</string>
+    <string name="interval_15">15m</string>
+    <string name="interval_30">30m</string>
+    <string name="interval_60">1h</string>
+    <string name="interval_manual">Manual</string>
+    <string name="settings_breaking">Breaking News Alerts</string>
+    <string name="settings_breaking_summary">Notify when 3+ outlets cover the same story</string>
+    <string name="settings_prefetch">Offline Wi-Fi Pre-fetching</string>
+    <string name="settings_prefetch_summary">Download full article text on Wi-Fi for offline reading</string>
+    <string name="settings_cached_count">Cached articles: %1$d</string>
+    <string name="settings_refresh_now">Refresh Now</string>
+    <string name="settings_refreshing">Refreshing…</string>
+    <string name="settings_refreshing_sources">Refreshing enabled news sources…</string>
+    <string name="settings_clear_cache">Clear Cache</string>
+    <string name="settings_clear_cache_title">Clear cached news?</string>
+    <string name="settings_clear_cache_message">All downloaded articles will be removed from local storage. Your bookmarks and settings will be kept.</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_notifications_denied">Notification permission denied.</string>
+    <string name="settings_sources">News Sources</string>
+    <string name="settings_sources_count">Sources (%1$d/%2$d)</string>
+    <string name="settings_enable_all">Enable all</string>
+    <string name="settings_disable_all">None</string>
+    <string name="settings_about">About &amp; Open Source</string>
+    <string name="settings_source_code">Source Code (GitHub · GPL-3.0)</string>
+    <string name="settings_report">Report Broken Feed / Stream</string>
+    <string name="settings_disclaimer">Privacy &amp; Broadcaster Disclaimer</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_disclaimer_title">Privacy &amp; Disclaimer</string>
+    <string name="settings_disclaimer_message">Samachar24 stores bookmarks, preferences, and cached articles locally on your device. No account, tracking, or ads are used.\n\nAll news headlines, articles, FM radio streams, and Live TV broadcasts remain the property of their respective broadcasters and publishers. Samachar24 only aggregates publicly available RSS feeds and public streams. For source removal requests, please open a GitHub issue.</string>
+
+    <!-- Sources -->
+    <string name="source_add_title">Add custom RSS source</string>
+    <string name="source_name_hint">Source name</string>
+    <string name="source_url_hint">RSS feed URL (https://…)</string>
+    <string name="source_invalid">Enter a source name and an RSS URL that starts with https://.</string>
+    <string name="source_custom">Custom · %1$s</string>
+    <string name="source_not_synced">%1$s · Not synced yet</string>
+    <string name="source_failed">%1$s · ⚠ Failed</string>
+    <string name="source_synced">%1$s · ✓ %2$s (%3$d)</string>
+    <string name="source_news_title">News from %1$s</string>
+    <string name="source_no_articles">No cached articles found for %1$s.\nPull down on the Home screen to refresh feeds.</string>
+    <string name="source_remove">Remove source</string>
+    <string name="source_restored">Restored default sources</string>
+    <string name="source_restore">Restore default sources (%1$d removed)</string>
+    <string name="added_item">Added %1$s</string>
+    <string name="removed_item">Removed %1$s</string>
+    <string name="remove_item_title">Remove %1$s?</string>
+    <string name="source_remove_message">Remove %1$s from your news sources list?</string>
+
+    <!-- Provinces -->
+    <string name="pradesh_picker_title">Choose a province</string>
+    <string name="pradesh_picker_subtitle">Show only news from one province</string>
+    <string name="pradesh_all">All Nepal</string>
+    <string name="pradesh_koshi">Koshi</string>
+    <string name="pradesh_madhesh">Madhesh</string>
+    <string name="pradesh_bagmati">Bagmati</string>
+    <string name="pradesh_gandaki">Gandaki</string>
+    <string name="pradesh_lumbini">Lumbini</string>
+    <string name="pradesh_karnali">Karnali</string>
+    <string name="pradesh_sudurpashchim">Sudurpashchim</string>
+    <string name="pradesh_all_places">Top news from across the country</string>
+    <string name="pradesh_koshi_places">Biratnagar, Dharan, Itahari, Jhapa</string>
+    <string name="pradesh_madhesh_places">Janakpur, Birgunj, Bara, Siraha</string>
+    <string name="pradesh_bagmati_places">Kathmandu, Lalitpur, Bhaktapur, Chitwan</string>
+    <string name="pradesh_gandaki_places">Pokhara, Kaski, Gorkha, Tanahun</string>
+    <string name="pradesh_lumbini_places">Butwal, Bhairahawa, Dang, Nepalgunj</string>
+    <string name="pradesh_karnali_places">Surkhet, Jumla, Humla, Dolpa</string>
+    <string name="pradesh_sudurpashchim_places">Dhangadhi, Kailali, Kanchanpur</string>
+
+    <!-- Live media -->
+    <string name="live_all_channels">All Channels</string>
+    <string name="live_fm_radio">FM Radio</string>
+    <string name="live_tv">Live TV</string>
+    <string name="live_fm_stations">FM Radio Stations</string>
+    <string name="live_tv_channels">Live TV News Channels</string>
+    <string name="live_badge">LIVE</string>
+    <string name="live_watch">Watch</string>
+    <string name="live_offline">%1$s · ⚠ Offline</string>
+    <string name="live_favorite">Favorite</string>
+    <string name="live_play">Play station</string>
+    <string name="live_cant_play">Couldn’t play %1$s</string>
+    <string name="stream_add_title">Add custom live stream</string>
+    <string name="stream_name_hint">Stream name (e.g. Kathmandu FM)</string>
+    <string name="stream_subtitle_hint">Subtitle / frequency (e.g. 96.1 MHz • Kathmandu)</string>
+    <string name="stream_url_hint">Stream URL (https://… mp3/aac/m3u8)</string>
+    <string name="stream_default_subtitle">Custom stream</string>
+    <string name="stream_invalid">Enter a stream name and a URL that starts with https://.</string>
+    <string name="stream_remove_message">Remove %1$s from your streams?</string>
+    <string name="stream_unavailable">Stream is currently unavailable.</string>
+    <string name="stream_play_error">Unable to play %1$s.\n%2$s</string>
+
+    <!-- Player -->
+    <string name="player_loading">Loading stream…</string>
+    <string name="player_paused">Paused</string>
+    <string name="player_error">Stream offline or error. Tap to retry.</string>
+    <string name="player_play_pause">Play or pause</string>
+    <string name="player_stop">Stop player</string>
+    <string name="player_close">Close player</string>
+    <string name="player_fullscreen">Fullscreen</string>
+    <string name="player_exit_fullscreen">Exit fullscreen</string>
+    <string name="player_previous">Previous channel</string>
+    <string name="player_next">Next channel</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_short">Sleep</string>
+    <string name="sleep_minutes">%1$d minutes</string>
+    <string name="sleep_turn_off">Turn off timer</string>
+
+    <!-- Notifications and widget -->
     <string name="channel_media_playback">Media Playback Controls</string>
+    <string name="channel_media_playback_description">Shows live FM radio, TV, and article audio controls</string>
+    <string name="channel_breaking_news">Breaking News</string>
+    <string name="channel_breaking_news_description">Alerts for top stories covered by multiple Nepali outlets</string>
+    <string name="breaking_notification_title">Trending · %1$d Nepali outlets</string>
+    <string name="widget_empty">Tap to load latest Nepali news</string>
+
+    <plurals name="more_sources">
+        <item quantity="one">%1$d more source</item>
+        <item quantity="other">%1$d more sources</item>
+    </plurals>
+    <plurals name="covered_by">
+        <item quantity="one">Covered by %1$d source</item>
+        <item quantity="other">Covered by %1$d sources</item>
+    </plurals>
+    <plurals name="about_version">
+        <item quantity="one">Samachar24 v%2$s · %1$d news source</item>
+        <item quantity="other">Samachar24 v%2$s · %1$d news sources</item>
+    </plurals>
 </resources>

@@ -29,7 +29,7 @@
             android:layout_height="22dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_pradesh_map"
-            app:tint="?attr/colorPrimary" />
+            app:tint="?attr/colorSecondary" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -41,20 +41,18 @@
             <com.google.android.material.textview.MaterialTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="प्रदेश छान्नुहोस्"
+                android:text="@string/pradesh_picker_title"
                 android:textAppearance="?attr/textAppearanceTitleMedium"
                 android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:textStyle="bold" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="क्षेत्रीय समाचार फिल्टर गर्न प्रदेश चयन गर्नुहोस्"
+                android:text="@string/pradesh_picker_subtitle"
                 android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                tools:ignore="HardcodedText" />
+                android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </LinearLayout>
 
