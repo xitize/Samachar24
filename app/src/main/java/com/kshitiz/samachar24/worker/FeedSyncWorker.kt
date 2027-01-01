@@ -91,13 +91,16 @@ class FeedSyncWorker @AssistedInject constructor(
 
             // Optional breaking news notification for stories covered by 3+ outlets
             if (refreshResult.isSuccess && prefs.isBreakingNotificationsEnabled()) {
-                val recent = newsDao.getItemsSince(
-                    System.currentTimeMillis() - TimeUnit.HOURS.toMillis(6)
-                )
+                val now = System.currentTimeMillis()
+                val recent = newsDao.getItemsSince(now - TimeUnit.HOURS.toMillis(6))
                 val sources = newsRepository.getSourceFilter()
                 val visible = recent.filter { sources.isVisible(it.source) }
+                // Goes back further than the alerts do, to recognise later reports of a story seen earlier
+                val seenIds = prefs.getNotifiedArticleIds() + newsRepository.getReadArticleIds()
+                val seen = seenIds.chunked(800).flatMap { newsDao.getNewsItemsByIds(it) }
+                    .filter { it.publishedAt >= now - TimeUnit.DAYS.toMillis(1) }
                 val story = withContext(Dispatchers.Default) {
-                    BreakingNews.select(StoryClusterer.cluster(visible), prefs.getNotifiedArticleIds())
+                    BreakingNews.select(StoryClusterer.cluster(visible), seen)
                 }
                 if (story != null) {
                     val shown = showBreakingNotification(
