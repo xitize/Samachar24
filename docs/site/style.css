@@ -1,0 +1,62 @@
+/* Fonts: Rozha One and Mukta, SIL Open Font License 1.1 */
+@font-face { font-family: Masthead; src: url(masthead.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Masthead; src: url(masthead-ne.woff2) format("woff2"); font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: Mukta; src: url(mukta.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Mukta; font-weight: 600; src: url(mukta-semibold.woff2) format("woff2"); font-display: swap; }
+:root { --paper: #faf8f3; --ink: #1f1d1a; --soft: #6b655d; --line: #e6e1d6; --red: #c8102e; --blue: #003893; --button: #c8102e; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1b1a18; --ink: #ece7de; --soft: #aaa398; --line: #38352f; --red: #ff6b7d; --blue: #a9c0ff; --button: #c8102e; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.6 Mukta, system-ui, sans-serif; }
+.page { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--blue); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+h1, h2, .name { font-family: Masthead, Georgia, serif; font-weight: 400; line-height: 1.1; text-wrap: balance; margin: 0; }
+p { margin: 0; max-width: 34em; }
+img { display: block; max-width: 100%; height: auto; }
+
+header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; padding: 24px 0 16px; border-bottom: 3px solid var(--ink); }
+.name { font-size: 1.9rem; }
+.name span { color: var(--red); }
+nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+nav a { color: var(--ink); text-decoration: none; padding: 8px 0; }
+nav a:hover { text-decoration: underline; }
+
+/* Devanagari needs more room above and below the line. */
+:lang(ne) :is(h1, h2, .name) { line-height: 1.35; }
+/* The masthead font draws Nepali digits as 24. */
+:lang(ne) .name span { font-family: Mukta, sans-serif; font-weight: 600; }
+:lang(ne) .lead h1 { margin-bottom: 16px; font-size: clamp(2.5rem, 5.5vw, 3.75rem); }
+
+.lead { display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: center; padding: 56px 0 64px; }
+.lead h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); }
+.lead .ne { font-size: 1.5rem; font-weight: 600; color: var(--red); margin-top: 16px; }
+.lead p + p { margin-top: 16px; }
+.button { display: inline-block; margin-top: 28px; padding: 12px 24px; border-radius: 10px; background: var(--button); color: #fff; font-weight: 600; text-decoration: none; }
+.button:hover { background: #a50d26; }
+.note { color: var(--soft); font-size: 1rem; }
+.lead .note { margin-top: 12px; }
+.screen { border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 16px 40px rgb(31 29 26 / .14); }
+
+.story { display: grid; grid-template-columns: 300px 1fr; gap: 64px; align-items: center; padding: 64px 0; border-top: 1px solid var(--line); }
+.story.flip { grid-template-columns: 1fr 300px; }
+.story.flip .screen { order: 2; }
+h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin-bottom: 16px; }
+
+.more { padding: 64px 0; border-top: 1px solid var(--line); }
+dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 64px; margin: 8px 0 0; }
+dl div { padding: 16px 0; border-bottom: 1px solid var(--line); }
+dt { font-weight: 600; }
+dd { margin: 0; color: var(--soft); }
+
+footer { padding: 32px 0 56px; border-top: 3px solid var(--ink); }
+footer p + p { margin-top: 16px; }
+
+@media (max-width: 760px) {
+  .lead, .story, .story.flip { grid-template-columns: 1fr; gap: 36px; padding: 40px 0; }
+  .lead .screen, .story .screen { width: min(280px, 80%); margin: 0 auto; }
+  .story.flip .screen, .story .screen { order: 2; }
+  .more { padding: 40px 0; }
+  dl { grid-template-columns: 1fr; }
+}
