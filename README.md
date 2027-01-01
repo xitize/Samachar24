@@ -4,8 +4,8 @@ A modern, fast, ad-free **Nepali News Aggregator** for Android built with Materi
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="30%" alt="News feed">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="30%" alt="One story from seven outlets">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="30%" alt="Trending in dark mode">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="30%" alt="One story from five outlets">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="30%" alt="News feed in dark mode">
 </p>
 
 ## Features
