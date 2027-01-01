@@ -21,7 +21,7 @@ class LiveMediaRepository @Inject constructor(
 ) {
     companion object {
         const val REMOTE_CATALOG_URL =
-            "https://raw.githubusercontent.com/xitize/Samachar24New/master/live_media_catalog.json"
+            "https://raw.githubusercontent.com/xitize/Samachar24/master/live_media_catalog.json"
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private const val HTTP_UNAVAILABLE = 503
     }

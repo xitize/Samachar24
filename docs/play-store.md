@@ -33,5 +33,7 @@ After an upload, open Play Console, then Publishing overview, and send the chang
 The text, icon, feature graphic and screenshots are in `fastlane/metadata/android/en-US/`.
 
 ## Only in Play Console
-- Privacy policy address, and the data safety and news app declarations.
+- Privacy policy address: `https://xitize.github.io/Samachar24/privacy-policy` (from `docs/privacy-policy.md`, through GitHub Pages).
+- Data safety: the app has no analytics, ads or accounts, and sends nothing to the developer, so the draft answer is that no data is collected or shared. Update this and the policy if that changes.
+- The news app declaration.
 - The foreground service declaration for media playback.

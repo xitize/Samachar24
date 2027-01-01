@@ -2,11 +2,17 @@
 
 A modern, fast, ad-free **Nepali News Aggregator** for Android built with Material 3, Dynamic Color, Room, Hilt, and WorkManager.
 
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="30%" alt="News feed">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="30%" alt="One story from seven outlets">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="30%" alt="Trending in dark mode">
+</p>
+
 ## Features
 - **27 Live-Verified Nepali News Sources** across National, English, Business, Sports, and Tech (Online Khabar, BBC Nepali, Gorkhapatra, Naya Patrika, Annapurna Post, Nagarik News, Ukaalo, Nepal Khabar, Desh Sanchar, The Rising Nepal, Clickmandu, HamroKhelkud, Techmandu, and more).
 - **Devanagari-Aware Story Clustering:** Automatically groups the same news story across outlets using Nepali spelling normalization, suffix stemming, and n-gram overlap — with **`+N more sources ›`** pills, a comparison Bottom Sheet, and an **"Also covered by"** section inside every article.
 - **Auto-Loading Reader View:** Uses site-specific `jsoup` parsers for Nepal's top 11 news outlets to display clean full-article text directly on open, with Chrome Custom Tabs fallback.
-- **4-Tab Icon-Only Bottom Navigation:** `News`, `Trending` (multi-source stories), `Saved` (bookmarks), and `Settings`.
+- **Bottom Navigation:** `News`, `Trending` (multi-source stories), `Listen` (live FM and TV), and `Saved` (bookmarks). Settings opens from the header.
 - **Nepali Bikram Sambat (BS) Date:** Displays today's BS date (`पुस १५, २०८३`) in the toolbar and home screen widget.
 - **Listen (Text-to-Speech):** Reads articles aloud with Nepali (`ne-NP`) / English voice selection.
 - **Customization & Reliability:** Theme (`System` / `Light` / `Dark`), Material You Dynamic Color, font size, language filter (`All` / `नेपाली` / `English`), custom RSS source manager, per-source health badges (`✓` / `⚠`), background sync (`WorkManager`), optional Breaking News alerts, and Home Screen Widget.
@@ -36,6 +42,9 @@ Releases are uploaded with fastlane. See [`docs/play-store.md`](docs/play-store.
 Live FM radio and TV stream URLs are listed in [`live_media_catalog.json`](live_media_catalog.json). The app fetches updates from this catalog in the background with the bundled Kotlin list as an offline fallback, so broken stream URLs can be fixed via pull request without shipping an app update.
 
 A weekly GitHub Actions workflow (`.github/workflows/stream-health-check.yml`) automatically verifies all streams in `live_media_catalog.json`.
+
+## Contributing & Privacy
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report problems or help out, and the [privacy policy](docs/privacy-policy.md).
 
 ## License & Branding Notice
 The source code of Samachar24 is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE).

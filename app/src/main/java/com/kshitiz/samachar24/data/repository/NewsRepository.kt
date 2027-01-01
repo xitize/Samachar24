@@ -51,7 +51,7 @@ class NewsRepository @Inject constructor(
 ) {
     companion object {
         const val REMOTE_RSS_CATALOG_URL =
-            "https://raw.githubusercontent.com/xitize/Samachar24New/master/rss_sources_catalog.json"
+            "https://raw.githubusercontent.com/xitize/Samachar24/master/rss_sources_catalog.json"
 
         private val CATALOG_MAX_AGE_MS = 1.days.inWholeMilliseconds
         private val gson = Gson()

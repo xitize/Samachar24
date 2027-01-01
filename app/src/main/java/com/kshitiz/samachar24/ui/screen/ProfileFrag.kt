@@ -46,6 +46,10 @@ import java.net.URI
 
 @AndroidEntryPoint
 class ProfileFrag : Fragment() {
+    private companion object {
+        const val PRIVACY_POLICY_URL = "https://xitize.github.io/Samachar24/privacy-policy"
+    }
+
     private var _binding: ProfileFragBinding? = null
     private val binding get() = _binding!!
 
@@ -119,7 +123,7 @@ class ProfileFrag : Fragment() {
                 startActivity(
                     Intent(
                         Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/xitize/Samachar24New")
+                        android.net.Uri.parse("https://github.com/xitize/Samachar24")
                     )
                 )
             }
@@ -129,7 +133,7 @@ class ProfileFrag : Fragment() {
                 startActivity(
                     Intent(
                         Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/xitize/Samachar24New/issues")
+                        android.net.Uri.parse("https://github.com/xitize/Samachar24/issues")
                     )
                 )
             }
@@ -139,6 +143,11 @@ class ProfileFrag : Fragment() {
                 .setTitle(R.string.settings_disclaimer_title)
                 .setMessage(R.string.settings_disclaimer_message)
                 .setPositiveButton(R.string.action_close, null)
+                .setNeutralButton(R.string.settings_privacy_policy) { _, _ ->
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_POLICY_URL)))
+                    }
+                }
                 .show()
         }
     }

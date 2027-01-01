@@ -133,6 +133,7 @@
     <string name="settings_source_code">स्रोत कोड (GitHub · GPL-3.0)</string>
     <string name="settings_report">नचल्ने फिड वा स्ट्रिम रिपोर्ट गर्नुहोस्</string>
     <string name="settings_disclaimer">गोपनीयता र प्रसारक अस्वीकरण</string>
+    <string name="settings_privacy_policy">गोपनीयता नीति</string>
     <string name="settings_disclaimer_title">गोपनीयता र अस्वीकरण</string>
     <string name="settings_disclaimer_message">समाचार२४ ले बुकमार्क, सेटिङ र समाचार तपाईंकै उपकरणमा राख्छ। कुनै खाता, ट्र्याकिङ वा विज्ञापन छैन।\n\nसबै शीर्षक, समाचार, एफएम रेडियो र लाइभ टिभी प्रसारण सम्बन्धित प्रसारक तथा प्रकाशककै सम्पत्ति हुन्। समाचार२४ ले सार्वजनिक RSS फिड र स्ट्रिम मात्र सङ्कलन गर्छ। कुनै स्रोत हटाउन अनुरोध गर्न GitHub मा इस्यु खोल्नुहोस्।</string>
 

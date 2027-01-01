@@ -135,6 +135,7 @@
     <string name="settings_source_code">Source Code (GitHub · GPL-3.0)</string>
     <string name="settings_report">Report Broken Feed / Stream</string>
     <string name="settings_disclaimer">Privacy &amp; Broadcaster Disclaimer</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_disclaimer_title">Privacy &amp; Disclaimer</string>
     <string name="settings_disclaimer_message">Samachar24 stores bookmarks, preferences, and cached articles locally on your device. No account, tracking, or ads are used.\n\nAll news headlines, articles, FM radio streams, and Live TV broadcasts remain the property of their respective broadcasters and publishers. Samachar24 only aggregates publicly available RSS feeds and public streams. For source removal requests, please open a GitHub issue.</string>
 
