@@ -10,13 +10,13 @@ import com.kshitiz.samachar24.service.PlaybackState
 import com.kshitiz.samachar24.service.RadioPlayerManager
 import com.kshitiz.samachar24.util.SharedPrefManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.URI
 import javax.inject.Inject
 
 @HiltViewModel
@@ -43,10 +43,18 @@ class LiveMediaVM @Inject constructor(
     val currentSource: StateFlow<LiveMediaSource?> = playerManager.currentSource
     val sleepTimerRemainingSec: StateFlow<Int?> = playerManager.sleepTimerRemainingSec
 
+    private val _streamHealthMap = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val streamHealthMap: StateFlow<Map<String, Boolean>> = _streamHealthMap.asStateFlow()
+
     init {
         repository.loadCachedCatalog()
         loadMediaSources()
         refreshRemoteCatalog()
+        viewModelScope.launch {
+            playbackState.collect { state ->
+                if (state is PlaybackState.Playing) setHealth(state.source.id, true)
+            }
+        }
     }
 
     private fun refreshRemoteCatalog() {
@@ -121,9 +129,6 @@ class LiveMediaVM @Inject constructor(
         }
     }
 
-    private val _streamHealthMap = MutableStateFlow<Map<String, Boolean>>(emptyMap())
-    val streamHealthMap: StateFlow<Map<String, Boolean>> = _streamHealthMap.asStateFlow()
-
     fun addCustomStream(source: LiveMediaSource) {
         sharedPrefManager.addCustomLiveMedia(source)
         loadMediaSources()
@@ -139,17 +144,38 @@ class LiveMediaVM @Inject constructor(
         loadMediaSources()
     }
 
+    private var lastHealthCheckMs = 0L
+
+    /** Stations often share a server that refuses rapid connections, so each server gets one check at a time. */
     fun checkHealthForAllStreams() {
-        viewModelScope.launch {
-            val allSources = _radioStations.value + _tvChannels.value
-            val results = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-            allSources.map { source ->
-                async(Dispatchers.IO) {
-                    val isHealthy = repository.verifyStreamHealth(source.streamUrl)
-                    results[source.id] = isHealthy
+        val now = System.currentTimeMillis()
+        if (now - lastHealthCheckMs < HEALTH_CHECK_INTERVAL_MS) return
+        lastHealthCheckMs = now
+        (_radioStations.value + _tvChannels.value)
+            .groupBy { runCatching { URI(it.streamUrl).host }.getOrNull() ?: it.streamUrl }
+            .values
+            .forEach { sameServer ->
+                viewModelScope.launch {
+                    sameServer.forEachIndexed { index, source ->
+                        if (index > 0) delay(SAME_SERVER_DELAY_MS)
+                        if (!isPlaying(source.id)) {
+                            setHealth(source.id, repository.verifyStreamHealth(source.streamUrl))
+                        }
+                    }
                 }
-            }.awaitAll()
-            _streamHealthMap.value = results
-        }
+            }
+    }
+
+    private fun isPlaying(sourceId: String) =
+        (playbackState.value as? PlaybackState.Playing)?.source?.id == sourceId
+
+    private fun setHealth(sourceId: String, isHealthy: Boolean?) {
+        if (isHealthy != true && isPlaying(sourceId)) return // started while it was being checked
+        _streamHealthMap.update { if (isHealthy == null) it - sourceId else it + (sourceId to isHealthy) }
+    }
+
+    private companion object {
+        const val HEALTH_CHECK_INTERVAL_MS = 5 * 60 * 1000L
+        const val SAME_SERVER_DELAY_MS = 1000L
     }
 }

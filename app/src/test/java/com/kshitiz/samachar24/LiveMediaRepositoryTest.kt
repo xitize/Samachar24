@@ -1,9 +1,14 @@
 import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.data.repository.LiveMediaRepository
 import com.kshitiz.samachar24.util.SharedPrefManager
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -62,5 +67,26 @@ class LiveMediaRepositoryTest {
                 assertFalse("Placeholder host $host found in ${channel.title}", channel.streamUrl.contains(host))
             }
         }
+    }
+
+    /** A radio server that, like many real ones, refuses HEAD requests. */
+    private fun healthWhenServerAnswers(code: Int): Boolean? {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(if (chain.request().method == "HEAD") 400 else code)
+                .message("")
+                .body("".toResponseBody())
+                .build()
+        }.build()
+        return runBlocking { LiveMediaRepository(mockPrefs, client).verifyStreamHealth("https://example.com/stream") }
+    }
+
+    @Test
+    fun streamHealthFollowsWhatAPlayerWouldGet() {
+        assertEquals(true, healthWhenServerAnswers(200))
+        assertEquals(false, healthWhenServerAnswers(404))
+        assertNull("A busy server isn't offline", healthWhenServerAnswers(503))
     }
 }

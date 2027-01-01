@@ -28,8 +28,11 @@ class RadioAdapter(
     private var healthMap: Map<String, Boolean> = emptyMap()
 
     fun setHealthMap(map: Map<String, Boolean>) {
+        val oldMap = healthMap
         healthMap = map
-        notifyDataSetChanged()
+        currentList.forEachIndexed { index, item ->
+            if (oldMap[item.id] != map[item.id]) notifyItemChanged(index)
+        }
     }
 
     fun setFavoriteIds(ids: Set<String>) {
