@@ -7,6 +7,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 object DateTimeUtils {
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
 
     private val datePatterns = listOf(
         "EEE, dd MMM yyyy HH:mm:ss Z",
@@ -16,6 +17,10 @@ object DateTimeUtils {
         "yyyy-MM-dd'T'HH:mm:ss'Z'",
         "yyyy-MM-dd HH:mm:ss"
     )
+
+    /** What [com.kshitiz.samachar24.data.repository.ArticleDates] gives when an outlet only shows the day. */
+    private val dayOnly = Regex("""\d{4}-\d{2}-\d{2}""")
+    private val nepalTime: TimeZone = TimeZone.getTimeZone("Asia/Kathmandu")
 
     // SimpleDateFormat is not thread-safe; keep one list of formatters per thread.
     private val threadLocalFormatters = object : ThreadLocal<List<SimpleDateFormat>>() {
@@ -51,10 +56,28 @@ object DateTimeUtils {
      * @return The time in milliseconds since the epoch, or 0L on failure.
      */
     fun getTimeFromRssDate(pubDate: String): Long {
-        return parseRssDate(pubDate)?.time ?: 0L
+        return dayWithoutTime(pubDate.trim()) ?: parseRssDate(pubDate)?.time ?: 0L
     }
 
+    /** The start of the day in Nepal if [pubDate] has no time of day, otherwise null. */
+    fun dayWithoutTime(pubDate: String): Long? {
+        if (!dayOnly.matches(pubDate)) return null
+        return SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).apply { timeZone = nepalTime }.parse(pubDate)?.time
+    }
+
+    private fun daysAgoInNepal(dayStartMs: Long): Long =
+        ((System.currentTimeMillis() - dayStartMs).coerceAtLeast(0L)) / DAY_MS
+
     fun getRelativeTime(pubDate: String): String {
+        dayWithoutTime(pubDate)?.let { dayStart ->
+            // Noon stays on the same day in the time zones where the app is mostly used
+            return DateUtils.getRelativeTimeSpanString(
+                dayStart + DAY_MS / 2,
+                System.currentTimeMillis(),
+                DateUtils.DAY_IN_MILLIS,
+                DateUtils.FORMAT_ABBREV_RELATIVE
+            ).toString()
+        }
         val date = parseRssDate(pubDate) ?: return pubDate.substringBefore(" ")
         return DateUtils.getRelativeTimeSpanString(
             date.time,
@@ -66,6 +89,14 @@ object DateTimeUtils {
 
     fun getRelativeTime(pubDate: String, useNepali: Boolean): String {
         if (!useNepali) return getRelativeTime(pubDate)
+        dayWithoutTime(pubDate)?.let { dayStart ->
+            return when (val days = daysAgoInNepal(dayStart)) {
+                0L -> "आज"
+                1L -> "हिजो"
+                in 2L..6L -> "${toNepaliDigits(days)} दिन अघि"
+                else -> getRelativeTime(pubDate)
+            }
+        }
         val date = parseRssDate(pubDate) ?: return pubDate.substringBefore(" ")
         val diffMs = (System.currentTimeMillis() - date.time).coerceAtLeast(0L)
         val minutes = diffMs / 60_000L

@@ -5,8 +5,10 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.kshitiz.samachar24.data.local.entity.Bookmark
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.data.local.entity.NewsItemDate
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -28,6 +30,12 @@ interface NewsDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(newsItems: List<NewsItem>)
+
+    @Query("SELECT * FROM news_items WHERE id IN (:ids)")
+    suspend fun getNewsItemsByIds(ids: List<String>): List<NewsItem>
+
+    @Update(entity = NewsItem::class)
+    suspend fun updateDates(dates: List<NewsItemDate>)
 
     @Query("UPDATE news_items SET fullContent = :fullContent WHERE id = :id")
     suspend fun updateFullContent(id: String, fullContent: String)

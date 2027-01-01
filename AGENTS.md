@@ -14,6 +14,7 @@ The project is structured as a single Android app module (`:app`).
   - `local/entity/Bookmark.kt`: Saved articles. Cleanup queries must never delete bookmarked rows. Every schema change needs a migration in `NewsDb` (schemas are exported to `app/schemas/`).
   - `local/dao/NewsDao.kt`: Data access object providing Flow streams, bookmarks, full-text caching updates, and pruning queries.
   - `repository/NewsRepository.kt`: Single source of truth. Handles RSS feed fetching via OkHttp + RSS Parser, source health tracking, Jsoup site-specific & heuristic readability extraction, and SQLite safety.
+  - `repository/DateRepository.kt` & `ArticleDates.kt`: Find dates for outlets whose feeds have none, from the article address or page. Their articles are stored only once dated, so check these patterns if such an outlet goes quiet.
 - **Story Clustering (`ui/model/StoryCluster.kt`):** `StoryClusterer` groups articles across 30+ outlets using Devanagari spelling normalization, suffix stemming, 4-gram overlap, text-length lead scoring, and cross-outlet thumbnail image sharing.
 - **UI & ViewModels (`ui/`):**
   - `viewmodel/MainVM.kt`: Exposes reactive `UiState` via `StateFlow` and computes filtered story clusters on `Dispatchers.Default`.
