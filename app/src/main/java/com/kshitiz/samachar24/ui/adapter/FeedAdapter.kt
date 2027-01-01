@@ -1,5 +1,6 @@
 package com.kshitiz.samachar24.ui.adapter
 
+import android.content.Context
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -88,9 +89,9 @@ class FeedAdapter(
         }
     }
 
-    private fun formatMoreLabel(extraCount: Int): String {
-        val base = if (extraCount == 1) "+1 more source" else "+$extraCount more sources"
-        return if (extraCount >= 3) "Trending · $base" else base
+    private fun formatMoreLabel(context: Context, extraCount: Int): String {
+        val base = context.resources.getQuantityString(R.plurals.more_sources, extraCount, extraCount)
+        return if (extraCount >= 3) context.getString(R.string.trending_prefix, base) else base
     }
 
     private fun buildMetaSuffix(
@@ -137,7 +138,7 @@ class FeedAdapter(
                 val extraCount = cluster.extraSourceCount
                 tvMoreSources.isVisible = extraCount > 0
                 if (extraCount > 0) {
-                    tvMoreSources.text = "${formatMoreLabel(extraCount)} ›"
+                    tvMoreSources.text = "${formatMoreLabel(root.context, extraCount)} ›"
                     tvMoreSources.setOnClickListener { onMoreSourcesClicked(cluster) }
                 } else {
                     tvMoreSources.setOnClickListener(null)
@@ -203,7 +204,7 @@ class FeedAdapter(
                 val extraCount = cluster.extraSourceCount
                 tvMoreSources.isVisible = extraCount > 0
                 if (extraCount > 0) {
-                    tvMoreSources.text = "${formatMoreLabel(extraCount)} ›"
+                    tvMoreSources.text = "${formatMoreLabel(root.context, extraCount)} ›"
                     tvMoreSources.setOnClickListener { onMoreSourcesClicked(cluster) }
                 } else {
                     tvMoreSources.setOnClickListener(null)

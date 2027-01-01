@@ -11,7 +11,8 @@ The project is structured as a single Android app module (`:app`).
 - **Application & DI (`com.kshitiz.samachar24`):** `SamacharApp` manages global theme, dynamic color, `HiltWorkerFactory` setup, and background sync scheduling. Hilt modules reside in `di/` (`DatabaseModule`, `NetworkModule`).
 - **Data Layer (`data/`):**
   - `local/entity/NewsItem.kt`: Room entity indexed by `publishedAt` with JSON `RssItemConverter` and offline `fullContent` caching.
-  - `local/dao/NewsDao.kt`: Data access object providing Flow streams, pagination, full-text caching updates, and chunked pruning queries.
+  - `local/entity/Bookmark.kt`: Saved articles. Cleanup queries must never delete bookmarked rows. Every schema change needs a migration in `NewsDb` (schemas are exported to `app/schemas/`).
+  - `local/dao/NewsDao.kt`: Data access object providing Flow streams, bookmarks, full-text caching updates, and pruning queries.
   - `repository/NewsRepository.kt`: Single source of truth. Handles RSS feed fetching via OkHttp + RSS Parser, source health tracking, Jsoup site-specific & heuristic readability extraction, and SQLite safety.
 - **Story Clustering (`ui/model/StoryCluster.kt`):** `StoryClusterer` groups articles across 30+ outlets using Devanagari spelling normalization, suffix stemming, 4-gram overlap, text-length lead scoring, and cross-outlet thumbnail image sharing.
 - **UI & ViewModels (`ui/`):**
@@ -55,7 +56,9 @@ All dependencies are defined in `gradle/libs.versions.toml`.
    - Use `Dispatchers.IO` for network calls, Room DB operations, and Jsoup HTML parsing.
    - Use `Dispatchers.Default` for CPU-bound computations (Devanagari text normalization, stemming, n-gram extraction, and story clustering).
    - Avoid executing heavy computations directly inside main-thread UI callbacks or Flow collectors.
-4. **SQLite Safety:** Always chunk large list parameters passed to Room SQL `IN` queries (e.g. `keepIds.chunked(800)`) to avoid SQLite bind variable limits (999).
+4. **SQLite Safety:** Always chunk large list parameters passed to Room SQL `IN` queries (e.g. `ids.chunked(800)`) to avoid SQLite bind variable limits (999).
+5. **Text:** Put all interface text in `res/values/strings.xml` and `res/values-ne/strings.xml`. Outside activities and fragments, use `context.localized(...)` so it follows the in-app language.
+6. **JSON Models:** Classes that Gson reads by field name need a keep rule in `proguard-rules.pro` and an entry in `scripts/check-release-models.sh`.
 
 ---
 

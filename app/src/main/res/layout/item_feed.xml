@@ -40,7 +40,7 @@
             android:layout_marginStart="6dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Source"
+            tools:text="Source"
             android:textAppearance="?attr/textAppearanceLabelMedium"
             android:textColor="?attr/colorPrimary"
             app:layout_constrainedWidth="true"
@@ -48,8 +48,7 @@
             app:layout_constraintHorizontal_bias="0"
             app:layout_constraintHorizontal_chainStyle="packed"
             app:layout_constraintStart_toEndOf="@id/source_logo"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/date"
@@ -57,13 +56,12 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_marginEnd="10dp"
-            android:text="· 2h ago"
+            tools:text="· 2h ago"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintBaseline_toBaselineOf="@id/source"
             app:layout_constraintEnd_toStartOf="@id/image_view"
-            app:layout_constraintStart_toEndOf="@id/source"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintStart_toEndOf="@id/source" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/title"
@@ -75,7 +73,7 @@
             android:fontFamily="@font/noto_serif_devanagari"
             android:lineSpacingMultiplier="1.25"
             android:maxLines="3"
-            android:text="Headline title goes here"
+            tools:text="Headline title goes here"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface"
             android:textSize="16sp"
@@ -83,8 +81,7 @@
             app:layout_constraintEnd_toStartOf="@id/image_view"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/source"
-            app:layout_constraintVertical_bias="0"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintVertical_bias="0" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/summary"
@@ -111,21 +108,20 @@
             android:layout_marginTop="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:paddingVertical="2dp"
-            android:text="+3 more sources"
+            tools:text="+3 more sources"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="?attr/colorPrimary"
             android:textStyle="bold"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/summary"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toBottomOf="@id/summary" />
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/image_view"
             android:layout_width="108dp"
             android:layout_height="88dp"
-            android:contentDescription="@string/image_of_feeds"
+            android:contentDescription="@string/article_image"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_img_placeholder"
             app:layout_constraintBottom_toBottomOf="parent"

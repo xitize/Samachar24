@@ -7,11 +7,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import androidx.core.app.TaskStackBuilder
 import com.kshitiz.samachar24.R
-import com.kshitiz.samachar24.data.local.dao.NewsDao
+import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.ui.MainActivity
+import com.kshitiz.samachar24.ui.screen.DetailFeed
 import com.kshitiz.samachar24.util.NepaliDateConverter
 import com.kshitiz.samachar24.util.TextUtils
+import com.kshitiz.samachar24.util.localized
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -25,7 +28,7 @@ class SamacharWidgetProvider : AppWidgetProvider() {
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface WidgetEntryPoint {
-        fun newsDao(): NewsDao
+        fun newsRepository(): NewsRepository
     }
 
     companion object {
@@ -44,6 +47,18 @@ class SamacharWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    /** Opens the article with the home screen behind it, so Back returns to the app. */
+    private fun articleIntent(context: Context, articleId: String): PendingIntent? =
+        TaskStackBuilder.create(context)
+            .addNextIntent(Intent(context, MainActivity::class.java))
+            .addNextIntent(
+                Intent(context, DetailFeed::class.java).putExtra(DetailFeed.EXTRA_NEWS_ID, articleId)
+            )
+            .getPendingIntent(
+                articleId.hashCode(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -56,10 +71,13 @@ class SamacharWidgetProvider : AppWidgetProvider() {
                     context.applicationContext,
                     WidgetEntryPoint::class.java
                 )
-                val newsDao = entryPoint.newsDao()
-                val latest = newsDao.getTopLatest(3)
+                val repository = entryPoint.newsRepository()
+                // Same pool of recent articles as the main feed
+                val latest = repository.getSourceFilter()
+                    .headlines(repository.getTopLatest(250), limit = 3)
                 val bsDate = NepaliDateConverter.getTodayBsString()
-                val header = if (bsDate.isNotBlank()) "Samachar24 · $bsDate" else "Samachar24"
+                val appName = context.localized(R.string.app_name)
+                val header = if (bsDate.isNotBlank()) "$appName · $bsDate" else appName
 
                 val openAppIntent = Intent(context, MainActivity::class.java)
                 val pendingIntent = PendingIntent.getActivity(
@@ -80,8 +98,13 @@ class SamacharWidgetProvider : AppWidgetProvider() {
                         if (item != null) {
                             val cleanTitle = TextUtils.parseHtml(item.title).toString().trim()
                             views.setTextViewText(viewId, "• $cleanTitle")
+                            views.setOnClickPendingIntent(viewId, articleIntent(context, item.id))
                         } else {
-                            views.setTextViewText(viewId, "")
+                            views.setTextViewText(
+                                viewId,
+                                if (idx == 0) context.localized(R.string.widget_empty) else ""
+                            )
+                            views.setOnClickPendingIntent(viewId, pendingIntent)
                         }
                     }
 

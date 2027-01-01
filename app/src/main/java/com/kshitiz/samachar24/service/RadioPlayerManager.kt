@@ -2,17 +2,21 @@ package com.kshitiz.samachar24.service
 
 import android.content.Context
 import android.net.Uri
+import android.util.Base64
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
+import com.kshitiz.samachar24.util.localized
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +27,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,7 +52,8 @@ class RadioPlayerManager @Inject constructor(
         .setReadTimeoutMs(15000)
 
     private val mediaSourceFactory = DefaultMediaSourceFactory(context)
-        .setDataSourceFactory(httpDataSourceFactory)
+        // Wraps the HTTP source so the silent article track (a data: URI) can be opened too
+        .setDataSourceFactory(DefaultDataSource.Factory(context, httpDataSourceFactory))
 
     private val audioAttributes = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)
@@ -64,6 +71,9 @@ class RadioPlayerManager @Inject constructor(
 
     private val _currentSource = MutableStateFlow<LiveMediaSource?>(null)
     val currentSource: StateFlow<LiveMediaSource?> = _currentSource.asStateFlow()
+
+    /** Called when play or pause is pressed during an article, e.g. from the lock screen. */
+    var onArticlePlayWhenReadyChanged: ((Boolean) -> Unit)? = null
 
     private val timerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var sleepTimerJob: Job? = null
@@ -95,6 +105,12 @@ class RadioPlayerManager @Inject constructor(
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (_currentSource.value?.type == MediaType.AUDIO_ARTICLE) {
+                    onArticlePlayWhenReadyChanged?.invoke(playWhenReady)
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 val current = _currentSource.value ?: return
                 if (isPlaying) {
@@ -110,7 +126,7 @@ class RadioPlayerManager @Inject constructor(
                     ?.takeIf { it.isNotBlank() }
                     ?: error.localizedMessage
                     ?.takeIf { it.isNotBlank() }
-                    ?: "Stream is currently unavailable."
+                    ?: context.localized(R.string.stream_unavailable)
                 _playbackState.value = PlaybackState.Error(current, message)
             }
         })
@@ -214,23 +230,10 @@ class RadioPlayerManager @Inject constructor(
     fun setArticleAudioState(source: LiveMediaSource, isPlaying: Boolean) {
         cancelSleepTimer()
         ensureServiceStarted()
+        val isLoaded = _currentSource.value?.id == source.id &&
+            exoPlayer.playbackState != Player.STATE_IDLE
         _currentSource.value = source
-
-        val metadata = MediaMetadata.Builder()
-            .setTitle(source.title)
-            .setArtist(source.subtitle)
-            .setArtworkUri(if (source.logoUrl.isNotBlank()) Uri.parse(source.logoUrl) else null)
-            .build()
-
-        val silentWavUri = Uri.parse("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=")
-        val mediaItem = MediaItem.Builder()
-            .setUri(silentWavUri)
-            .setMediaMetadata(metadata)
-            .build()
-
-        exoPlayer.setMediaItem(mediaItem)
-        exoPlayer.repeatMode = Player.REPEAT_MODE_ALL
-        exoPlayer.prepare()
+        if (!isLoaded) loadSilentTrack(source)
 
         if (isPlaying) {
             exoPlayer.play()
@@ -241,8 +244,43 @@ class RadioPlayerManager @Inject constructor(
         }
     }
 
+    /** Speech bypasses ExoPlayer, so a looping silent track keeps the media controls active. */
+    private fun loadSilentTrack(source: LiveMediaSource) {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(source.title)
+            .setArtist(source.subtitle)
+            .setArtworkUri(if (source.logoUrl.isNotBlank()) Uri.parse(source.logoUrl) else null)
+            .build()
+
+        val mediaItem = MediaItem.Builder()
+            .setUri(silentWavUri)
+            .setMediaMetadata(metadata)
+            .build()
+
+        exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.repeatMode = Player.REPEAT_MODE_ALL
+        exoPlayer.prepare()
+    }
+
+    private val silentWavUri: Uri by lazy {
+        val sampleRate = 8000
+        val samples = ByteArray(sampleRate * 10) { 0x80.toByte() } // 10 s, 8-bit mono silence
+        val wav = ByteBuffer.allocate(44 + samples.size).order(ByteOrder.LITTLE_ENDIAN)
+            .put("RIFF".toByteArray()).putInt(36 + samples.size)
+            .put("WAVEfmt ".toByteArray()).putInt(16)
+            .putShort(1).putShort(1) // PCM, one channel
+            .putInt(sampleRate).putInt(sampleRate) // bytes per second equals the rate at 8 bits
+            .putShort(1).putShort(8)
+            .put("data".toByteArray()).putInt(samples.size)
+            .put(samples)
+            .array()
+        Uri.parse("data:audio/wav;base64," + Base64.encodeToString(wav, Base64.NO_WRAP))
+    }
+
     fun clearArticleAudioState() {
         if (_currentSource.value?.type == MediaType.AUDIO_ARTICLE) {
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
             _currentSource.value = null
             _playbackState.value = PlaybackState.Idle
             stopService()

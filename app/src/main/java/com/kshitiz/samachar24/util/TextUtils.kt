@@ -22,8 +22,11 @@ object TextUtils {
         Color.parseColor("#4527A0")
     )
 
+    private val imageTag = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
+
+    /** Images are dropped, since a TextView would show each one as an empty box. */
     fun parseHtml(html: String): Spanned {
-        return Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY)
+        return Html.fromHtml(html.replace(imageTag, ""), Html.FROM_HTML_MODE_LEGACY)
     }
 
     fun estimateReadingTime(text: String, useNepali: Boolean): String {

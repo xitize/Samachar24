@@ -8,7 +8,7 @@
     <fragment
         android:id="@+id/nav_feeds"
         android:name="com.kshitiz.samachar24.ui.screen.HomeFrag"
-        android:label="Home"
+        android:label="@string/nav_news"
         tools:layout="@layout/home_frag">
         <argument
             android:name="mode"
@@ -19,7 +19,7 @@
     <fragment
         android:id="@+id/nav_trending"
         android:name="com.kshitiz.samachar24.ui.screen.HomeFrag"
-        android:label="Trending"
+        android:label="@string/nav_trending"
         tools:layout="@layout/home_frag">
         <argument
             android:name="mode"
@@ -30,7 +30,7 @@
     <fragment
         android:id="@+id/nav_saved"
         android:name="com.kshitiz.samachar24.ui.screen.HomeFrag"
-        android:label="Saved"
+        android:label="@string/nav_saved"
         tools:layout="@layout/home_frag">
         <argument
             android:name="mode"
@@ -41,13 +41,13 @@
     <fragment
         android:id="@+id/nav_live"
         android:name="com.kshitiz.samachar24.ui.screen.LiveMediaFrag"
-        android:label="Live TV &amp; Radio"
+        android:label="@string/nav_live_title"
         tools:layout="@layout/fragment_live_media" />
 
     <fragment
         android:id="@+id/nav_settings"
         android:name="com.kshitiz.samachar24.ui.screen.ProfileFrag"
-        android:label="Settings"
+        android:label="@string/nav_settings"
         tools:layout="@layout/profile_frag" />
 
 </navigation>

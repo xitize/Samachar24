@@ -31,7 +31,7 @@
                 android:id="@+id/image_view"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/image_of_feeds"
+                android:contentDescription="@string/article_image"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_img_placeholder" />
 
@@ -44,11 +44,10 @@
                 android:background="@drawable/bg_badge_pill"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:text="TOP STORY"
+                android:text="@string/top_story"
                 android:textAppearance="?attr/textAppearanceLabelSmall"
                 android:textColor="@android:color/white"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:textStyle="bold" />
         </FrameLayout>
 
         <LinearLayout
@@ -79,20 +78,18 @@
                     android:layout_marginStart="6dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Source"
+                    tools:text="Source"
                     android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorPrimary"
-                    tools:ignore="HardcodedText" />
+                    android:textColor="?attr/colorPrimary" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/date"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="· Just now"
+                    tools:text="· Just now"
                     android:textAppearance="?attr/textAppearanceLabelSmall"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    tools:ignore="HardcodedText" />
+                    android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <com.google.android.material.textview.MaterialTextView
@@ -104,12 +101,11 @@
                 android:fontFamily="@font/noto_serif_devanagari"
                 android:lineSpacingMultiplier="1.25"
                 android:maxLines="3"
-                android:text="Featured headline goes here"
+                tools:text="Featured headline goes here"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="19.5sp"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:textStyle="bold" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/summary"
@@ -131,12 +127,11 @@
                 android:layout_marginTop="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:paddingVertical="2dp"
-                android:text="+3 more sources"
+                tools:text="+3 more sources"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 android:textColor="?attr/colorPrimary"
                 android:textStyle="bold"
-                android:visibility="gone"
-                tools:ignore="HardcodedText" />
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

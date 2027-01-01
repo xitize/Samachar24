@@ -26,10 +26,13 @@ import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.screen.DetailFeed
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
+import com.kshitiz.samachar24.util.localized
 import com.kshitiz.samachar24.widget.SamacharWidgetProvider
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -46,6 +49,10 @@ class FeedSyncWorker @AssistedInject constructor(
 
         fun schedule(context: Context, intervalMinutes: Int) {
             val wm = WorkManager.getInstance(context.applicationContext)
+            val prefs = SharedPrefManager(context.applicationContext)
+            // Updating the schedule restarts a sync that is already running, so only do it on change
+            val isUnchanged = prefs.getScheduledSyncMinutes() == intervalMinutes
+            prefs.setScheduledSyncMinutes(intervalMinutes)
             if (intervalMinutes == SharedPrefManager.REFRESH_MANUAL) {
                 wm.cancelUniqueWork(WORK_NAME)
                 return
@@ -57,7 +64,9 @@ class FeedSyncWorker @AssistedInject constructor(
             val request = PeriodicWorkRequestBuilder<FeedSyncWorker>(safeMinutes, TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .build()
-            wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+            val policy =
+                if (isUnchanged) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE
+            wm.enqueueUniquePeriodicWork(WORK_NAME, policy, request)
         }
     }
 
@@ -85,15 +94,18 @@ class FeedSyncWorker @AssistedInject constructor(
                 val recent = newsDao.getItemsSince(
                     System.currentTimeMillis() - TimeUnit.HOURS.toMillis(6)
                 )
-                val hotCluster = StoryClusterer.cluster(recent)
-                    .firstOrNull { it.totalSourceCount >= 3 }
-                if (hotCluster != null && hotCluster.lead.id !in prefs.getNotifiedClusterKeys()) {
-                    showBreakingNotification(
-                        articleId = hotCluster.lead.id,
-                        title = TextUtils.parseHtml(hotCluster.lead.title).toString().trim(),
-                        sourceCount = hotCluster.totalSourceCount
+                val sources = newsRepository.getSourceFilter()
+                val visible = recent.filter { sources.isVisible(it.source) }
+                val story = withContext(Dispatchers.Default) {
+                    BreakingNews.select(StoryClusterer.cluster(visible), prefs.getNotifiedArticleIds())
+                }
+                if (story != null) {
+                    val shown = showBreakingNotification(
+                        articleId = story.lead.id,
+                        title = TextUtils.parseHtml(story.lead.title).toString().trim(),
+                        sourceCount = story.totalSourceCount
                     )
-                    prefs.markClusterNotified(hotCluster.lead.id)
+                    if (shown) prefs.markArticlesNotified(story.allItems.map { it.id })
                 }
             }
             Result.success()
@@ -104,24 +116,24 @@ class FeedSyncWorker @AssistedInject constructor(
         }
     }
 
-    private fun showBreakingNotification(articleId: String, title: String, sourceCount: Int) {
+    private fun showBreakingNotification(articleId: String, title: String, sourceCount: Int): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 applicationContext,
                 Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            return
+            return false
         }
 
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Breaking News",
+                applicationContext.localized(R.string.channel_breaking_news),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Alerts for top stories covered by multiple Nepali outlets"
+                description = applicationContext.localized(R.string.channel_breaking_news_description)
             }
             nm.createNotificationChannel(channel)
         }
@@ -139,7 +151,7 @@ class FeedSyncWorker @AssistedInject constructor(
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_news)
-            .setContentTitle("Trending · $sourceCount Nepali outlets")
+            .setContentTitle(applicationContext.localized(R.string.breaking_notification_title, sourceCount))
             .setContentText(title)
             .setStyle(NotificationCompat.BigTextStyle().bigText(title))
             .setContentIntent(pi)
@@ -147,5 +159,6 @@ class FeedSyncWorker @AssistedInject constructor(
             .build()
 
         NotificationManagerCompat.from(applicationContext).notify(articleId.hashCode(), notification)
+        return true
     }
 }

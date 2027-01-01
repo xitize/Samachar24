@@ -57,4 +57,21 @@ class NewsRepositoryTest {
         val item = repository.getNewsItemById("99")
         assertEquals("Headline", item?.title)
     }
+
+    @Test
+    fun undatedArticlesAreOrderedByFeedPosition() {
+        val now = 1_800_000_000_000L
+        val first = NewsRepository.publishedAtOrEstimate(null, 0, now)
+        val second = NewsRepository.publishedAtOrEstimate("", 1, now)
+        assertEquals(now, first)
+        assertEquals(true, second in 1 until first)
+    }
+
+    @Test
+    fun realPublicationDateIsKept() {
+        assertEquals(
+            1767225600000L,
+            NewsRepository.publishedAtOrEstimate("Thu, 01 Jan 2026 00:00:00 +0000", 5, 1_800_000_000_000L)
+        )
+    }
 }

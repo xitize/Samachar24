@@ -10,12 +10,15 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:elevation="0dp">
+        android:background="?attr/colorSurface"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:theme="@style/ThemeOverlay.App.Header"
             app:navigationIcon="@drawable/ic_arrow_left"
             app:navigationIconTint="?attr/colorOnSurface"
             app:title=" " />
@@ -26,7 +29,11 @@
             android:layout_height="wrap_content"
             android:max="100"
             android:progress="0"
-            app:trackThickness="2.5dp" />
+            app:indicatorTrackGapSize="0dp"
+            app:trackColor="@android:color/transparent"
+            app:trackCornerRadius="0dp"
+            app:trackStopIndicatorSize="0dp"
+            app:trackThickness="2dp" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -50,11 +57,10 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/noto_serif_devanagari"
                 android:lineSpacingMultiplier="1.25"
-                android:text="Title"
+                tools:text="Title"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall"
                 android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -67,20 +73,18 @@
                     android:id="@+id/authorTv"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Source"
+                    tools:text="Source"
                     android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorPrimary"
-                    tools:ignore="HardcodedText" />
+                    android:textColor="?attr/colorPrimary" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/date_detail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="· Date"
+                    tools:text="· Date"
                     android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    tools:ignore="HardcodedText" />
+                    android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <com.google.android.material.chip.ChipGroup
@@ -94,7 +98,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="220dp"
                 android:layout_marginTop="12dp"
-                android:contentDescription="@string/image_of_feeds"
+                android:contentDescription="@string/article_image"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_img_placeholder"
                 app:shapeAppearanceOverlay="@style/ShapeAppearance.App.RoundedImage16" />
@@ -143,10 +147,9 @@
                 android:fontFamily="@font/mukta_regular"
                 android:lineSpacingMultiplier="1.52"
                 android:linksClickable="true"
-                android:text="Content"
+                tools:text="Content"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurface"
-                tools:ignore="HardcodedText" />
+                android:textColor="?attr/colorOnSurface" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_read_full"
@@ -154,10 +157,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="Read full article on website"
+                android:text="@string/article_read_full"
                 app:icon="@drawable/ic_open_in_browser"
-                app:iconGravity="textStart"
-                tools:ignore="HardcodedText" />
+                app:iconGravity="textStart" />
 
             <!-- Also covered by -->
             <LinearLayout
@@ -176,11 +178,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Also covered by"
+                    android:text="@string/article_also_covered"
                     android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textColor="?attr/colorPrimary"
-                    android:textStyle="bold"
-                    tools:ignore="HardcodedText" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.Material3.CardView.Outlined"
@@ -216,11 +217,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="More from this source"
+                    tools:text="More from this source"
                     android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textColor="?attr/colorPrimary"
-                    android:textStyle="bold"
-                    tools:ignore="HardcodedText" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.Material3.CardView.Outlined"

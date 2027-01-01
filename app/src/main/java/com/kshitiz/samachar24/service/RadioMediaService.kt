@@ -11,6 +11,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.ui.MainActivity
+import com.kshitiz.samachar24.util.localized
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -57,10 +58,10 @@ class RadioMediaService : MediaSessionService() {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.channel_media_playback),
+                localized(R.string.channel_media_playback),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Shows live FM radio, TV, and article audio controls"
+                description = localized(R.string.channel_media_playback_description)
                 setShowBadge(true)
             }
             nm.createNotificationChannel(channel)

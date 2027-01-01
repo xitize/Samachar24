@@ -67,6 +67,10 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 

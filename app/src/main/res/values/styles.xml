@@ -43,6 +43,32 @@
         <item name="cornerSize">50%</item>
     </style>
 
+    <!-- One icon color across every header -->
+    <style name="ThemeOverlay.App.Header" parent="">
+        <item name="colorControlNormal">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="ThemeOverlay.App.Header.Main">
+        <item name="actionButtonStyle">@style/Widget.App.HeaderButton</item>
+        <item name="searchViewStyle">@style/Widget.App.HeaderSearch</item>
+    </style>
+
+    <style name="Widget.App.HeaderButton" parent="Widget.AppCompat.ActionButton">
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/bg_header_button</item>
+    </style>
+
+    <style name="Widget.App.HeaderSearch" parent="Widget.AppCompat.SearchView">
+        <item name="android:background">@drawable/bg_header_search</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="queryBackground">@android:color/transparent</item>
+        <item name="submitBackground">@android:color/transparent</item>
+        <item name="searchHintIcon">@null</item>
+        <item name="closeIcon">@drawable/ic_close</item>
+    </style>
+
     <style name="TextAppearance.App.Masthead" parent="TextAppearance.Material3.TitleLarge">
         <item name="fontFamily">@font/newspaper_masthead</item>
         <item name="android:fontFamily">@font/newspaper_masthead</item>

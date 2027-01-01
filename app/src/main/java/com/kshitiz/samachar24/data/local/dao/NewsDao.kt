@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.kshitiz.samachar24.data.local.entity.Bookmark
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import kotlinx.coroutines.flow.Flow
 
@@ -30,15 +31,36 @@ interface NewsDao {
     @Query("UPDATE news_items SET fullContent = :fullContent WHERE id = :id")
     suspend fun updateFullContent(id: String, fullContent: String)
 
-    @Query("SELECT id FROM news_items WHERE publishedAt > 0 AND publishedAt < :cutoffMs")
-    suspend fun getIdsOlderThan(cutoffMs: Long): List<String>
+    // Cleanup never touches bookmarked articles. The subqueries keep this free of bind-variable limits.
+    @Query(
+        "DELETE FROM news_items WHERE publishedAt < :cutoffMs " +
+            "AND id NOT IN (SELECT articleId FROM bookmarks)"
+    )
+    suspend fun deleteUnsavedOlderThan(cutoffMs: Long)
 
-    @Query("DELETE FROM news_items WHERE publishedAt > 0 AND publishedAt < :cutoffMs AND id NOT IN (:keepIds)")
-    suspend fun pruneOlderThan(cutoffMs: Long, keepIds: List<String>)
+    @Query("DELETE FROM news_items WHERE id NOT IN (SELECT articleId FROM bookmarks)")
+    suspend fun deleteUnsaved()
 
-    @Query("DELETE FROM news_items WHERE id IN (:ids)")
-    suspend fun deleteByIds(ids: List<String>)
+    // Bookmarks
+    @Query(
+        "SELECT news_items.* FROM news_items INNER JOIN bookmarks ON bookmarks.articleId = news_items.id " +
+            "ORDER BY bookmarks.savedAt DESC"
+    )
+    fun getSavedItems(): Flow<List<NewsItem>>
 
-    @Query("DELETE FROM news_items")
-    suspend fun deleteAll()
+    @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE articleId = :articleId)")
+    suspend fun isBookmarked(articleId: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBookmark(bookmark: Bookmark)
+
+    @Query("DELETE FROM bookmarks WHERE articleId = :articleId")
+    suspend fun deleteBookmark(articleId: String): Int
+
+    /** Imports bookmark IDs from older app versions, skipping articles that no longer exist. */
+    @Query(
+        "INSERT OR IGNORE INTO bookmarks (articleId, savedAt) " +
+            "SELECT id, publishedAt FROM news_items WHERE id IN (:articleIds)"
+    )
+    suspend fun importBookmarks(articleIds: List<String>)
 }

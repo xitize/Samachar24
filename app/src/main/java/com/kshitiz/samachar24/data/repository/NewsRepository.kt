@@ -3,26 +3,41 @@ package com.kshitiz.samachar24.data.repository
 import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
+import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.dao.NewsDao
+import com.kshitiz.samachar24.data.local.entity.Bookmark
 import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.usecase.FeedsUrl
+import com.kshitiz.samachar24.usecase.SourceFilter
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.SharedPrefManager
+import com.kshitiz.samachar24.util.localized
 import com.prof18.rssparser.RssParserBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.days
@@ -37,8 +52,40 @@ class NewsRepository @Inject constructor(
     companion object {
         const val REMOTE_RSS_CATALOG_URL =
             "https://raw.githubusercontent.com/xitize/Samachar24New/master/rss_sources_catalog.json"
+
+        private val CATALOG_MAX_AGE_MS = 1.days.inWholeMilliseconds
+        private val gson = Gson()
+
+        private val UNDATED_ITEM_SPACING_MS = 15.minutes.inWholeMilliseconds
+
+        /**
+         * Some outlets publish no dates, which would sort their articles below everything else.
+         * Feeds list the newest item first, so estimate from the position and the time first seen.
+         * Stored rows keep their first estimate, because inserts ignore existing IDs.
+         */
+        internal fun publishedAtOrEstimate(pubDate: String?, index: Int, nowMs: Long): Long =
+            DateTimeUtils.getTimeFromRssDate(pubDate.orEmpty()).takeIf { it > 0L }
+                ?: (nowMs - index * UNDATED_ITEM_SPACING_MS)
+
+        /** Returns the valid feeds in a catalog file, or an empty list if it can't be read. */
+        internal fun parseRssCatalog(json: String): List<FeedItem> = runCatching {
+            gson.fromJson(json, RssCatalogPayload::class.java)?.feeds.orEmpty()
+                .filter { it.id.isNotBlank() && it.name.isNotBlank() && it.url.trim().startsWith("http") }
+                .distinctBy { it.id.trim() }
+                .map { entry ->
+                    FeedItem(
+                        id = entry.id.trim(),
+                        name = entry.name.trim(),
+                        url = entry.url.trim(),
+                        image = entry.image.trim(),
+                        category = entry.category.ifBlank { FeedItem.CATEGORY_GENERAL },
+                        language = entry.language.ifBlank { FeedItem.LANG_NP }
+                    )
+                }
+        }.getOrDefault(emptyList())
     }
 
+    // Field names are read by Gson, so proguard-rules.pro must keep these classes.
     private data class RssCatalogPayload(
         val version: Int = 1,
         val feeds: List<RssCatalogEntry> = emptyList()
@@ -55,7 +102,16 @@ class NewsRepository @Inject constructor(
 
     private val sharePref by lazy { SharedPrefManager(applicationContext) }
     private val rssParser by lazy { RssParserBuilder(callFactory = okHttpClient).build() }
-    private val gson = Gson()
+
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val isCatalogRefreshing = AtomicBoolean(false)
+
+    private val bookmarkImportMutex = Mutex()
+    private val refreshMutex = Mutex()
+    private var lastRefreshedFeedIds: Set<String> = emptySet() // guarded by refreshMutex
+
+    @Volatile
+    private var bookmarksImported = false
 
     @Volatile
     private var remoteBuiltinFeeds: List<FeedItem>? = null
@@ -72,50 +128,58 @@ class NewsRepository @Inject constructor(
     }
 
     private fun applyRssCatalogJson(json: String): Boolean {
-        return runCatching {
-            val payload = gson.fromJson(json, RssCatalogPayload::class.java) ?: return false
-            val seenIds = mutableSetOf<String>()
-            val parsed = payload.feeds.mapNotNull { entry ->
-                val id = entry.id.trim()
-                val name = entry.name.trim()
-                val url = entry.url.trim()
-                if (id.isEmpty() || name.isEmpty() || !url.startsWith("http") || !seenIds.add(id)) {
-                    return@mapNotNull null
-                }
-                FeedItem(
-                    id = id,
-                    name = name,
-                    url = url,
-                    image = entry.image.trim(),
-                    category = entry.category.ifBlank { FeedItem.CATEGORY_GENERAL },
-                    language = entry.language.ifBlank { FeedItem.LANG_NP }
-                )
-            }
-            if (parsed.isNotEmpty()) {
-                remoteBuiltinFeeds = parsed
-                true
-            } else {
-                false
-            }
-        }.getOrDefault(false)
+        val parsed = parseRssCatalog(json)
+        if (parsed.isEmpty()) return false
+        remoteBuiltinFeeds = parsed
+        return true
     }
 
-    private suspend fun refreshRemoteRssCatalog() = withContext(Dispatchers.IO) {
-        runCatching {
-            val request = Request.Builder().url(REMOTE_RSS_CATALOG_URL).build()
-            val json = okHttpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@runCatching
-                response.body.string()
+    /** Updates the source catalog at most once a day, without holding up the news refresh. */
+    private fun refreshRemoteRssCatalogIfStale() {
+        val age = System.currentTimeMillis() - sharePref.getRssCatalogFetchedAt()
+        if (age in 0 until CATALOG_MAX_AGE_MS) return
+        if (!isCatalogRefreshing.compareAndSet(false, true)) return
+        backgroundScope.launch {
+            try {
+                refreshRemoteRssCatalog()
+            } catch (e: IOException) {
+                Log.w("NewsRepository", "Could not update the source catalog", e)
+            } finally {
+                isCatalogRefreshing.set(false)
             }
-            if (applyRssCatalogJson(json)) {
-                sharePref.saveCachedRssCatalogJson(json)
+        }
+    }
+
+    private fun refreshRemoteRssCatalog() {
+        val request = Request.Builder().url(REMOTE_RSS_CATALOG_URL).build()
+        val json = okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return
+            response.body.string()
+        }
+        if (applyRssCatalogJson(json)) {
+            sharePref.saveCachedRssCatalogJson(json)
+            sharePref.setRssCatalogFetchedAt(System.currentTimeMillis())
+        }
+    }
+
+    /** Moves bookmarks saved by older versions into Room. Must run before any cleanup. */
+    private suspend fun importLegacyBookmarks() {
+        if (bookmarksImported) return
+        bookmarkImportMutex.withLock {
+            if (bookmarksImported) return
+            val legacyIds = sharePref.getLegacyBookmarkIds()
+            if (legacyIds.isNotEmpty()) {
+                legacyIds.chunked(800).forEach { dao.importBookmarks(it) }
+                sharePref.clearLegacyBookmarkIds()
             }
+            bookmarksImported = true
         }
     }
 
     suspend fun refreshFeeds(forceRefresh: Boolean = false): Result<Int> =
         withContext(Dispatchers.IO) {
-            refreshRemoteRssCatalog()
+            val requestedAt = System.currentTimeMillis()
+            refreshRemoteRssCatalogIfStale()
             val intervalMinutes = sharePref.getRefreshIntervalMinutes()
             if (!forceRefresh) {
                 if (intervalMinutes == SharedPrefManager.REFRESH_MANUAL) {
@@ -135,11 +199,27 @@ class NewsRepository @Inject constructor(
             val activeFeeds = allFeeds.filter { it.isEnabled && it.id !in disabledIds }
             if (activeFeeds.isEmpty()) {
                 return@withContext Result.failure(
-                    IllegalStateException("No news sources enabled. Enable sources in Settings.")
+                    IllegalStateException(applicationContext.localized(R.string.error_no_sources_enabled))
                 )
             }
 
-            Log.i("NewsRepository", "Refreshing ${activeFeeds.size} feeds (force=$forceRefresh)...")
+            // The open app and the background sync often refresh together; download only once
+            val activeIds = activeFeeds.map { it.id }.toSet()
+            refreshMutex.withLock {
+                if (sharePref.getLastUpdateTimestamp() >= requestedAt &&
+                    lastRefreshedFeedIds.containsAll(activeIds)
+                ) {
+                    Log.i("NewsRepository", "Skipping refresh, another one just finished.")
+                    Result.success(0)
+                } else {
+                    fetchFeeds(activeFeeds).onSuccess { lastRefreshedFeedIds = activeIds }
+                }
+            }
+        }
+
+    private suspend fun fetchFeeds(activeFeeds: List<FeedItem>): Result<Int> =
+        withContext(Dispatchers.IO) {
+            Log.i("NewsRepository", "Refreshing ${activeFeeds.size} feeds...")
             var failedCount = 0
             val healthUpdates = java.util.concurrent.ConcurrentHashMap<String, SharedPrefManager.SourceHealth>()
             val existingHealth = sharePref.getSourceHealthMap()
@@ -153,11 +233,11 @@ class NewsRepository @Inject constructor(
                                 val channel = rssParser.getRssChannel(feedItem.url)
                                 Log.i("refreshFeeds", "Fetched RSS feed from ${feedItem.name}")
                                 val mapped = channel.items
-                                    .mapNotNull { rssItem ->
+                                    .mapIndexedNotNull { index, rssItem ->
                                         val id = rssItem.guid?.takeIf { it.isNotBlank() }
                                             ?: rssItem.link?.takeIf { it.isNotBlank() }
-                                            ?: return@mapNotNull null
-                                        val pubMs = DateTimeUtils.getTimeFromRssDate(rssItem.pubDate.orEmpty())
+                                            ?: return@mapIndexedNotNull null
+                                        val pubMs = publishedAtOrEstimate(rssItem.pubDate, index, now)
                                         // Keep each cached row compact to avoid Android CursorWindow (2MB) overflows
                                         val compactRssItem = rssItem.copy(
                                             description = rssItem.description?.take(600),
@@ -183,6 +263,7 @@ class NewsRepository @Inject constructor(
                                 )
                                 mapped
                             }.getOrElse { throwable ->
+                                if (throwable is CancellationException) throw throwable
                                 failedCount++
                                 val prev = existingHealth[feedItem.id]
                                 healthUpdates[feedItem.id] = SharedPrefManager.SourceHealth(
@@ -209,25 +290,20 @@ class NewsRepository @Inject constructor(
             }
 
             if (allItems.isNotEmpty()) {
-                dao.insertAll(allItems)
-                sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
-
-                // Auto-prune articles older than 7 days (preserve all bookmarked IDs safely)
+                // Keep a week of articles, plus bookmarked ones. Pruning first also replaces rows
+                // that older versions stored without a date.
+                importLegacyBookmarks()
                 val cutoffMs = System.currentTimeMillis() - 7.days.inWholeMilliseconds
-                val bookmarkedIds = sharePref.getBookmarkedIds()
-                val oldIdsToDelete = dao.getIdsOlderThan(cutoffMs).filterNot { it in bookmarkedIds }
-                if (oldIdsToDelete.isNotEmpty()) {
-                    oldIdsToDelete.chunked(800).forEach { chunk ->
-                        dao.deleteByIds(chunk)
-                    }
-                }
+                dao.deleteUnsavedOlderThan(cutoffMs)
+                dao.insertAll(allItems.filter { it.publishedAt >= cutoffMs })
+                sharePref.setLastUpdateTimestamp(System.currentTimeMillis())
 
                 Log.i("NewsRepository", "Refreshed ${allItems.size} items ($failedCount feeds failed).")
                 Result.success(allItems.size)
             } else {
                 Log.w("NewsRepository", "No items fetched; keeping previous refresh timestamp.")
                 Result.failure(
-                    IllegalStateException("Unable to load news feeds. Please check your connection.")
+                    IllegalStateException(applicationContext.localized(R.string.error_feeds_unreachable))
                 )
             }
         }
@@ -346,7 +422,8 @@ class NewsRepository @Inject constructor(
     }
 
     suspend fun clearCache() = withContext(Dispatchers.IO) {
-        dao.deleteAll()
+        importLegacyBookmarks()
+        dao.deleteUnsaved()
         sharePref.setLastUpdateTimestamp(0L)
     }
 
@@ -359,6 +436,9 @@ class NewsRepository @Inject constructor(
         return custom + builtin
     }
 
+    fun getSourceFilter(): SourceFilter =
+        SourceFilter(getAllSources(), getDisabledSourceIds(), getLanguageFilter())
+
     suspend fun getArticlesBySource(sourceName: String): List<NewsItem> = withContext(Dispatchers.IO) {
         dao.getArticlesBySource(sourceName)
     }
@@ -367,11 +447,23 @@ class NewsRepository @Inject constructor(
 
     fun getDisabledSourceIds(): Set<String> = sharePref.getDisabledSourceIds()
 
-    fun getBookmarkedIds(): Set<String> = sharePref.getBookmarkedIds()
+    fun getSavedArticles(): Flow<List<NewsItem>> = flow {
+        importLegacyBookmarks()
+        emitAll(dao.getSavedItems())
+    }.flowOn(Dispatchers.IO)
 
-    fun isBookmarked(articleId: String): Boolean = sharePref.isBookmarked(articleId)
+    suspend fun isBookmarked(articleId: String): Boolean = withContext(Dispatchers.IO) {
+        importLegacyBookmarks()
+        dao.isBookmarked(articleId)
+    }
 
-    fun toggleBookmark(articleId: String): Boolean = sharePref.toggleBookmark(articleId)
+    /** @return true if the article is saved after the call. */
+    suspend fun toggleBookmark(articleId: String): Boolean = withContext(Dispatchers.IO) {
+        importLegacyBookmarks()
+        val removed = dao.deleteBookmark(articleId) > 0
+        if (!removed) dao.insertBookmark(Bookmark(articleId, System.currentTimeMillis()))
+        !removed
+    }
 
     fun getReadArticleIds(): Set<String> = sharePref.getReadArticleIds()
 

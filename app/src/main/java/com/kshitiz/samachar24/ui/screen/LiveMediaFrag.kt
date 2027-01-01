@@ -107,16 +107,17 @@ class LiveMediaFrag : Fragment() {
         val dialogBinding = com.kshitiz.samachar24.databinding.DialogAddStreamBinding.inflate(layoutInflater)
         dialogBinding.streamTypeToggleGroup.check(R.id.btn_type_radio)
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Add custom live stream")
+            .setTitle(R.string.stream_add_title)
             .setView(dialogBinding.root)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Add") { _, _ ->
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_add) { _, _ ->
                 val name = dialogBinding.inputStreamName.text?.toString()?.trim().orEmpty()
-                val subtitle = dialogBinding.inputStreamSubtitle.text?.toString()?.trim()?.ifEmpty { "Custom Stream" } ?: "Custom Stream"
+                val subtitle = dialogBinding.inputStreamSubtitle.text?.toString()?.trim().orEmpty()
+                    .ifEmpty { getString(R.string.stream_default_subtitle) }
                 val rawUrl = dialogBinding.inputStreamUrl.text?.toString()?.trim().orEmpty()
                 val isTv = dialogBinding.streamTypeToggleGroup.checkedButtonId == R.id.btn_type_tv
-                if (name.isBlank() || !(rawUrl.startsWith("http://") || rawUrl.startsWith("https://"))) {
-                    Snackbar.make(binding.root, "Enter a valid stream name and URL.", Snackbar.LENGTH_LONG).show()
+                if (name.isBlank() || !rawUrl.startsWith("https://", ignoreCase = true)) {
+                    Snackbar.make(binding.root, R.string.stream_invalid, Snackbar.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val host = runCatching { java.net.URI(rawUrl).host }.getOrNull().orEmpty()
@@ -133,43 +134,36 @@ class LiveMediaFrag : Fragment() {
                     isHls = isHls
                 )
                 viewModel.addCustomStream(newSource)
-                Snackbar.make(binding.root, "Added $name", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, getString(R.string.added_item, name), Snackbar.LENGTH_SHORT).show()
             }
             .show()
     }
 
     private fun confirmRemoveStream(source: LiveMediaSource) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Remove ${source.title}?")
-            .setMessage("Are you sure you want to remove ${source.title} from your streams?")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Remove") { _, _ ->
+            .setTitle(getString(R.string.remove_item_title, source.title))
+            .setMessage(getString(R.string.stream_remove_message, source.title))
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_remove) { _, _ ->
                 viewModel.removeStream(source.id)
-                Snackbar.make(binding.root, "Removed ${source.title}", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, getString(R.string.removed_item, source.title), Snackbar.LENGTH_SHORT).show()
             }
             .show()
     }
 
     private fun showSleepTimerDialog() {
         val hasActiveTimer = viewModel.sleepTimerRemainingSec.value != null
+        val minutes = listOf(15, 30, 45, 60)
         val options = buildList {
-            add("15 minutes")
-            add("30 minutes")
-            add("45 minutes")
-            add("60 minutes")
-            if (hasActiveTimer) add("Turn off timer")
+            minutes.forEach { add(getString(R.string.sleep_minutes, it)) }
+            if (hasActiveTimer) add(getString(R.string.sleep_turn_off))
         }.toTypedArray()
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Sleep timer")
+            .setTitle(R.string.sleep_timer)
             .setItems(options) { _, which ->
-                when (which) {
-                    0 -> viewModel.startSleepTimer(15)
-                    1 -> viewModel.startSleepTimer(30)
-                    2 -> viewModel.startSleepTimer(45)
-                    3 -> viewModel.startSleepTimer(60)
-                    4 -> viewModel.cancelSleepTimer()
-                }
+                minutes.getOrNull(which)?.let(viewModel::startSleepTimer)
+                    ?: viewModel.cancelSleepTimer()
             }
             .show()
     }
@@ -220,7 +214,7 @@ class LiveMediaFrag : Fragment() {
                     viewModel.sleepTimerRemainingSec.collect { remaining ->
                         val isActive = remaining != null
                         binding.btnSleepTimer.text =
-                            if (remaining != null) formatRemaining(remaining) else "Sleep"
+                            if (remaining != null) formatRemaining(remaining) else getString(R.string.sleep_short)
                         val bgColor = if (isActive) {
                             com.google.android.material.color.MaterialColors.getColor(
                                 binding.btnSleepTimer,
@@ -288,9 +282,9 @@ class LiveMediaFrag : Fragment() {
                                 if (state.source.type == MediaType.FM_RADIO) {
                                     Snackbar.make(
                                         binding.root,
-                                        "Couldn't play ${state.source.title}",
+                                        getString(R.string.live_cant_play, state.source.title),
                                         Snackbar.LENGTH_LONG
-                                    ).setAction("Retry") {
+                                    ).setAction(R.string.action_retry) {
                                         viewModel.playMedia(state.source)
                                     }.show()
                                 }

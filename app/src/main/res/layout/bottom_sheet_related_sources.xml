@@ -22,11 +22,10 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="12dp"
-        android:text="Covered by 3 sources"
+        tools:text="Covered by 3 sources"
         android:textAppearance="?attr/textAppearanceTitleMedium"
         android:textColor="?attr/colorOnSurface"
-        android:textStyle="bold"
-        tools:ignore="HardcodedText" />
+        android:textStyle="bold" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/sheet_subtitle"
@@ -34,10 +33,9 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="2dp"
-        android:text="Compare reporting from different Nepali news sites"
+        android:text="@string/compare_sources_subtitle"
         android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        tools:ignore="HardcodedText" />
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
     <com.google.android.material.divider.MaterialDivider
         android:layout_width="match_parent"

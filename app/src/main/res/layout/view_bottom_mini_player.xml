@@ -73,7 +73,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Sleep timer"
+            android:contentDescription="@string/sleep_timer"
             android:src="@drawable/ic_timer"
             app:tint="?attr/colorOnSurfaceVariant" />
 
@@ -82,7 +82,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Play or Pause"
+            android:contentDescription="@string/player_play_pause"
             android:src="@drawable/ic_pause"
             app:tint="?attr/colorPrimary" />
 
@@ -92,7 +92,7 @@
             android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Stop player"
+            android:contentDescription="@string/player_stop"
             android:src="@drawable/ic_close"
             app:tint="?attr/colorOnSurfaceVariant" />
 

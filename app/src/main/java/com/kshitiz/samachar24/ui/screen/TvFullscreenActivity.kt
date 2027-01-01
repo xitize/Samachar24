@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
+import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.model.LiveMediaSource
 import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.data.repository.LiveMediaRepository
@@ -93,7 +94,7 @@ class TvFullscreenActivity : AppCompatActivity() {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = true
                         binding.topOverlay.isVisible = true
-                        binding.txtTvError.text = "Unable to play ${active.title}.\n${state.message}"
+                        binding.txtTvError.text = getString(R.string.stream_play_error, active.title, state.message)
                     } else if (state is PlaybackState.Playing && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = false

@@ -98,14 +98,24 @@ class DetailFeed : AppCompatActivity() {
         val prefs = SharedPrefManager(this)
         val currentSize = prefs.getArticleFontSize()
         val currentFont = prefs.getReadingFont()
+        fun label(textRes: Int, isSelected: Boolean): String {
+            val text = getString(textRes)
+            return if (isSelected) getString(R.string.option_selected, text) else text
+        }
         val options = arrayOf(
-            "Small text${if (currentSize == SharedPrefManager.FONT_SMALL) " ✓" else ""}",
-            "Medium text${if (currentSize == SharedPrefManager.FONT_MEDIUM) " ✓" else ""}",
-            "Large text${if (currentSize == SharedPrefManager.FONT_LARGE) " ✓" else ""}",
-            "Font: ${if (currentFont == SharedPrefManager.FONT_STYLE_SERIF) "Serif (tap for Sans)" else "Sans (tap for Serif)"}"
+            label(R.string.text_small, currentSize == SharedPrefManager.FONT_SMALL),
+            label(R.string.text_medium, currentSize == SharedPrefManager.FONT_MEDIUM),
+            label(R.string.text_large, currentSize == SharedPrefManager.FONT_LARGE),
+            getString(
+                if (currentFont == SharedPrefManager.FONT_STYLE_SERIF) {
+                    R.string.font_switch_to_sans
+                } else {
+                    R.string.font_switch_to_serif
+                }
+            )
         )
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("Reading appearance")
+            .setTitle(R.string.reading_appearance)
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> prefs.setArticleFontSize(SharedPrefManager.FONT_SMALL)
@@ -143,6 +153,11 @@ class DetailFeed : AppCompatActivity() {
     private fun observeTtsState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    articleTtsManager.failures.collect {
+                        Snackbar.make(binding.root, R.string.article_listen_unavailable, Snackbar.LENGTH_LONG).show()
+                    }
+                }
                 articleTtsManager.isSpeaking.collect { speaking ->
                     val isThisArticle =
                         articleTtsManager.currentArticleSource.value?.id == currentNewsItem?.id
@@ -174,7 +189,7 @@ class DetailFeed : AppCompatActivity() {
                 loadRelatedSources(newsItem)
                 loadMoreFromSource(newsItem)
             } else {
-                Snackbar.make(binding.root, "Article not found.", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, R.string.article_not_found, Snackbar.LENGTH_SHORT).show()
             }
         }
     }
@@ -314,15 +329,17 @@ class DetailFeed : AppCompatActivity() {
     }
 
     private fun toggleListen() {
-        checkNotificationPermission()
         val item = currentNewsItem ?: return
-        val currentSpeaking = articleTtsManager.isSpeaking.value
         val currentId = articleTtsManager.currentArticleSource.value?.id
-        if (currentSpeaking && currentId == item.id) {
-            articleTtsManager.stop()
-            updateListenIcon(false)
+        if (currentId == item.id) {
+            if (articleTtsManager.isSpeaking.value) {
+                articleTtsManager.stop()
+            } else {
+                articleTtsManager.togglePlayPause() // paused from the mini player
+            }
             return
         }
+        checkNotificationPermission()
 
         val titleText = TextUtils.parseHtml(item.rssItem?.title.orEmpty()).toString().trim()
         val bodyText = fullArticleText ?: TextUtils.parseHtml(
@@ -330,33 +347,41 @@ class DetailFeed : AppCompatActivity() {
         ).toString().trim()
 
         if (bodyText.isBlank() && titleText.isBlank()) {
-            Snackbar.make(binding.root, "No article text available to read.", Snackbar.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, R.string.article_no_text, Snackbar.LENGTH_SHORT).show()
             return
         }
 
-        articleTtsManager.speakArticle(
+        val started = articleTtsManager.speakArticle(
             articleId = item.id,
             title = titleText,
             sourceName = item.source.orEmpty(),
             logoUrl = item.sourceImg.orEmpty(),
             content = bodyText
         )
+        if (!started) {
+            Snackbar.make(binding.root, R.string.article_listen_unavailable, Snackbar.LENGTH_LONG).show()
+            return
+        }
         updateListenIcon(true)
-        Snackbar.make(binding.root, "Playing article audio in background...", Snackbar.LENGTH_SHORT).show()
+        Snackbar.make(binding.root, R.string.article_playing, Snackbar.LENGTH_SHORT).show()
     }
 
     private fun updateListenIcon(isSpeaking: Boolean = articleTtsManager.isSpeaking.value) {
         val listenItem = binding.toolbar.menu.findItem(R.id.menu_detail_listen) ?: return
         listenItem.setIcon(if (isSpeaking) R.drawable.ic_stop else R.drawable.ic_volume_up)
-        listenItem.title = if (isSpeaking) "Stop" else "Listen"
+        listenItem.title = getString(
+            if (isSpeaking) R.string.article_stop_listening else R.string.article_listen
+        )
     }
 
     private fun toggleBookmark() {
         val newsId = currentNewsItem?.id ?: return
-        val saved = newsRepository.toggleBookmark(newsId)
-        updateBookmarkIcon(saved)
-        val message = if (saved) "Saved to bookmarks" else "Removed from bookmarks"
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val saved = newsRepository.toggleBookmark(newsId)
+            updateBookmarkIcon(saved)
+            val message = if (saved) R.string.article_saved else R.string.article_unsaved
+            Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+        }
     }
 
     private fun updateBookmarkIcon(isSaved: Boolean) {
@@ -390,7 +415,7 @@ class DetailFeed : AppCompatActivity() {
             runCatching {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
             }.onFailure {
-                Snackbar.make(binding.root, "No browser app found.", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, R.string.no_browser, Snackbar.LENGTH_SHORT).show()
             }
         }
     }
@@ -451,7 +476,7 @@ class DetailFeed : AppCompatActivity() {
                 return@launch
             }
             binding.moreFromSourceSection.isVisible = true
-            binding.txtMoreFromSourceTitle.text = "More from $sourceName"
+            binding.txtMoreFromSourceTitle.text = getString(R.string.article_more_from, sourceName)
             val container = binding.moreFromSourceContainer
             container.removeAllViews()
             val isNepali = FeedsUrl.languageForSource(sourceName) == com.kshitiz.samachar24.usecase.FeedItem.LANG_NP
@@ -496,7 +521,7 @@ class DetailFeed : AppCompatActivity() {
             ?: newsItem.rssItem?.description?.takeIf { it.isNotBlank() }
             .orEmpty()
         val parsed = TextUtils.parseHtml(rawContent).toString().trim()
-        if (parsed.isBlank()) return "No content preview available."
+        if (parsed.isBlank()) return getString(R.string.article_no_preview)
         if (parsed.contains("\n\n")) return parsed
 
         val sentences = parsed.split(Regex("(?<=[.।!?])\\s+")).filter { it.isNotBlank() }

@@ -73,7 +73,7 @@ object FeedsUrl {
         FeedItem(
             id = "annapurnapost",
             name = "Annapurna Post",
-            url = "https://annapurnapost.com/rss",
+            url = "https://annapurnapost.com/rss.xml",
             image = "https://www.google.com/s2/favicons?domain=annapurnapost.com&sz=128",
             category = FeedItem.CATEGORY_GENERAL,
             language = FeedItem.LANG_NP

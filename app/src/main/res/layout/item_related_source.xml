@@ -38,20 +38,18 @@
                 android:id="@+id/related_source_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Source Name"
+                tools:text="Source Name"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorPrimary"
-                tools:ignore="HardcodedText" />
+                android:textColor="?attr/colorPrimary" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/related_source_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="· 1h ago"
+                tools:text="· 1h ago"
                 android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                tools:ignore="HardcodedText" />
+                android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
         <com.google.android.material.textview.MaterialTextView
@@ -61,10 +59,9 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:text="Headline from this outlet"
+            tools:text="Headline from this outlet"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurface"
-            tools:ignore="HardcodedText" />
+            android:textColor="?attr/colorOnSurface" />
     </LinearLayout>
 
     <ImageView

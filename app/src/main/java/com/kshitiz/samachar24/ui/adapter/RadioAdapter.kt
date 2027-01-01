@@ -73,7 +73,7 @@ class RadioAdapter(
             binding.txtTitle.text = source.title
             val isHealthy = healthMap[source.id]
             if (isHealthy == false) {
-                binding.txtSubtitle.text = "${source.subtitle} · ⚠ Offline"
+                binding.txtSubtitle.text = binding.root.context.getString(R.string.live_offline, source.subtitle)
             } else {
                 binding.txtSubtitle.text = source.subtitle
             }

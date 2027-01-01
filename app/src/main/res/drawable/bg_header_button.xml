@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 40dp circle inside a 48dp touch target -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="4dp">
+    <ripple android:color="?attr/colorControlHighlight">
+        <item>
+            <shape android:shape="oval">
+                <size
+                    android:width="40dp"
+                    android:height="40dp" />
+                <solid android:color="?attr/colorSurfaceContainerHigh" />
+            </shape>
+        </item>
+    </ripple>
+</inset>

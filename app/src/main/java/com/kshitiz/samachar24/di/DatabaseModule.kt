@@ -21,7 +21,11 @@ class DatabaseModule {
         appContext,
         NewsDb::class.java,
         "news_db"
-    ).fallbackToDestructiveMigration(dropAllTables = true).build()
+    )
+        .addMigrations(NewsDb.MIGRATION_3_4)
+        // Only pre-release schemas may be dropped; later versions need a real migration.
+        .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2)
+        .build()
 
     @Singleton
     @Provides

@@ -1,8 +1,5 @@
 package com.kshitiz.samachar24.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -12,7 +9,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
@@ -35,6 +31,7 @@ import com.kshitiz.samachar24.ui.screen.HomeFrag
 import com.kshitiz.samachar24.ui.viewmodel.LiveMediaVM
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.util.NepaliDateConverter
+import com.kshitiz.samachar24.widget.SamacharWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -48,15 +45,16 @@ class MainActivity : AppCompatActivity() {
     private val liveMediaVM: LiveMediaVM by viewModels()
     private var lastBackPressedMs: Long = 0L
 
-    private val notifPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    override fun onStop() {
+        super.onStop()
+        // Show new articles and settings changes on the widget without waiting for the next sync
+        SamacharWidgetProvider.updateAllWidgets(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(binding.root)
-        checkNotificationPermission()
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContainer) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.updatePadding(0, insets.top, 0, 0)
@@ -78,22 +76,22 @@ class MainActivity : AppCompatActivity() {
             searchItem?.isVisible = !isSettings && !isLive
             when (destination.id) {
                 R.id.nav_trending -> {
-                    binding.toolbar.title = "Trending"
-                    binding.toolbar.subtitle = "Most covered across Nepal"
+                    binding.toolbar.setTitle(R.string.nav_trending)
+                    binding.toolbar.setSubtitle(R.string.nav_trending_subtitle)
                 }
 
                 R.id.nav_saved -> {
-                    binding.toolbar.title = "Saved"
+                    binding.toolbar.setTitle(R.string.nav_saved)
                     binding.toolbar.subtitle = null
                 }
 
                 R.id.nav_live -> {
-                    binding.toolbar.title = "Live TV & Radio"
-                    binding.toolbar.subtitle = "Nepali FM & TV News Streams"
+                    binding.toolbar.setTitle(R.string.nav_live_title)
+                    binding.toolbar.setSubtitle(R.string.nav_live_subtitle)
                 }
 
                 R.id.nav_settings -> {
-                    binding.toolbar.title = "Settings"
+                    binding.toolbar.setTitle(R.string.nav_settings)
                     binding.toolbar.subtitle = null
                 }
 
@@ -115,9 +113,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Double-back to exit on the root News destination
+        // Back closes the keyboard, then search, then returns to News, then exits on a double press
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                val searchItem = binding.toolbar.menu.findItem(R.id.action_search)
+                if (searchItem?.isActionViewExpanded == true) {
+                    val isKeyboardOpen = ViewCompat.getRootWindowInsets(binding.root)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                    if (isKeyboardOpen) {
+                        searchItem.actionView?.clearFocus() // keeps the query and its results
+                    } else {
+                        searchItem.collapseActionView()
+                    }
+                    return
+                }
                 if (navController.currentDestination?.id != R.id.nav_feeds) {
                     navController.popBackStack(R.id.nav_feeds, false)
                     return
@@ -128,7 +137,7 @@ class MainActivity : AppCompatActivity() {
                     onBackPressedDispatcher.onBackPressed()
                 } else {
                     lastBackPressedMs = now
-                    Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, R.string.press_back_again, Toast.LENGTH_SHORT).show()
                 }
             }
         })
@@ -145,23 +154,16 @@ class MainActivity : AppCompatActivity() {
 
         binding.layoutMiniPlayer.btnMiniSleepTimer.setOnClickListener {
             val hasActiveTimer = liveMediaVM.sleepTimerRemainingSec.value != null
+            val minutes = listOf(15, 30, 45, 60)
             val options = buildList {
-                add("15 minutes")
-                add("30 minutes")
-                add("45 minutes")
-                add("60 minutes")
-                if (hasActiveTimer) add("Turn off timer")
+                minutes.forEach { add(getString(R.string.sleep_minutes, it)) }
+                if (hasActiveTimer) add(getString(R.string.sleep_turn_off))
             }.toTypedArray()
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Sleep timer")
+                .setTitle(R.string.sleep_timer)
                 .setItems(options) { _, which ->
-                    when (which) {
-                        0 -> liveMediaVM.startSleepTimer(15)
-                        1 -> liveMediaVM.startSleepTimer(30)
-                        2 -> liveMediaVM.startSleepTimer(45)
-                        3 -> liveMediaVM.startSleepTimer(60)
-                        4 -> liveMediaVM.cancelSleepTimer()
-                    }
+                    minutes.getOrNull(which)?.let(liveMediaVM::startSleepTimer)
+                        ?: liveMediaVM.cancelSleepTimer()
                 }
                 .show()
         }
@@ -210,7 +212,7 @@ class MainActivity : AppCompatActivity() {
                         is PlaybackState.Buffering -> {
                             binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
                             binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
-                            binding.layoutMiniPlayer.txtMiniSubtitle.text = "Loading stream..."
+                            binding.layoutMiniPlayer.txtMiniSubtitle.setText(R.string.player_loading)
                             binding.layoutMiniPlayer.progressMiniLoading.visibility = View.VISIBLE
                             Glide.with(this@MainActivity)
                                 .load(state.source.logoUrl)
@@ -220,14 +222,14 @@ class MainActivity : AppCompatActivity() {
                         is PlaybackState.Paused -> {
                             binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
                             binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
-                            binding.layoutMiniPlayer.txtMiniSubtitle.text = "Paused"
+                            binding.layoutMiniPlayer.txtMiniSubtitle.setText(R.string.player_paused)
                             binding.layoutMiniPlayer.btnMiniPlayPause.setImageResource(R.drawable.ic_play_arrow)
                             binding.layoutMiniPlayer.progressMiniLoading.visibility = View.GONE
                         }
                         is PlaybackState.Error -> {
                             binding.layoutMiniPlayer.cardMiniPlayer.visibility = View.VISIBLE
                             binding.layoutMiniPlayer.txtMiniTitle.text = state.source.title
-                            binding.layoutMiniPlayer.txtMiniSubtitle.text = "Stream offline or error. Tap to retry."
+                            binding.layoutMiniPlayer.txtMiniSubtitle.setText(R.string.player_error)
                             binding.layoutMiniPlayer.btnMiniPlayPause.setImageResource(R.drawable.ic_play_arrow)
                             binding.layoutMiniPlayer.progressMiniLoading.visibility = View.GONE
                         }
@@ -241,23 +243,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-    }
-
     private fun styledAppTitle(): CharSequence {
         val raw = getString(R.string.app_name)
-        val idx = raw.indexOf("24")
+        val idx = raw.indexOfFirst { it.isDigit() } // "24" or "२४"
         if (idx < 0) return raw
         return SpannableString(raw).apply {
             setSpan(
                 ForegroundColorSpan(ContextCompat.getColor(this@MainActivity, R.color.brand_primary)),
                 idx,
-                idx + 2,
+                raw.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
@@ -268,7 +262,7 @@ class MainActivity : AppCompatActivity() {
         val searchItem = binding.toolbar.menu.findItem(R.id.action_search) ?: return
         val searchView = searchItem.actionView as? SearchView ?: return
 
-        searchView.queryHint = "Search Nepali news, sources..."
+        searchView.queryHint = getString(R.string.search_hint)
         searchView.maxWidth = Int.MAX_VALUE
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {

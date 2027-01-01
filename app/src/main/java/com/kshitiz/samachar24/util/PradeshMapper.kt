@@ -4,16 +4,12 @@ import com.kshitiz.samachar24.data.local.entity.NewsItem
 
 enum class Pradesh(
     val id: String,
-    val nepaliName: String,
-    val englishName: String,
     val keywords: List<String>
 ) {
-    ALL("all", "सबै नेपाल", "All Nepal", emptyList()),
+    ALL("all", emptyList()),
 
     KOSHI(
         "koshi",
-        "कोशी प्रदेश",
-        "Koshi",
         listOf(
             "कोशी", "koshi", "प्रदेश १", "pradesh 1", "विराटनगर", "biratnagar",
             "धरान", "dharan", "इटहरी", "itahari", "झापा", "jhapa", "इलाम", "ilam",
@@ -25,8 +21,6 @@ enum class Pradesh(
 
     MADHESH(
         "madhesh",
-        "मधेस प्रदेश",
-        "Madhesh",
         listOf(
             "मधेस", "मधेश", "madhesh", "प्रदेश २", "pradesh 2", "जनकपुर", "janakpur",
             "वीरगन्ज", "वीरगञ्ज", "birgunj", "पर्सा", "parsa", "बारा", "bara", "रौतहट",
@@ -37,8 +31,6 @@ enum class Pradesh(
 
     BAGMATI(
         "bagmati",
-        "बागमती प्रदेश",
-        "Bagmati",
         listOf(
             "बागमती", "bagmati", "प्रदेश ३", "pradesh 3", "काठमाडौँ", "काठमाडौं",
             "kathmandu", "ललितपुर", "lalitpur", "भक्तपुर", "bhaktapur", "हेटौँडा",
@@ -49,8 +41,6 @@ enum class Pradesh(
 
     GANDAKI(
         "gandaki",
-        "गण्डकी प्रदेश",
-        "Gandaki",
         listOf(
             "गण्डकी", "gandaki", "प्रदेश ४", "pradesh 4", "पोखरा", "pokhara", "कास्की",
             "kaski", "गोरखा", "gorkha", "स्याङ्जा", "syangja", "तनहुँ", "tanahun",
@@ -60,8 +50,6 @@ enum class Pradesh(
 
     LUMBINI(
         "lumbini",
-        "लुम्बिनी प्रदेश",
-        "Lumbini",
         listOf(
             "लुम्बिनी", "lumbini", "प्रदेश ५", "pradesh 5", "बुटवल", "butwal", "भैरहवा",
             "bhairahawa", "दाङ", "dang", "नेपालगन्ज", "नेपालगञ्ज", "nepalgunj", "बाँके",
@@ -72,8 +60,6 @@ enum class Pradesh(
 
     KARNALI(
         "karnali",
-        "कर्णाली प्रदेश",
-        "Karnali",
         listOf(
             "कर्णाली", "karnali", "प्रदेश ६", "pradesh 6", "सुर्खेत", "surkhet",
             "वीरेन्द्रनगर", "birendranagar", "जुम्ला", "jumla", "हुम्ला", "humla",
@@ -84,8 +70,6 @@ enum class Pradesh(
 
     SUDURPASHCHIM(
         "sudurpashchim",
-        "सुदूरपश्चिम",
-        "Sudurpashchim",
         listOf(
             "सुदूरपश्चिम", "sudurpashchim", "प्रदेश ७", "pradesh 7", "धनगढी", "dhangadhi",
             "कैलाली", "kailali", "कञ्चनपुर", "kanchanpur", "महेन्द्रनगर", "डडेलधुरा",
@@ -99,28 +83,25 @@ enum class Pradesh(
             return entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: ALL
         }
 
-        fun detectPradesh(item: NewsItem): Pradesh {
-            val fullText = (item.title + " " + item.rssItem?.description.orEmpty() + " " + item.rssItem?.categories?.joinToString(" ").orEmpty() + " " + item.fullContent.orEmpty()).lowercase()
-            for (pradesh in entries) {
-                if (pradesh == ALL) continue
-                if (pradesh.keywords.any { it in fullText }) {
-                    return pradesh
-                }
+        // Case endings and similar suffixes that attach directly to Nepali place names
+        private val placeSuffixes = listOf(
+            "स्थित", "सम्म", "देखि", "बाट", "लाई", "सँग", "सित", "तर्फ", "तिर", "भित्र", "बाहिर",
+            "भन्दा", "द्वारा", "हरू", "हरु", "वासी", "बासी", "ली", "को", "का", "की", "मा", "ले", "नै"
+        ).joinToString("|")
+
+        /** Matches a keyword only as a whole word, so "danger" isn't Dang and "दोबारा" isn't Bara. */
+        private val patterns: Map<Pradesh, Regex> by lazy {
+            entries.filter { it != ALL }.associateWith { pradesh ->
+                val names = pradesh.keywords
+                    .sortedByDescending { it.length }
+                    .joinToString("|") { Regex.escape(it.lowercase()) }
+                Regex("(?<![\\p{L}\\p{M}\\p{N}])(?:$names)(?:$placeSuffixes)*(?![\\p{L}\\p{M}\\p{N}])")
             }
-            return ALL
         }
 
-        fun detectLocationLabel(item: NewsItem): String? {
-            val titleText = item.title.lowercase()
-            for (pradesh in entries) {
-                if (pradesh == ALL) continue
-                val match = pradesh.keywords.firstOrNull { it in titleText }
-                if (match != null) {
-                    val formattedKeyword = match.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-                    return "📍 $formattedKeyword · ${pradesh.nepaliName}"
-                }
-            }
-            return null
+        fun detectPradesh(item: NewsItem): Pradesh {
+            val fullText = (item.title + " " + item.rssItem?.description.orEmpty() + " " + item.rssItem?.categories?.joinToString(" ").orEmpty() + " " + item.fullContent.orEmpty()).lowercase()
+            return patterns.entries.firstOrNull { it.value.containsMatchIn(fullText) }?.key ?: ALL
         }
     }
 }

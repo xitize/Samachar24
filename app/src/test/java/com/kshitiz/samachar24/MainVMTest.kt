@@ -4,6 +4,9 @@ import com.kshitiz.samachar24.data.local.entity.NewsItem
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.ui.state.UiState
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
+import com.kshitiz.samachar24.usecase.FeedItem
+import com.kshitiz.samachar24.usecase.FeedsUrl
+import com.kshitiz.samachar24.usecase.SourceFilter
 import com.prof18.rssparser.model.RssItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,11 +62,9 @@ class MainVMTest {
         )
         mockRepository = mock {
             on { getAllNewsFromDb() } doReturn flowOf(listOf(newsItem1))
-            on { getAllSources() } doReturn emptyList()
-            on { getDisabledSourceIds() } doReturn emptySet()
-            on { getBookmarkedIds() } doReturn emptySet()
+            on { getSourceFilter() } doReturn SourceFilter(emptyList(), emptySet(), "ALL")
+            on { getSavedArticles() } doReturn flowOf(emptyList())
             on { getReadArticleIds() } doReturn emptySet()
-            on { getLanguageFilter() } doReturn "ALL"
             on { getPradeshFilter() } doReturn "all"
             onBlocking { refreshFeeds(any()) } doReturn Result.success(1)
         }
@@ -116,11 +117,9 @@ class MainVMTest {
     fun newsFlowEmitsLoadingWhenDbIsEmptyAndRefreshing() = runTest {
         val emptyRepo: NewsRepository = mock {
             on { getAllNewsFromDb() } doReturn flowOf(emptyList())
-            on { getAllSources() } doReturn emptyList()
-            on { getDisabledSourceIds() } doReturn emptySet()
-            on { getBookmarkedIds() } doReturn emptySet()
+            on { getSourceFilter() } doReturn SourceFilter(emptyList(), emptySet(), "ALL")
+            on { getSavedArticles() } doReturn flowOf(emptyList())
             on { getReadArticleIds() } doReturn emptySet()
-            on { getLanguageFilter() } doReturn "ALL"
             onBlocking { refreshFeeds(any()) } doReturn Result.success(0)
         }
         val vm = MainVM(emptyRepo)
@@ -128,5 +127,47 @@ class MainVMTest {
         vm.refresh(forceRefresh = true)
         val state = vm.news.value
         assertTrue("Expected UiState.Loading while refreshing empty DB but got $state", state is UiState.Loading)
+    }
+
+    private fun repositoryWith(
+        articles: List<NewsItem>,
+        saved: List<NewsItem> = emptyList(),
+        disabledIds: Set<String> = emptySet()
+    ): NewsRepository = mock {
+        on { getAllNewsFromDb() } doReturn flowOf(articles)
+        on { getSavedArticles() } doReturn flowOf(saved)
+        on { getSourceFilter() } doReturn SourceFilter(FeedsUrl.nepaliFeeds, disabledIds, FeedItem.LANG_NP)
+        on { getReadArticleIds() } doReturn emptySet()
+        on { getPradeshFilter() } doReturn "all"
+        onBlocking { refreshFeeds(any()) } doReturn Result.success(0)
+    }
+
+    private suspend fun MainVM.sourcesIn(category: String): Set<String?> {
+        selectCategory(category)
+        val state = news.first { it is UiState.Success } as UiState.Success
+        return state.data.flatMap { it.allItems }.map { it.source }.toSet()
+    }
+
+    @Test
+    fun techTabShowsEnglishTechSourcesWhenLanguageIsNepali() = runTest {
+        val articles = listOf(newsItem("1", "Techmandu"), newsItem("2", "The Rising Nepal"))
+        assertEquals(setOf("Techmandu"), MainVM(repositoryWith(articles)).sourcesIn(FeedItem.CATEGORY_TECH))
+        assertEquals(emptySet<String>(), MainVM(repositoryWith(articles)).sourcesIn(MainVM.CATEGORY_ALL))
+    }
+
+    @Test
+    fun techTabHidesDisabledSources() = runTest {
+        val repository = repositoryWith(listOf(newsItem("1", "Techmandu")), disabledIds = setOf("techmandu"))
+        assertEquals(emptySet<String>(), MainVM(repository).sourcesIn(FeedItem.CATEGORY_TECH))
+    }
+
+    @Test
+    fun savedArticlesDoNotDependOnTheRecentFeed() = runTest {
+        val vm = MainVM(repositoryWith(articles = emptyList(), saved = listOf(newsItem("old", "Ukaalo", "पुरानो"))))
+        assertEquals(listOf("old"), vm.savedClusters.first { it != null }?.map { it.lead.id })
+        assertEquals(1, vm.savedCount.first { it > 0 })
+
+        vm.setSearchQuery("नभेटिने")
+        assertTrue(vm.savedClusters.first { it?.isEmpty() == true }!!.isEmpty())
     }
 }

@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- General -->
+    <string name="app_name">समाचार२४</string>
+    <string name="action_cancel">रद्द गर्नुहोस्</string>
+    <string name="action_close">बन्द गर्नुहोस्</string>
+    <string name="action_add">थप्नुहोस्</string>
+    <string name="action_remove">हटाउनुहोस्</string>
+    <string name="action_clear">हटाउनुहोस्</string>
+    <string name="action_retry">फेरि प्रयास गर्नुहोस्</string>
+    <string name="action_search">खोज्नुहोस्</string>
+    <string name="action_share">सेयर गर्नुहोस्</string>
+    <string name="send_to">पठाउनुहोस्</string>
+    <string name="number">%1$d</string>
+    <string name="selected">छानिएको</string>
+    <string name="press_back_again">बाहिर निस्कन फेरि पछाडि थिच्नुहोस्</string>
+
+    <!-- Navigation -->
+    <string name="nav_news">समाचार</string>
+    <string name="nav_trending">चर्चित</string>
+    <string name="nav_trending_subtitle">नेपालभर सबैभन्दा बढी समेटिएका</string>
+    <string name="nav_saved">सुरक्षित</string>
+    <string name="nav_live">लाइभ</string>
+    <string name="nav_live_title">लाइभ टिभी र रेडियो</string>
+    <string name="nav_live_subtitle">नेपाली एफएम र टिभी प्रसारण</string>
+    <string name="nav_settings">सेटिङ</string>
+
+    <!-- Search -->
+    <string name="search_hint">समाचार वा स्रोत खोज्नुहोस्…</string>
+    <string name="search_trending">🔥 चर्चित खोज:</string>
+    <string name="trending_topics">🔥 चर्चित विषयहरू</string>
+
+    <!-- Categories -->
+    <string name="category_all">सबै</string>
+    <string name="category_general">समाचार</string>
+    <string name="category_english">English</string>
+    <string name="category_business">अर्थ-वाणिज्य</string>
+    <string name="category_sports">खेलकुद</string>
+    <string name="category_tech">प्रविधि</string>
+    <string name="category_health">स्वास्थ्य</string>
+
+    <!-- Feed -->
+    <string name="article_image">समाचारको तस्बिर</string>
+    <string name="top_story">मुख्य समाचार</string>
+    <string name="trending_prefix">चर्चित · %1$s</string>
+    <string name="empty_feed_title">कुनै समाचार उपलब्ध छैन</string>
+    <string name="empty_feed_subtitle">ताजा गर्न तल तान्नुहोस् वा सेटिङमा स्रोतहरू खोल्नुहोस्।</string>
+    <string name="empty_search_title">मिल्दो समाचार भेटिएन</string>
+    <string name="empty_search_subtitle">अर्को शब्द राखेर खोज्नुहोस्।</string>
+    <string name="empty_saved_title">अहिलेसम्म कुनै समाचार सुरक्षित छैन</string>
+    <string name="empty_saved_subtitle">यहाँ राख्न समाचारको बुकमार्क चिह्नमा थिच्नुहोस्।</string>
+    <string name="empty_trending_title">अहिले कुनै चर्चित समाचार छैन</string>
+    <string name="empty_trending_subtitle">धेरै सञ्चारमाध्यमले समेटेका समाचार यहाँ देखिनेछन्।</string>
+    <string name="error_load_title">समाचार खोल्न सकिएन</string>
+    <string name="error_no_sources_enabled">कुनै समाचार स्रोत खुला छैन। सेटिङमा गएर स्रोत खोल्नुहोस्।</string>
+    <string name="error_feeds_unreachable">समाचार ल्याउन सकिएन। इन्टरनेट जडान जाँच्नुहोस्।</string>
+    <string name="compare_sources_subtitle">फरक-फरक सञ्चारमाध्यमको रिपोर्टिङ तुलना गर्नुहोस्</string>
+
+    <!-- Article -->
+    <string name="article_listen">सुन्नुहोस्</string>
+    <string name="article_stop_listening">रोक्नुहोस्</string>
+    <string name="article_bookmark">बुकमार्क</string>
+    <string name="article_open_in_browser">ब्राउजरमा खोल्नुहोस्</string>
+    <string name="article_read_full">वेबसाइटमा पूरा समाचार पढ्नुहोस्</string>
+    <string name="article_also_covered">यी माध्यमले पनि समेटेका छन्</string>
+    <string name="article_more_from">%1$s का थप समाचार</string>
+    <string name="article_not_found">समाचार भेटिएन।</string>
+    <string name="article_no_preview">समाचारको सारांश उपलब्ध छैन।</string>
+    <string name="article_no_text">सुनाउनका लागि समाचारको पाठ उपलब्ध छैन।</string>
+    <string name="article_playing">समाचार पृष्ठभूमिमा सुनाइँदैछ…</string>
+    <string name="article_listen_unavailable">यो उपकरणले समाचार सुनाउन सकेन। टेक्स्ट-टु-स्पिच सेटिङ जाँच्नुहोस्।</string>
+    <string name="article_saved">बुकमार्कमा सुरक्षित गरियो</string>
+    <string name="article_unsaved">बुकमार्कबाट हटाइयो</string>
+    <string name="no_browser">कुनै ब्राउजर एप भेटिएन।</string>
+    <string name="reading_appearance">पढाइको रूप</string>
+    <string name="text_small">सानो अक्षर</string>
+    <string name="text_medium">मध्यम अक्षर</string>
+    <string name="text_large">ठूलो अक्षर</string>
+    <string name="option_selected">%1$s ✓</string>
+    <string name="font_switch_to_sans">फन्ट: सेरिफ (सान्सका लागि थिच्नुहोस्)</string>
+    <string name="font_switch_to_serif">फन्ट: सान्स (सेरिफका लागि थिच्नुहोस्)</string>
+    <string name="text_size">अक्षरको आकार</string>
+
+    <!-- Settings -->
+    <string name="settings_bookmarks">बुकमार्क</string>
+    <string name="settings_saved_articles">सुरक्षित समाचार</string>
+    <string name="settings_open_saved">सुरक्षित समाचार खोल्नुहोस्</string>
+    <string name="settings_appearance">रूपरङ</string>
+    <string name="settings_app_language">एपको भाषा</string>
+    <string name="settings_theme">थिम</string>
+    <string name="option_system">सिस्टम</string>
+    <string name="theme_light">उज्यालो</string>
+    <string name="theme_dark">अँध्यारो</string>
+    <string name="settings_article_text_size">समाचारको अक्षर आकार</string>
+    <string name="size_small">सानो</string>
+    <string name="size_medium">मध्यम</string>
+    <string name="size_large">ठूलो</string>
+    <string name="settings_reading_font">पढ्ने फन्ट</string>
+    <string name="font_sans">सफा सान्स</string>
+    <string name="font_serif">पत्रिका सेरिफ</string>
+    <string name="font_preview">नेपालको ताजा समाचार एकै ठाउँमा पढ्नुहोस्।</string>
+    <string name="settings_dynamic_color">डाइनामिक रङ (Material You)</string>
+    <string name="settings_dynamic_color_summary">एपको रङ वालपेपरसँग मिलाउनुहोस् (लागू गर्न एप पुनः खोल्नुहोस्)</string>
+    <string name="settings_dynamic_color_restart">डाइनामिक रङ लागू गर्न एप पुनः खोल्नुहोस्।</string>
+    <string name="settings_feed">समाचार प्राथमिकता</string>
+    <string name="settings_news_language">समाचारको भाषा</string>
+    <string name="option_all">सबै</string>
+    <string name="settings_province">मेरो प्रदेश</string>
+    <string name="settings_sync">सिङ्क र भण्डारण</string>
+    <string name="settings_refresh_interval">स्वतः ताजा हुने अन्तराल</string>
+    <string name="interval_15">१५ मि.</string>
+    <string name="interval_30">३० मि.</string>
+    <string name="interval_60">१ घण्टा</string>
+    <string name="interval_manual">आफैँ</string>
+    <string name="settings_breaking">ताजा खबर सूचना</string>
+    <string name="settings_breaking_summary">३ वा बढी माध्यमले एउटै समाचार दिँदा सूचना पाउनुहोस्</string>
+    <string name="settings_prefetch">वाइफाइमा अफलाइन डाउनलोड</string>
+    <string name="settings_prefetch_summary">अफलाइन पढ्न वाइफाइमा पूरा समाचार डाउनलोड गर्नुहोस्</string>
+    <string name="settings_cached_count">भण्डारण गरिएका समाचार: %1$d</string>
+    <string name="settings_refresh_now">अहिले ताजा गर्नुहोस्</string>
+    <string name="settings_refreshing">ताजा गरिँदैछ…</string>
+    <string name="settings_refreshing_sources">खुला समाचार स्रोतहरू ताजा गरिँदैछ…</string>
+    <string name="settings_clear_cache">क्यास हटाउनुहोस्</string>
+    <string name="settings_clear_cache_title">भण्डारण गरिएका समाचार हटाउने?</string>
+    <string name="settings_clear_cache_message">डाउनलोड भएका सबै समाचार हटाइनेछन्। तपाईंका बुकमार्क र सेटिङ रहिरहनेछन्।</string>
+    <string name="settings_cache_cleared">क्यास हटाइयो</string>
+    <string name="settings_notifications_denied">सूचनाको अनुमति दिइएन।</string>
+    <string name="settings_sources">समाचार स्रोत</string>
+    <string name="settings_sources_count">स्रोत (%1$d/%2$d)</string>
+    <string name="settings_enable_all">सबै खोल्नुहोस्</string>
+    <string name="settings_disable_all">सबै बन्द</string>
+    <string name="settings_about">एपबारे र खुला स्रोत</string>
+    <string name="settings_source_code">स्रोत कोड (GitHub · GPL-3.0)</string>
+    <string name="settings_report">नचल्ने फिड वा स्ट्रिम रिपोर्ट गर्नुहोस्</string>
+    <string name="settings_disclaimer">गोपनीयता र प्रसारक अस्वीकरण</string>
+    <string name="settings_disclaimer_title">गोपनीयता र अस्वीकरण</string>
+    <string name="settings_disclaimer_message">समाचार२४ ले बुकमार्क, सेटिङ र समाचार तपाईंकै उपकरणमा राख्छ। कुनै खाता, ट्र्याकिङ वा विज्ञापन छैन।\n\nसबै शीर्षक, समाचार, एफएम रेडियो र लाइभ टिभी प्रसारण सम्बन्धित प्रसारक तथा प्रकाशककै सम्पत्ति हुन्। समाचार२४ ले सार्वजनिक RSS फिड र स्ट्रिम मात्र सङ्कलन गर्छ। कुनै स्रोत हटाउन अनुरोध गर्न GitHub मा इस्यु खोल्नुहोस्।</string>
+
+    <!-- Sources -->
+    <string name="source_add_title">आफ्नै RSS स्रोत थप्नुहोस्</string>
+    <string name="source_name_hint">स्रोतको नाम</string>
+    <string name="source_url_hint">RSS फिडको URL (https://…)</string>
+    <string name="source_invalid">स्रोतको नाम र https:// बाट सुरु हुने RSS URL राख्नुहोस्।</string>
+    <string name="source_custom">आफ्नै · %1$s</string>
+    <string name="source_not_synced">%1$s · सिङ्क भएको छैन</string>
+    <string name="source_failed">%1$s · ⚠ असफल</string>
+    <string name="source_synced">%1$s · ✓ %2$s (%3$d)</string>
+    <string name="source_news_title">%1$s का समाचार</string>
+    <string name="source_no_articles">%1$s का समाचार भेटिएनन्।\nताजा गर्न गृहपृष्ठमा तल तान्नुहोस्।</string>
+    <string name="source_remove">स्रोत हटाउनुहोस्</string>
+    <string name="source_restored">पूर्वनिर्धारित स्रोतहरू फर्काइयो</string>
+    <string name="source_restore">पूर्वनिर्धारित स्रोत फर्काउनुहोस् (%1$d हटाइएको)</string>
+    <string name="added_item">%1$s थपियो</string>
+    <string name="removed_item">%1$s हटाइयो</string>
+    <string name="remove_item_title">%1$s हटाउने?</string>
+    <string name="source_remove_message">%1$s लाई समाचार स्रोतको सूचीबाट हटाउने?</string>
+
+    <!-- Provinces -->
+    <string name="pradesh_picker_title">प्रदेश छान्नुहोस्</string>
+    <string name="pradesh_picker_subtitle">क्षेत्रीय समाचार हेर्न प्रदेश चयन गर्नुहोस्</string>
+    <string name="pradesh_all">सबै नेपाल</string>
+    <string name="pradesh_koshi">कोशी प्रदेश</string>
+    <string name="pradesh_madhesh">मधेस प्रदेश</string>
+    <string name="pradesh_bagmati">बागमती प्रदेश</string>
+    <string name="pradesh_gandaki">गण्डकी प्रदेश</string>
+    <string name="pradesh_lumbini">लुम्बिनी प्रदेश</string>
+    <string name="pradesh_karnali">कर्णाली प्रदेश</string>
+    <string name="pradesh_sudurpashchim">सुदूरपश्चिम प्रदेश</string>
+    <string name="pradesh_all_places">देशभरका प्रमुख समाचार</string>
+    <string name="pradesh_koshi_places">विराटनगर, धरान, इटहरी, झापा</string>
+    <string name="pradesh_madhesh_places">जनकपुर, वीरगञ्ज, बारा, सिरहा</string>
+    <string name="pradesh_bagmati_places">काठमाडौँ, ललितपुर, भक्तपुर, चितवन</string>
+    <string name="pradesh_gandaki_places">पोखरा, कास्की, गोरखा, तनहुँ</string>
+    <string name="pradesh_lumbini_places">बुटवल, भैरहवा, दाङ, नेपालगञ्ज</string>
+    <string name="pradesh_karnali_places">सुर्खेत, जुम्ला, हुम्ला, डोल्पा</string>
+    <string name="pradesh_sudurpashchim_places">धनगढी, कैलाली, कञ्चनपुर</string>
+
+    <!-- Live media -->
+    <string name="live_all_channels">सबै च्यानल</string>
+    <string name="live_fm_radio">एफएम रेडियो</string>
+    <string name="live_tv">लाइभ टिभी</string>
+    <string name="live_fm_stations">एफएम रेडियो स्टेसन</string>
+    <string name="live_tv_channels">लाइभ टिभी च्यानल</string>
+    <string name="live_badge">लाइभ</string>
+    <string name="live_watch">हेर्नुहोस्</string>
+    <string name="live_offline">%1$s · ⚠ बन्द</string>
+    <string name="live_favorite">मनपर्ने</string>
+    <string name="live_play">स्टेसन बजाउनुहोस्</string>
+    <string name="live_cant_play">%1$s बजाउन सकिएन</string>
+    <string name="stream_add_title">आफ्नै लाइभ स्ट्रिम थप्नुहोस्</string>
+    <string name="stream_name_hint">स्ट्रिमको नाम (जस्तै काठमाडौँ एफएम)</string>
+    <string name="stream_subtitle_hint">विवरण / फ्रिक्वेन्सी (जस्तै ९६.१ MHz • काठमाडौँ)</string>
+    <string name="stream_url_hint">स्ट्रिमको URL (https://… mp3/aac/m3u8)</string>
+    <string name="stream_default_subtitle">आफ्नै स्ट्रिम</string>
+    <string name="stream_invalid">स्ट्रिमको नाम र https:// बाट सुरु हुने URL राख्नुहोस्।</string>
+    <string name="stream_remove_message">%1$s लाई स्ट्रिम सूचीबाट हटाउने?</string>
+    <string name="stream_unavailable">स्ट्रिम अहिले उपलब्ध छैन।</string>
+    <string name="stream_play_error">%1$s चलाउन सकिएन।\n%2$s</string>
+
+    <!-- Player -->
+    <string name="player_loading">स्ट्रिम खुल्दैछ…</string>
+    <string name="player_paused">रोकिएको</string>
+    <string name="player_error">स्ट्रिम चलेन। फेरि प्रयास गर्न थिच्नुहोस्।</string>
+    <string name="player_play_pause">बजाउनुहोस् वा रोक्नुहोस्</string>
+    <string name="player_stop">प्लेयर बन्द गर्नुहोस्</string>
+    <string name="player_close">प्लेयर बन्द गर्नुहोस्</string>
+    <string name="player_fullscreen">पूरा स्क्रिन</string>
+    <string name="player_exit_fullscreen">पूरा स्क्रिनबाट बाहिर</string>
+    <string name="player_previous">अघिल्लो च्यानल</string>
+    <string name="player_next">अर्को च्यानल</string>
+    <string name="sleep_timer">स्लिप टाइमर</string>
+    <string name="sleep_short">स्लिप</string>
+    <string name="sleep_minutes">%1$d मिनेट</string>
+    <string name="sleep_turn_off">टाइमर बन्द गर्नुहोस्</string>
+
+    <!-- Notifications and widget -->
+    <string name="channel_media_playback">मिडिया नियन्त्रण</string>
+    <string name="channel_media_playback_description">एफएम रेडियो, टिभी र समाचार अडियोका नियन्त्रण देखाउँछ</string>
+    <string name="channel_breaking_news">ताजा खबर</string>
+    <string name="channel_breaking_news_description">धेरै नेपाली माध्यमले समेटेका मुख्य समाचारका सूचना</string>
+    <string name="breaking_notification_title">चर्चित · %1$d नेपाली माध्यम</string>
+    <string name="widget_empty">ताजा समाचार हेर्न थिच्नुहोस्</string>
+
+    <plurals name="more_sources">
+        <item quantity="one">+%1$d थप स्रोत</item>
+        <item quantity="other">+%1$d थप स्रोत</item>
+    </plurals>
+    <plurals name="covered_by">
+        <item quantity="one">%1$d स्रोतले समेटेका</item>
+        <item quantity="other">%1$d स्रोतले समेटेका</item>
+    </plurals>
+    <plurals name="bookmarked_count">
+        <item quantity="one">%1$d बुकमार्क गरिएका समाचार</item>
+        <item quantity="other">%1$d बुकमार्क गरिएका समाचार</item>
+    </plurals>
+    <plurals name="about_version">
+        <item quantity="one">समाचार२४ v%2$s · %1$d समाचार स्रोत</item>
+        <item quantity="other">समाचार२४ v%2$s · %1$d समाचार स्रोत</item>
+    </plurals>
+</resources>
