@@ -31,7 +31,6 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
 
     private var currentSource: LiveMediaSource? = null
-    private var isHandingOffToFullscreen = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,25 +44,20 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val source = readSourceFromArgs() ?: run {
+        // After a rotation in full screen, the channel may not be the one this was opened with
+        val playing = playerManager.currentSource.value?.takeIf {
+            savedInstanceState != null && it.type == MediaType.LIVE_TV
+        }
+        val source = playing ?: readSourceFromArgs() ?: run {
             dismiss()
             return
         }
-        currentSource = source
+        bindSource(source)
 
-        binding.txtTvTitle.text = source.title
-        binding.txtTvSubtitle.text = source.subtitle
-
-        Glide.with(binding.imgTvLogo)
-            .load(source.logoUrl)
-            .placeholder(R.drawable.ic_tv)
-            .error(R.drawable.ic_tv)
-            .into(binding.imgTvLogo)
-
+        // Stays open behind full screen, so that leaving it continues here
         binding.btnFullscreen.setOnClickListener {
-            isHandingOffToFullscreen = true
-            startActivity(TvFullscreenActivity.createIntent(requireContext(), source))
-            dismiss()
+            val active = currentSource ?: return@setOnClickListener
+            startActivity(TvFullscreenActivity.createIntent(requireContext(), active))
         }
 
         binding.btnCloseDialog.setOnClickListener {
@@ -72,12 +66,12 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
         }
 
         binding.btnTvRetry.setOnClickListener {
+            val active = currentSource ?: return@setOnClickListener
             binding.layoutTvError.isVisible = false
             binding.progressTvLoading.isVisible = true
-            playerManager.play(source)
+            playerManager.play(active)
         }
 
-        binding.playerView.player = playerManager.exoPlayer
         if (playerManager.currentSource.value?.id != source.id ||
             playerManager.playbackState.value is PlaybackState.Idle ||
             playerManager.playbackState.value is PlaybackState.Error
@@ -87,18 +81,27 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    // Full screen can switch channels
+                    playerManager.currentSource.collect { playing ->
+                        if (playing?.type == MediaType.LIVE_TV && playing.id != currentSource?.id) {
+                            bindSource(playing)
+                        }
+                    }
+                }
                 playerManager.playbackState.collect { state ->
-                    if (state is PlaybackState.Buffering && state.source.id == source.id) {
+                    val active = currentSource ?: return@collect
+                    if (state is PlaybackState.Buffering && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = true
                         binding.layoutTvError.isVisible = false
-                    } else if (state is PlaybackState.Error && state.source.id == source.id) {
+                    } else if (state is PlaybackState.Error && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = true
-                        binding.txtTvError.text = getString(R.string.stream_play_error, source.title, state.message)
-                    } else if (state is PlaybackState.Playing && state.source.id == source.id) {
+                        binding.txtTvError.text = getString(R.string.stream_play_error, active.title, state.message)
+                    } else if (state is PlaybackState.Playing && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                         binding.layoutTvError.isVisible = false
-                    } else if (state is PlaybackState.Paused && state.source.id == source.id) {
+                    } else if (state is PlaybackState.Paused && state.source.id == active.id) {
                         binding.progressTvLoading.isVisible = false
                     }
                 }
@@ -106,9 +109,31 @@ class TvPlayerDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
+    private fun bindSource(source: LiveMediaSource) {
+        currentSource = source
+        binding.txtTvTitle.text = source.title
+        binding.txtTvSubtitle.text = source.subtitle
+        Glide.with(binding.imgTvLogo)
+            .load(source.logoUrl)
+            .placeholder(R.drawable.ic_tv)
+            .error(R.drawable.ic_tv)
+            .into(binding.imgTvLogo)
+    }
+
+    // Full screen shows the same player, and only one view at a time can have its picture
+    override fun onStart() {
+        super.onStart()
+        _binding?.playerView?.player = playerManager.exoPlayer
+    }
+
+    override fun onStop() {
+        _binding?.playerView?.player = null
+        super.onStop()
+    }
+
     override fun onDismiss(dialog: DialogInterface) {
         val isConfigChange = activity?.isChangingConfigurations == true
-        if (!isConfigChange && !isHandingOffToFullscreen &&
+        if (!isConfigChange &&
             playerManager.currentSource.value?.id == currentSource?.id
         ) {
             playerManager.stop()

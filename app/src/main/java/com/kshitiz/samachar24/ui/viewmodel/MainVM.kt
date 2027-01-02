@@ -3,6 +3,7 @@ package com.kshitiz.samachar24.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.data.model.PastAlert
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.data.repository.PictureRepository
 import com.kshitiz.samachar24.ui.model.StoryCluster
@@ -85,6 +86,8 @@ class MainVM @Inject constructor(
 
     private val _readIds = MutableStateFlow(repository.getReadArticleIds())
     val readIds: StateFlow<Set<String>> = _readIds.asStateFlow()
+
+    suspend fun pastAlerts(): List<Pair<PastAlert, NewsItem>> = repository.getPastAlerts()
 
     val news: StateFlow<UiState> = combine(
         _allArticles,

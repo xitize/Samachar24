@@ -136,12 +136,8 @@ class TvFullscreenActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        // The small player behind this continues, and stops the channel when it is closed
         binding.playerView.player = null
-        if (isFinishing && !isChangingConfigurations &&
-            playerManager.currentSource.value?.id == currentSource?.id
-        ) {
-            playerManager.stop()
-        }
         super.onDestroy()
     }
 

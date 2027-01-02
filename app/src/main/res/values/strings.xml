@@ -224,6 +224,12 @@
     <!-- Notifications and widget -->
     <string name="channel_media_playback">Media Playback Controls</string>
     <string name="channel_media_playback_description">Shows live FM radio, TV, and article audio controls</string>
+    <string name="past_alerts_title">Recent alerts</string>
+    <string name="past_alerts_subtitle">Breaking news alerts from the last week</string>
+    <string name="past_alerts_empty">No alerts yet. Stories covered by 3 or more outlets will appear here.</string>
+    <string name="past_alerts_time" translatable="false">· %1$s</string>
+    <string name="alert_banner_text">Notifications are off. Turn them on to get breaking news alerts.</string>
+    <string name="alert_banner_turn_on">Turn on</string>
     <string name="channel_breaking_news">Breaking News</string>
     <string name="channel_breaking_news_description">Alerts for top stories covered by multiple Nepali outlets</string>
     <string name="breaking_notification_title">Trending · %1$d Nepali outlets</string>

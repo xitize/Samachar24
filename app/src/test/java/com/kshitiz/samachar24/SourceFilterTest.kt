@@ -10,7 +10,7 @@ class SourceFilterTest {
 
     private val articles = listOf(
         newsItem("1", "The Rising Nepal"),
-        newsItem("2", "Ukaalo"),
+        newsItem("2", "Lokaantar"),
         newsItem("3", "BBC Nepali"),
         newsItem("4", "Gorkhapatra")
     )
@@ -26,7 +26,7 @@ class SourceFilterTest {
 
     @Test
     fun headlinesSkipDisabledSources() {
-        val ukaalo = FeedsUrl.nepaliFeeds.first { it.name == "Ukaalo" }.id
-        assertEquals(listOf("1", "3", "4"), headlines(setOf(ukaalo), "ALL"))
+        val lokaantar = FeedsUrl.nepaliFeeds.first { it.name == "Lokaantar" }.id
+        assertEquals(listOf("1", "3", "4"), headlines(setOf(lokaantar), "ALL"))
     }
 }

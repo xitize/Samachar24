@@ -28,6 +28,7 @@ import com.kshitiz.samachar24.data.model.MediaType
 import com.kshitiz.samachar24.databinding.ActivityMainBinding
 import com.kshitiz.samachar24.service.PlaybackState
 import com.kshitiz.samachar24.ui.screen.HomeFrag
+import com.kshitiz.samachar24.ui.screen.PastAlertsSheet
 import com.kshitiz.samachar24.ui.viewmodel.LiveMediaVM
 import com.kshitiz.samachar24.ui.viewmodel.MainVM
 import com.kshitiz.samachar24.widget.SamacharWidgetProvider
@@ -71,10 +72,21 @@ class MainActivity : AppCompatActivity() {
 
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_settings && navController.currentDestination?.id != R.id.nav_settings) {
-                navController.navigate(R.id.nav_settings)
+            when (item.itemId) {
+                R.id.action_settings -> {
+                    if (navController.currentDestination?.id != R.id.nav_settings) {
+                        navController.navigate(R.id.nav_settings)
+                    }
+                    true
+                }
+
+                R.id.action_alerts -> {
+                    lifecycleScope.launch { PastAlertsSheet.show(this@MainActivity, mainVM.pastAlerts()) }
+                    true
+                }
+
+                else -> false
             }
-            item.itemId == R.id.action_settings
         }
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
@@ -82,8 +94,7 @@ class MainActivity : AppCompatActivity() {
             val isLive = destination.id == R.id.nav_live
             val searchItem = binding.toolbar.menu.findItem(R.id.action_search)
             searchItem?.isVisible = !isSettings && !isLive
-            binding.toolbar.menu.findItem(R.id.action_settings)?.isVisible =
-                !isSettings && searchItem?.isActionViewExpanded != true
+            showToolbarButtons(!isSettings && searchItem?.isActionViewExpanded != true)
             binding.bottomNav.isVisible = !isSettings
             binding.bottomNavDivider.isVisible = !isSettings
             ViewCompat.requestApplyInsets(binding.mainContainer)
@@ -280,11 +291,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showToolbarButtons(isVisible: Boolean) {
+        binding.toolbar.menu.findItem(R.id.action_alerts)?.isVisible = isVisible
+        binding.toolbar.menu.findItem(R.id.action_settings)?.isVisible = isVisible
+    }
+
     private fun setupToolbarSearch() {
         binding.toolbar.inflateMenu(R.menu.home_toolbar_menu)
         val searchItem = binding.toolbar.menu.findItem(R.id.action_search) ?: return
         val searchView = searchItem.actionView as? SearchView ?: return
-        val settingsItem = binding.toolbar.menu.findItem(R.id.action_settings)
 
         searchView.queryHint = getString(R.string.search_hint)
         searchView.maxWidth = Int.MAX_VALUE
@@ -305,13 +320,13 @@ class MainActivity : AppCompatActivity() {
         searchItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
             override fun onMenuItemActionExpand(item: MenuItem): Boolean {
                 binding.layoutSearchSuggestions.isVisible = mainVM.trendingTags.value.isNotEmpty()
-                settingsItem?.isVisible = false // leaves the width to the search box
+                showToolbarButtons(false) // leaves the width to the search box
                 return true
             }
 
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
                 binding.layoutSearchSuggestions.isVisible = false
-                settingsItem?.isVisible = true
+                showToolbarButtons(true)
                 mainVM.setSearchQuery("")
                 return true
             }

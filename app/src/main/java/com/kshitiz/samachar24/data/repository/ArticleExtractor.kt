@@ -1,6 +1,7 @@
 package com.kshitiz.samachar24.data.repository
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 
 /** Finds the story text in an outlet's article page. */
 object ArticleExtractor {
@@ -20,6 +21,8 @@ object ArticleExtractor {
         "सर्वाधिकार सुरक्षित",
         "सब्स्क्राइब गर्न",
         "^subscribe to\\b",
+        "^last updated on\\b",
+        "^follow us on facebook\\b",
         "^welcome back to\\b",
         "^टिप्पणी.*लगइन गर्नु",
         "^अहिलेसम्म कुनै प्रतिक्रिया छैन",
@@ -55,6 +58,9 @@ object ArticleExtractor {
                 ".related-posts, .sp-related, .news-secondary, .mobile-drawer, .detail__less-imp"
         ).remove()
 
+        // Nagarik's page goes on with other stories, and separates paragraphs with line breaks
+        doc.selectFirst(".nag-article-body")?.let { return lines(it) }
+
         // Site-specific selectors for top Nepali news outlets
         val lowerUrl = url.lowercase()
         val siteSelector = when {
@@ -66,7 +72,6 @@ object ArticleExtractor {
             "nagariknetwork.com" in lowerUrl -> ".ok-news-post-hour, article .content, .news-content"
             "baahrakhari.com" in lowerUrl -> ".description, .detail-content"
             "bbc.com/nepali" in lowerUrl -> "main article, [role='main']"
-            "ukaalo.com" in lowerUrl -> ".news-detail, .entry-content"
             "khabarhub.com" in lowerUrl -> ".detail-entry, .entry-content"
             "lokaantar.com" in lowerUrl -> ".details-content, .entry-content"
             else -> null
@@ -97,6 +102,15 @@ object ArticleExtractor {
             paragraphs = textNodes
         }
 
-        return removeBoilerplate(paragraphs.joinToString("\n\n")).take(MAX_LENGTH).ifBlank { null }
+        return toStory(paragraphs)
     }
+
+    /** Reads text that is split by line breaks and nested blocks rather than paragraphs. */
+    private fun lines(container: Element): String? {
+        container.select("br, p, div").forEach { it.before("\n").after("\n") }
+        return toStory(container.wholeText().lines().map { it.replace('\u00A0', ' ').trim() }.filter { it.isNotEmpty() })
+    }
+
+    private fun toStory(paragraphs: List<String>): String? =
+        removeBoilerplate(paragraphs.joinToString("\n\n")).take(MAX_LENGTH).ifBlank { null }
 }

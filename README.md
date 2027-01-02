@@ -12,7 +12,7 @@ A modern, fast, ad-free **Nepali News Aggregator** for Android built with Materi
 **[Download the latest APK](https://github.com/xitize/Samachar24/releases/latest)** for Android 7.0 or newer. The release page has the install steps. The app isn't on Google Play yet.
 
 ## Features
-- **27 Live-Verified Nepali News Sources** across National, English, Business, Sports, and Tech (Online Khabar, BBC Nepali, Gorkhapatra, Naya Patrika, Annapurna Post, Nagarik News, Ukaalo, Nepal Khabar, Desh Sanchar, The Rising Nepal, Clickmandu, HamroKhelkud, Techmandu, and more).
+- **27 Live-Verified Nepali News Sources** across National, English, Business, Sports, and Tech (Online Khabar, BBC Nepali, Gorkhapatra, Naya Patrika, Annapurna Post, Nagarik News, Image Khabar, Nepal Khabar, Desh Sanchar, The Rising Nepal, Clickmandu, HamroKhelkud, Techmandu, and more).
 - **Devanagari-Aware Story Clustering:** Automatically groups the same news story across outlets using Nepali spelling normalization, suffix stemming, and n-gram overlap — with **`+N more sources ›`** pills, a comparison Bottom Sheet, and an **"Also covered by"** section inside every article.
 - **Auto-Loading Reader View:** Uses site-specific `jsoup` parsers for Nepal's top 11 news outlets to display clean full-article text directly on open, with Chrome Custom Tabs fallback.
 - **Bottom Navigation:** `News`, `Trending` (multi-source stories), `Listen` (live FM and TV), and `Saved` (bookmarks). Settings opens from the header.

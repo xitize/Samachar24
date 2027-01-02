@@ -222,6 +222,11 @@
     <!-- Notifications and widget -->
     <string name="channel_media_playback">मिडिया नियन्त्रण</string>
     <string name="channel_media_playback_description">एफएम रेडियो, टिभी र समाचार अडियोका नियन्त्रण देखाउँछ</string>
+    <string name="past_alerts_title">हालका सूचना</string>
+    <string name="past_alerts_subtitle">गत साताका ताजा खबर सूचना</string>
+    <string name="past_alerts_empty">अहिलेसम्म कुनै सूचना छैन। ३ वा बढी माध्यमले दिएका समाचार यहाँ देखिनेछन्।</string>
+    <string name="alert_banner_text">सूचना बन्द छ। ताजा खबर तुरुन्तै पाउन सूचना खोल्नुहोस्।</string>
+    <string name="alert_banner_turn_on">खोल्नुहोस्</string>
     <string name="channel_breaking_news">ताजा खबर</string>
     <string name="channel_breaking_news_description">धेरै नेपाली माध्यमले समेटेका मुख्य समाचारका सूचना</string>
     <string name="breaking_notification_title">चर्चित · %1$d नेपाली माध्यम</string>

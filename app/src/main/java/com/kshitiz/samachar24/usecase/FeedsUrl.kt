@@ -81,8 +81,16 @@ object FeedsUrl {
         FeedItem(
             id = "nagariknews",
             name = "Nagarik News",
-            url = "https://nagariknetwork.com/feed/",
+            url = "https://nagariknews.com/feeds",
             image = "https://jscss.nagariknewscdn.com/images/nrm-new-logo.png?v=2025-10-05",
+            category = FeedItem.CATEGORY_GENERAL,
+            language = FeedItem.LANG_NP
+        ),
+        FeedItem(
+            id = "imagekhabar",
+            name = "Image Khabar",
+            url = "https://www.imagekhabar.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=imagekhabar.com&sz=128",
             category = FeedItem.CATEGORY_GENERAL,
             language = FeedItem.LANG_NP
         ),
@@ -123,14 +131,6 @@ object FeedsUrl {
             name = "Lokaantar",
             url = "https://lokaantar.com/rss/",
             image = "https://lktcdn2.prixacdn.net/media/3bd6fbeb-e251-426c-9889-bd3881893610_klNg90Tp41.jpeg",
-            category = FeedItem.CATEGORY_GENERAL,
-            language = FeedItem.LANG_NP
-        ),
-        FeedItem(
-            id = "ukaalo",
-            name = "Ukaalo",
-            url = "https://www.ukaalo.com/rss/",
-            image = "https://www.google.com/s2/favicons?domain=ukaalo.com&sz=128",
             category = FeedItem.CATEGORY_GENERAL,
             language = FeedItem.LANG_NP
         ),
@@ -247,10 +247,10 @@ object FeedsUrl {
             language = FeedItem.LANG_EN
         ),
         FeedItem(
-            id = "techsathi",
-            name = "TechSathi",
-            url = "https://techsathi.com/feed/",
-            image = "https://www.google.com/s2/favicons?domain=techsathi.com&sz=128",
+            id = "nepalitelecom",
+            name = "Nepali Telecom",
+            url = "https://www.nepalitelecom.com/feed",
+            image = "https://www.google.com/s2/favicons?domain=nepalitelecom.com&sz=128",
             category = FeedItem.CATEGORY_TECH,
             language = FeedItem.LANG_EN
         ),
@@ -272,8 +272,7 @@ object FeedsUrl {
         "Annapurna Post",
         "Nagarik News",
         "Nepal Khabar",
-        "The Rising Nepal",
-        "Ukaalo"
+        "The Rising Nepal"
     )
 
     private val feedByName = nepaliFeeds.associateBy { it.name }

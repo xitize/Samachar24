@@ -5,6 +5,7 @@ import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import com.kshitiz.samachar24.data.model.PastAlert
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.kshitiz.samachar24.usecase.FeedItem
@@ -32,6 +33,10 @@ class SharedPrefManager(context: Context) {
         private const val KEY_REMOVED_SOURCES = "removed_builtin_sources"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
         private const val KEY_BREAKING_NOTIFS = "breaking_notifications_enabled"
+        private const val KEY_PAST_ALERTS = "past_alerts"
+        private const val MAX_PAST_ALERTS = 50
+        private const val KEY_ALERTS_ASKED = "alert_permission_asked"
+        private const val KEY_ALERT_BANNER_CLOSED_AT = "alert_banner_closed_at"
         private const val KEY_WIFI_PREFETCH = "wifi_prefetch_enabled"
         private const val KEY_NOTIFIED_CLUSTERS = "notified_cluster_keys"
         private const val KEY_NOTIFIED_ARTICLES = "notified_article_ids_ordered"
@@ -256,12 +261,24 @@ class SharedPrefManager(context: Context) {
         sharedPreferences.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
     }
 
-    // Breaking News Notifications
+    // Breaking News Notifications. On unless switched off; Android's own permission still applies.
     fun isBreakingNotificationsEnabled(): Boolean =
-        sharedPreferences.getBoolean(KEY_BREAKING_NOTIFS, false)
+        sharedPreferences.getBoolean(KEY_BREAKING_NOTIFS, true)
 
     fun setBreakingNotificationsEnabled(enabled: Boolean) {
         sharedPreferences.edit { putBoolean(KEY_BREAKING_NOTIFS, enabled) }
+    }
+
+    fun wasAskedForAlerts(): Boolean = sharedPreferences.getBoolean(KEY_ALERTS_ASKED, false)
+
+    fun setAskedForAlerts() {
+        sharedPreferences.edit { putBoolean(KEY_ALERTS_ASKED, true) }
+    }
+
+    fun getAlertBannerClosedAt(): Long = sharedPreferences.getLong(KEY_ALERT_BANNER_CLOSED_AT, 0L)
+
+    fun setAlertBannerClosedAt(timeMs: Long) {
+        sharedPreferences.edit { putLong(KEY_ALERT_BANNER_CLOSED_AT, timeMs) }
     }
 
     // Smart Wi-Fi Pre-fetching
@@ -279,6 +296,15 @@ class SharedPrefManager(context: Context) {
         appendOrderedIds(KEY_NOTIFIED_ARTICLES, KEY_NOTIFIED_CLUSTERS, articleIds, MAX_NOTIFIED_IDS)
     }
 
+    /** Newest first. */
+    fun getPastAlerts(): List<PastAlert> =
+        getStringList(KEY_PAST_ALERTS).mapNotNull(PastAlert::decode).asReversed()
+
+    fun addPastAlert(alert: PastAlert) {
+        val updated = appendBounded(getStringList(KEY_PAST_ALERTS), listOf(alert.encode()), MAX_PAST_ALERTS)
+        sharedPreferences.edit { putString(KEY_PAST_ALERTS, gson.toJson(updated)) }
+    }
+
     // Addresses of pictures known to be large enough for the full width, oldest first
     fun getWidePictures(): Set<String> = widePictureList().toSet()
 
@@ -287,7 +313,9 @@ class SharedPrefManager(context: Context) {
         sharedPreferences.edit { putString(KEY_WIDE_PICTURES, gson.toJson(updated)) }
     }
 
-    private fun widePictureList(): List<String> = sharedPreferences.getString(KEY_WIDE_PICTURES, null)
+    private fun widePictureList(): List<String> = getStringList(KEY_WIDE_PICTURES)
+
+    private fun getStringList(key: String): List<String> = sharedPreferences.getString(key, null)
         ?.let { json -> runCatching { gson.fromJson(json, Array<String>::class.java).toList() }.getOrNull() }
         .orEmpty()
 
