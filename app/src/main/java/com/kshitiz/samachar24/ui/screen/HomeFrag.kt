@@ -19,6 +19,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -58,6 +59,11 @@ class HomeFrag : Fragment() {
 
         /** How long the alert banner stays away after it was closed. */
         val BANNER_PAUSE_MS = 7.days.inWholeMilliseconds
+
+        const val SLIDE_MS = 220L
+
+        /** Slides anyway after this, as tabs with equal lists don't render again. */
+        const val MAX_SLIDE_WAIT_MS = 300L
     }
 
     private var _binding: HomeFragBinding? = null
@@ -70,6 +76,10 @@ class HomeFrag : Fragment() {
     private var lastRenderedListEmpty = true
     private var renderedFilters: Any? = null
     private var lastPreparedPosition = RecyclerView.NO_POSITION
+
+    /** Where the next tab comes in from after a swipe: 1 right, -1 left, 0 when nothing waits. */
+    private var pendingSlide = 0
+    private val slideAnyway = Runnable { slideIn() }
     private val screenMode: String
         get() = arguments?.getString("mode") ?: "feed"
 
@@ -109,6 +119,7 @@ class HomeFrag : Fragment() {
         binding.filterBar.isVisible = isFeedMode
         if (isFeedMode) {
             setupCategoryTabs()
+            binding.feedContent.onSwipe = ::moveTab
             setupLocationPicker()
             setupAlertBanner()
             if (adapter.itemCount == 0) {
@@ -275,12 +286,19 @@ class HomeFrag : Fragment() {
         )
         val filtersChanged = renderedFilters != null && renderedFilters != filters
         renderedFilters = filters
+        if (filtersChanged) {
+            // Another tab is a new list; moving rows would leave gaps for a moment
+            binding.recyclerView.itemAnimator = null
+        } else if (binding.recyclerView.itemAnimator == null) {
+            binding.recyclerView.itemAnimator = DefaultItemAnimator()
+        }
         if (list.isNotEmpty()) {
             adapter.submitList(list) {
                 // Only now is the new list in place; earlier, the old scroll position would win
                 if (filtersChanged) _binding?.recyclerView?.scrollToPosition(0)
                 setShimmerVisible(false)
                 _binding?.emptyState?.isVisible = false
+                if (filtersChanged) slideIn()
                 lastPreparedPosition = RecyclerView.NO_POSITION
                 _binding?.recyclerView?.post { preparePictures() }
             }
@@ -294,6 +312,7 @@ class HomeFrag : Fragment() {
         binding.emptySubtitle.setText(
             if (isSearching) R.string.empty_search_subtitle else emptySubtitle
         )
+        if (filtersChanged) slideIn()
     }
 
     private fun preparePictures() {
@@ -324,6 +343,25 @@ class HomeFrag : Fragment() {
 
             override fun onTabReselected(tab: TabLayout.Tab) = scrollToTop()
         })
+    }
+
+    private fun moveTab(direction: Int) {
+        val tabs = binding.categoryTabs
+        val next = tabs.getTabAt(tabs.selectedTabPosition + direction) ?: return
+        pendingSlide = direction
+        tabs.selectTab(next)
+        binding.feedContent.removeCallbacks(slideAnyway)
+        binding.feedContent.postDelayed(slideAnyway, MAX_SLIDE_WAIT_MS)
+    }
+
+    /** Waits for the new list, so the old one doesn't slide in first. */
+    private fun slideIn() {
+        val content = _binding?.feedContent ?: return
+        if (pendingSlide == 0) return
+        content.translationX = pendingSlide * content.width / 3f
+        content.alpha = 0f
+        pendingSlide = 0
+        content.animate().translationX(0f).alpha(1f).setDuration(SLIDE_MS).start()
     }
 
     private fun setupLocationPicker() {
@@ -431,6 +469,7 @@ class HomeFrag : Fragment() {
     override fun onDestroyView() {
         shimmerAnimator?.cancel()
         shimmerAnimator = null
+        pendingSlide = 0
         hasRenderedSuccess = false
         lastRenderedListEmpty = true
         super.onDestroyView()
