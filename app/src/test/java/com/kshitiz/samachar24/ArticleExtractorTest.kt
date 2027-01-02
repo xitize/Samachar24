@@ -29,8 +29,21 @@ class ArticleExtractorTest {
                 "Copyright © 2025 Nepal News. सर्वाधिकार सुरक्षित",
                 story,
                 "टिप्पणीहरू थप्न कृपया लगइन गर्नुहोस्।",
-                "Subscribe to Onlinekhabar English to get notified of exclusive news stories."
+                "Subscribe to Onlinekhabar English to get notified of exclusive news stories.",
+                "Last Updated on January 1, 2027",
+                "Follow us on Facebook, Google News, and Viber to get the latest news."
             )
+        )
+    }
+
+    @Test
+    fun readsOnlyTheOpenedStoryFromNagarik() {
+        val html = """<main>
+            <div class="nag-article-body w-full"><strong>काठमाडौं ।</strong> पहिलो अनुच्छेद<br><br>दोस्रो अनुच्छेद<div>तेस्रो अनुच्छेद</div></div>
+            <div class="nag-article-body w-full"><p>$story</p></div></main>"""
+        assertEquals(
+            "काठमाडौं । पहिलो अनुच्छेद\n\nदोस्रो अनुच्छेद\n\nतेस्रो अनुच्छेद",
+            ArticleExtractor.extract(html, "https://nagariknews.com/politics/1.html")
         )
     }
 
