@@ -1,16 +1,14 @@
 package com.kshitiz.samachar24.worker
 
-import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -21,11 +19,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.dao.NewsDao
+import com.kshitiz.samachar24.data.model.PastAlert
 import com.kshitiz.samachar24.data.repository.NewsRepository
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.ui.screen.DetailFeed
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
+import com.kshitiz.samachar24.util.canShowAlerts
 import com.kshitiz.samachar24.util.localized
 import com.kshitiz.samachar24.widget.SamacharWidgetProvider
 import dagger.assisted.Assisted
@@ -45,7 +45,7 @@ class FeedSyncWorker @AssistedInject constructor(
 
     companion object {
         private const val WORK_NAME = "samachar_periodic_sync"
-        private const val CHANNEL_ID = "breaking_news_channel"
+        const val CHANNEL_ID = "breaking_news_channel"
 
         fun schedule(context: Context, intervalMinutes: Int) {
             val wm = WorkManager.getInstance(context.applicationContext)
@@ -108,7 +108,10 @@ class FeedSyncWorker @AssistedInject constructor(
                         title = TextUtils.parseHtml(story.lead.title).toString().trim(),
                         sourceCount = story.totalSourceCount
                     )
-                    if (shown) prefs.markArticlesNotified(story.allItems.map { it.id })
+                    if (shown) {
+                        prefs.markArticlesNotified(story.allItems.map { it.id })
+                        prefs.addPastAlert(PastAlert(now, story.totalSourceCount, story.lead.id))
+                    }
                 }
             }
             Result.success()
@@ -119,15 +122,9 @@ class FeedSyncWorker @AssistedInject constructor(
         }
     }
 
+    @SuppressLint("MissingPermission") // canShowAlerts covers it
     private fun showBreakingNotification(articleId: String, title: String, sourceCount: Int): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                applicationContext,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return false
-        }
+        if (!applicationContext.canShowAlerts()) return false
 
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -1,7 +1,6 @@
 package com.kshitiz.samachar24.ui.screen
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -38,6 +36,8 @@ import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.Pradesh
 import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
+import com.kshitiz.samachar24.util.canShowAlerts
+import com.kshitiz.samachar24.util.openNotificationSettings
 import com.kshitiz.samachar24.worker.FeedSyncWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -62,13 +62,40 @@ class ProfileFrag : Fragment() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
-            prefs.setBreakingNotificationsEnabled(false)
-            _binding?.switchBreakingAlerts?.isChecked = false
+            showAlertSwitch()
             Snackbar.make(
                 binding.root,
                 R.string.settings_notifications_denied,
                 Snackbar.LENGTH_SHORT
             ).show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showAlertSwitch() // may have changed in the phone's settings
+    }
+
+    /** On only when alerts can really arrive. */
+    private fun showAlertSwitch() {
+        val switch = _binding?.switchBreakingAlerts ?: return
+        switch.setOnCheckedChangeListener(null)
+        switch.isChecked = prefs.isBreakingNotificationsEnabled() && requireContext().canShowAlerts()
+        switch.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setBreakingNotificationsEnabled(isChecked)
+            if (isChecked && !requireContext().canShowAlerts()) turnOnNotifications()
+        }
+    }
+
+    private fun turnOnNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            (!prefs.wasAskedForAlerts() ||
+                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
+        ) {
+            prefs.setAskedForAlerts()
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requireContext().openNotificationSettings()
         }
     }
 
@@ -342,18 +369,7 @@ class ProfileFrag : Fragment() {
             FeedSyncWorker.schedule(requireContext(), interval)
         }
 
-        binding.switchBreakingAlerts.isChecked = prefs.isBreakingNotificationsEnabled()
-        binding.switchBreakingAlerts.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setBreakingNotificationsEnabled(isChecked)
-            if (isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    requireContext(),
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        showAlertSwitch()
 
         binding.switchWifiPrefetch.isChecked = prefs.isWifiPrefetchEnabled()
         binding.switchWifiPrefetch.setOnCheckedChangeListener { _, isChecked ->

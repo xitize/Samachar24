@@ -1,13 +1,16 @@
 package com.kshitiz.samachar24.ui.screen
 
+import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.core.widget.TextViewCompat
@@ -38,16 +41,23 @@ import com.kshitiz.samachar24.usecase.FeedsUrl
 import com.kshitiz.samachar24.util.DateTimeUtils
 import com.kshitiz.samachar24.util.NepaliDateConverter
 import com.kshitiz.samachar24.util.Pradesh
+import com.kshitiz.samachar24.util.SharedPrefManager
 import com.kshitiz.samachar24.util.TextUtils
+import com.kshitiz.samachar24.util.canShowAlerts
+import com.kshitiz.samachar24.util.openNotificationSettings
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.days
 
 @AndroidEntryPoint
 class HomeFrag : Fragment() {
     private companion object {
         /** About two screens, so that most pictures are there before the story is. */
         const val STORIES_TO_PREPARE = 14
+
+        /** How long the alert banner stays away after it was closed. */
+        val BANNER_PAUSE_MS = 7.days.inWholeMilliseconds
     }
 
     private var _binding: HomeFragBinding? = null
@@ -62,6 +72,11 @@ class HomeFrag : Fragment() {
     private var lastPreparedPosition = RecyclerView.NO_POSITION
     private val screenMode: String
         get() = arguments?.getString("mode") ?: "feed"
+
+    private val prefs by lazy { SharedPrefManager(requireContext().applicationContext) }
+    private val alertPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { updateAlertBanner() }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -95,6 +110,7 @@ class HomeFrag : Fragment() {
         if (isFeedMode) {
             setupCategoryTabs()
             setupLocationPicker()
+            setupAlertBanner()
             if (adapter.itemCount == 0) {
                 setShimmerVisible(true)
                 binding.emptyState.isVisible = false
@@ -205,6 +221,43 @@ class HomeFrag : Fragment() {
         binding.todayDate.text = NepaliDateConverter.getTodayBsString()
         // Reflect any source or bookmark changes made in Settings / DetailFeed
         mainVM.notifyFiltersChanged()
+        if (screenMode == "feed") askForAlertsOnce()
+    }
+
+    private fun setupAlertBanner() {
+        binding.btnAlertBannerTurnOn.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+            ) {
+                alertPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                requireContext().openNotificationSettings()
+            }
+        }
+        binding.btnAlertBannerClose.setOnClickListener {
+            prefs.setAlertBannerClosedAt(System.currentTimeMillis())
+            updateAlertBanner()
+        }
+    }
+
+    /** Older Android versions allow notifications from the start, so there is nothing to ask. */
+    private fun askForAlertsOnce() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !prefs.wasAskedForAlerts() &&
+            prefs.isBreakingNotificationsEnabled() && !requireContext().canShowAlerts()
+        ) {
+            prefs.setAskedForAlerts()
+            alertPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            updateAlertBanner()
+        }
+    }
+
+    /** Stays hidden for people who switched alerts off in Settings themselves. */
+    private fun updateAlertBanner() {
+        val banner = _binding?.alertBanner ?: return
+        val sinceClosed = System.currentTimeMillis() - prefs.getAlertBannerClosedAt()
+        banner.isVisible = screenMode == "feed" && prefs.isBreakingNotificationsEnabled() &&
+            !requireContext().canShowAlerts() && sinceClosed !in 0 until BANNER_PAUSE_MS
     }
 
     private fun renderClusters(

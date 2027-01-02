@@ -7,6 +7,7 @@ import com.kshitiz.samachar24.R
 import com.kshitiz.samachar24.data.local.dao.NewsDao
 import com.kshitiz.samachar24.data.local.entity.Bookmark
 import com.kshitiz.samachar24.data.local.entity.NewsItem
+import com.kshitiz.samachar24.data.model.PastAlert
 import com.kshitiz.samachar24.ui.model.StoryClusterer
 import com.kshitiz.samachar24.usecase.FeedItem
 import com.kshitiz.samachar24.usecase.FeedsUrl
@@ -427,6 +428,13 @@ class NewsRepository @Inject constructor(
         val removed = dao.deleteBookmark(articleId) > 0
         if (!removed) dao.insertBookmark(Bookmark(articleId, System.currentTimeMillis()))
         !removed
+    }
+
+    /** Alerts whose articles are still stored, newest first. */
+    suspend fun getPastAlerts(): List<Pair<PastAlert, NewsItem>> = withContext(Dispatchers.IO) {
+        val alerts = sharePref.getPastAlerts()
+        val articles = dao.getNewsItemsByIds(alerts.map { it.articleId }.distinct()).associateBy { it.id }
+        alerts.mapNotNull { alert -> articles[alert.articleId]?.let { alert to it } }
     }
 
     fun getReadArticleIds(): Set<String> = sharePref.getReadArticleIds()
